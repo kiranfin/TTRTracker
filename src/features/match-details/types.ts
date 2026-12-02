@@ -8,6 +8,7 @@ export type RawPlayer = {
   lastname?: string | null;
   player_id?: string | null;
   person_id?: string | null;
+  player_fed_nickname?: string | null;
 };
 
 export type RawMeetingMatch = {
@@ -98,13 +99,21 @@ export type MeetingDetails = {
   match?: RawMeetingMatch[] | null;
 };
 
+// Spieler einer Partie. nuid nur bei echten Spielern (person_id "NU…"), nicht bei Heim, Gast oder kampflos.
+// name ist die Anzeige (im Doppel gekürzt), fullName der volle Name für das Profil.
+export type MatchPlayer = {
+  name: string;
+  fullName?: string;
+  nuid?: string;
+};
+
 export type MatchRow = {
   id: string;
   name: string;
   type: 'single' | 'double' | 'other';
   // Spieler je Seite: Einzel ein voller Name, Doppel zwei gekürzte Namen ("M. Mustermann")
-  homePlayers: string[];
-  awayPlayers: string[];
+  homePlayers: MatchPlayer[];
+  awayPlayers: MatchPlayer[];
   result: string;
   sets: string[];
   games: string | null;

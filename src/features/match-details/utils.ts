@@ -1,7 +1,7 @@
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { buildClubLogoUrl } from '@/src/storage/clubLogos';
 import { slugifyMyttPathSegment } from '../team-details/utils';
-import type { MeetingClub, MeetingDetails, MatchRow, MatchRowWithScore, RawMeetingMatch, RawPlayer } from './types';
+import type { MatchPlayer, MeetingClub, MeetingDetails, MatchRow, MatchRowWithScore, RawMeetingMatch, RawPlayer } from './types';
 
 // Verein einer Seite für das Logo. Der Verband kommt nur aus der Club URI, weil fed_nickname der Liga gehört
 // und nicht dem Verein. Ohne URI gibt es lieber kein Logo als ein falsches.
@@ -106,12 +106,24 @@ export function buildSetScores(match: RawMeetingMatch): string[] {
 }
 
 // Namen einer Seite als Liste. short (Doppel): Initiale plus Nachname, damit lange Namen nicht den Partner verdrängen.
-export function formatSide(players: (RawPlayer | null | undefined)[], fallback: string, short = false): string[] {
-  const names = players
-      .map((player) => (short ? formatShortPlayer(player) : formatPlayer(player)))
-      .filter((name): name is string => Boolean(name));
+export function formatSide(players: (RawPlayer | null | undefined)[], fallback: string, short = false): MatchPlayer[] {
+  const result: MatchPlayer[] = [];
 
-  return names.length === 0 ? [fallback] : names;
+  for (const player of players) {
+    const name = short ? formatShortPlayer(player) : formatPlayer(player);
+    if (!name) continue;
+
+    // person_id ist die nuid der Profilroute. player_id ist die Passnummer und taugt dafür nicht.
+    const personId = typeof player?.person_id === 'string' ? player.person_id.trim() : '';
+
+    result.push({
+      name,
+      fullName: formatPlayer(player) ?? undefined,
+      nuid: /^NU\d+$/.test(personId) ? personId : undefined,
+    });
+  }
+
+  return result.length === 0 ? [{ name: fallback }] : result;
 }
 
 // "Hans-Peter Mustermann" wird zu "H. Mustermann"

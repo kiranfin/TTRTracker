@@ -5,6 +5,7 @@ import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
+import { searchPlayerByName } from '@/src/navigation/openPlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
 import type { ClubAddress, ClubInfo, ClubOfficial } from '../types';
@@ -96,13 +97,15 @@ function VenueGroup({ venue, index, total }: { venue: ClubAddress; index: number
   );
 }
 
-function OfficialRow({ official }: { official: ClubOfficial }) {
+function OfficialRow({ official, onSearchName }: { official: ClubOfficial; onSearchName: (name: string) => void }) {
   return (
       <ListRow
           leading={<RowIcon icon="person-outline" />}
           title={official.name}
           subtitle={formatOfficialRole(official.role)}
           trailing={<ContactButtons email={official.email} phone={official.phone} />}
+          chevron={false}
+          onPress={official.name ? () => onSearchName(formatPersonName(official.name) ?? official.name) : undefined}
       />
   );
 }
@@ -123,6 +126,13 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
 
   const contact = info?.contact;
   const contactAddress = contact ? formatAddress(contact) : undefined;
+  const contactName = formatPersonName(contact?.name);
+
+  // Das Sheet ist ein Modal und liegt über dem Screen: erst schließen, dann zur Suche navigieren.
+  function searchName(name: string) {
+    onClose();
+    searchPlayerByName(name);
+  }
 
   return (
       <BottomSheet visible={visible} title={title} onClose={onClose}>
@@ -140,6 +150,8 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
                       title={formatPersonName(contact.name) ?? t('club.contact')}
                       subtitle={contactAddress}
                       trailing={<ContactButtons email={contact.email} phone={contact.phone} />}
+                      chevron={false}
+                      onPress={contactName ? () => searchName(contactName) : undefined}
                   />
                   {contact.website ? (
                       <ListRow
@@ -159,7 +171,7 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
                 <SectionHeader variant="label" title={t('club.officials')} />
                 <ListGroup>
                   {info.officials.map((official, index) => (
-                      <OfficialRow key={`${official.name}-${index}`} official={official} />
+                      <OfficialRow key={`${official.name}-${index}`} official={official} onSearchName={searchName} />
                   ))}
                 </ListGroup>
               </View>

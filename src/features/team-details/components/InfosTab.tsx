@@ -3,6 +3,7 @@ import { Card } from '@/src/components/Card';
 import { ListGroup } from '@/src/components/ListGroup';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
+import { searchPlayerByName } from '@/src/navigation/openPlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
 import type { TeamContext, TeamInfo, ScheduleSummary } from '../types';
@@ -84,7 +85,12 @@ export function InfosTab({
             title={t('team.teamLeadership')}
             emptyText={t('team.leadershipEmpty')}
             items={[
-              { icon: 'person-outline', label: t('team.contact'), value: contact?.contact_name },
+              {
+                icon: 'person-outline',
+                label: t('team.contact'),
+                value: contact?.contact_name,
+                onPress: contact?.contact_name ? () => searchPlayerByName(contact.contact_name!) : undefined,
+              },
               { icon: 'location-outline', label: t('team.address'), value: joinParts([contact?.street, contact?.zipcode, contact?.city]) },
               { icon: 'call-outline', label: t('team.privatePhone'), value: contact?.phone_home },
               { icon: 'briefcase-outline', label: t('team.workPhone'), value: contact?.phone_work },

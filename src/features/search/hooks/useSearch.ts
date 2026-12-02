@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ttApi } from '@/src/api/tttracker';
@@ -20,7 +20,9 @@ let lastQuery = '';
 
 export function useSearch() {
   const { t } = useI18n();
-  const [query, setQuery] = useState(lastQuery);
+  // /search?q=Name (z. B. aus einem Namen ohne ID) füllt die Suche vor, sonst gilt der letzte Text.
+  const { q: queryParam } = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(() => (typeof queryParam === 'string' && queryParam.trim() ? queryParam.trim() : lastQuery));
   const [filter, setFilter] = useState<SearchFilter>('all');
   const [searchedQuery, setSearchedQuery] = useState('');
   const [players, setPlayers] = useState<NormalizedPlayer[]>([]);
@@ -48,6 +50,12 @@ export function useSearch() {
   useEffect(() => {
     lastQuery = query;
   }, [query]);
+
+  // Ändert sich der Parameter bei einer schon offenen Suche, löst der neue Text die Suche wie beim Tippen aus.
+  useEffect(() => {
+    const incoming = typeof queryParam === 'string' ? queryParam.trim() : '';
+    if (incoming) handleQueryChange(incoming);
+  }, [queryParam]);
 
   useEffect(() => {
     const text = query.trim();

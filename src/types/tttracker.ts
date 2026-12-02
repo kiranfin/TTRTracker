@@ -192,6 +192,8 @@ export type NormalizedTtrHistoryMatch = {
   id: string;
   ownPlayerName?: string;
   otherPlayerName?: string;
+  // nuid des Gegners, nur wenn die Quelle sie liefert
+  otherPersonId?: string;
   ownTeamName?: string;
   otherTeamName?: string;
   ownSets?: number;

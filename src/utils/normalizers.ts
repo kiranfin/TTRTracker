@@ -434,8 +434,30 @@ export function normalizeSchedule(response: unknown): ScheduleMatch[] {
   });
 }
 
+// TEMPORÄR (Phase 2c): einmal die Schlüssel eines Verlaufsspiels ausgeben, um zu sehen, ob myTT eine ID des Gegners liefert.
+let historyKeysLogged = false;
+
+// Die nuid des Gegners, falls myTT eine mitliefert: erst bekannte Feldnamen, sonst jedes "other…" Feld mit NU… Wert.
+function findOtherPersonId(row: AnyRecord): string | undefined {
+  const isNuid = (value: unknown): value is string => typeof value === 'string' && /^NU\d+$/.test(value.trim());
+
+  const known = [row.other_person_id, row.other_person_nuid, row.other_nuid, row.otherPersonId, row.otherNuid].find(isNuid);
+  if (known) return known.trim();
+
+  for (const [key, value] of Object.entries(row)) {
+    if (/^other/i.test(key) && isNuid(value)) return value.trim();
+  }
+
+  return undefined;
+}
+
 function normalizeHistoryMatch(match: unknown, index: number): NormalizedTtrHistoryMatch {
   const row = obj(match);
+
+  if (__DEV__ && !historyKeysLogged) {
+    historyKeysLogged = true;
+    console.log('[history match keys]', Object.keys(row).join(', '));
+  }
 
   const setResults: string[] = [];
 
@@ -456,6 +478,7 @@ function normalizeHistoryMatch(match: unknown, index: number): NormalizedTtrHist
     id: firstString(row.id, row.match_id, `${index}`) ?? `${index}`,
     ownPlayerName: firstString(row.own_person_name, row.ownPlayerName),
     otherPlayerName: firstString(row.other_person_name, row.otherPlayerName),
+    otherPersonId: findOtherPersonId(row),
     ownTeamName: firstString(row.own_team_name, row.ownTeamName),
     otherTeamName: firstString(row.other_team_name, row.otherTeamName),
     ownSets: firstNumber(row.own_sets, row.ownSets),
