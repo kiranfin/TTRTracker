@@ -3,6 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { useI18n } from '../i18n/I18nProvider';
 import { MIN_TOUCH } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
+import { hapticLight } from '../utils/haptics';
 
 type StarButtonProps = {
   active: boolean;
@@ -20,7 +21,10 @@ export function StarButton({ active, onPress, accessibilityLabel }: StarButtonPr
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel ?? t('tabs.favorites')}
           accessibilityState={{ selected: active }}
-          onPress={onPress}
+          onPress={() => {
+            hapticLight();
+            onPress();
+          }}
           style={({ pressed }) => [styles.button, { opacity: pressed ? 0.6 : 1 }]}
       >
         <Ionicons

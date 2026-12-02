@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, ViewStyle
 import { spacing } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
 import { font, typography } from '../theme/typography';
+import { hapticSelection } from '../utils/haptics';
 
 type ChipProps = {
   label: string;
@@ -21,7 +22,14 @@ export function Chip({ label, active, count, onPress }: ChipProps) {
       <Pressable
           accessibilityRole="button"
           accessibilityState={{ selected: Boolean(active) }}
-          onPress={onPress}
+          onPress={
+            onPress
+                ? () => {
+                  hapticSelection();
+                  onPress();
+                }
+                : undefined
+          }
           hitSlop={{ top: 4, bottom: 4 }}
           style={({ pressed }) => [
             styles.chip,

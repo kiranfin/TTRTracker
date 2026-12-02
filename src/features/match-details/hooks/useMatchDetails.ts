@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Share } from 'react-native';
 
 import { invalidateApiCache } from '@/src/api/client';
 import { setLiveActivity } from '@/src/api/debugStats';
@@ -325,6 +326,30 @@ export function useMatchDetails() {
   }
 
   const startText = formatDateTime(meeting?.start_date ?? meeting?.scheduled);
+
+  // Teilen als Text, ohne Link (Deep Links gehen nur mit installierter App). Bei einem abgeschlossenen Spiel
+  // kommen die Partien als Zeilen dazu.
+  function shareMatch() {
+    const head = t('share.match', { home: homeTeam, score: mainScore, away: awayTeam });
+    const details = [meeting?.group_name, startText].filter(Boolean).join(', ');
+
+    const partieLines = isCompleted
+        ? [...doubles, ...singles]
+            .filter((row) => row.result !== '-')
+            .map((row) =>
+                t('share.matchLine', {
+                  home: row.homePlayers.map((player) => player.name).join(' / '),
+                  away: row.awayPlayers.map((player) => player.name).join(' / '),
+                  result: row.result,
+                }),
+            )
+        : [];
+
+    const message = [details ? `${head}, ${details}` : head, ...partieLines].join('\n');
+
+    Share.share({ message }).catch(() => undefined);
+  }
+
   const location = formatLocation(meeting);
   const statusText = formatStatus(meeting, t);
 
@@ -352,6 +377,7 @@ export function useMatchDetails() {
     awayClub,
     openTeam,
     summaryParts,
+    shareMatch,
     startText,
     location,
     statusText,

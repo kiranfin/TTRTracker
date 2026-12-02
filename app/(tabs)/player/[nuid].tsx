@@ -27,6 +27,7 @@ export default function PlayerDetailsScreen() {
     const details = usePlayerDetails();
 
     const {
+        sharePlayer,
         refreshing,
         onRefresh,
         displayName,
@@ -84,6 +85,7 @@ export default function PlayerDetailsScreen() {
                 <ScreenHeader
                     right={
                         <>
+                            <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={sharePlayer} />
                             <HeaderIconButton
                                 icon="swap-horizontal"
                                 accessibilityLabel={hasMePlayer && !isMeProfile ? t('player.compareWithMe') : t('player.compareAction')}

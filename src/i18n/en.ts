@@ -444,6 +444,12 @@ export const en: TranslationResource = {
     copied: 'Copied',
     permissionDenied: 'Without access to your contacts the contact cannot be saved. You can allow it in your device settings.',
   },
+  share: {
+    action: 'Share',
+    player: '{{who}}: {{ratings}}',
+    match: '{{home}} {{score}} {{away}}',
+    matchLine: '{{home}} vs {{away}} {{result}}',
+  },
   match: {
     previewTitle: 'Strength comparison',
     previewPlayers: 'Avg. of the best {{count}}',

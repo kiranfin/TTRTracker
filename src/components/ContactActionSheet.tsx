@@ -16,6 +16,7 @@ import {
   toPhoneUrl,
   type PostalAddress,
 } from '../utils/links';
+import { hapticSuccess } from '../utils/haptics';
 import { BottomSheet } from './BottomSheet';
 import { ListGroup } from './ListGroup';
 import { ListRow } from './ListRow';
@@ -142,6 +143,7 @@ export function ContactActionSheet({ visible, target, onClose }: ContactActionSh
       return;
     }
 
+    hapticSuccess();
     setCopied(true);
     timer.current = setTimeout(onClose, COPIED_CLOSE_MS);
   }

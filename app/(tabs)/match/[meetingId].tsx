@@ -2,7 +2,7 @@ import { RefreshControl, ScrollView, Text } from 'react-native';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import { EmptyState } from '@/src/components/EmptyState';
 import { Screen } from '@/src/components/Screen';
-import { ScreenHeader } from '@/src/components/ScreenHeader';
+import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
 import { useContactActions } from '@/src/hooks/useContactActions';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -38,6 +38,7 @@ export default function MatchDetailsScreen() {
     awayClub,
     openTeam,
     summaryParts,
+    shareMatch,
     startText,
     location,
     statusText,
@@ -51,7 +52,12 @@ export default function MatchDetailsScreen() {
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
         >
-          <ScreenHeader title={t('match.detailsTitle')} />
+          <ScreenHeader
+              title={t('match.detailsTitle')}
+              right={
+                meeting ? <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={shareMatch} /> : undefined
+              }
+          />
 
           <MatchHero
               homeTeam={homeTeam}

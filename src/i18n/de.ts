@@ -436,6 +436,12 @@ export const de = {
     copied: 'Kopiert',
     permissionDenied: 'Ohne Zugriff auf die Kontakte kann der Kontakt nicht gespeichert werden. Du kannst das in den Einstellungen deines Geräts erlauben.',
   },
+  share: {
+    action: 'Teilen',
+    player: '{{who}}: {{ratings}}',
+    match: '{{home}} {{score}} {{away}}',
+    matchLine: '{{home}} gegen {{away}} {{result}}',
+  },
   match: {
     previewTitle: 'Stärkevergleich',
     previewPlayers: 'Ø der besten {{count}}',

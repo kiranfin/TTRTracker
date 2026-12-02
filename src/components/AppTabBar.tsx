@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { goToTab } from '../navigation/tabs';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '../theme/typography';
+import { hapticSelection } from '../utils/haptics';
 
 // Einstellungen sind kein Tab mehr (Zugang über den Avatar auf der Startseite), gehören aber zum Start-Tab.
 const items = [
@@ -100,7 +101,11 @@ export function AppTabBar() {
                   icon={item.icon as keyof typeof Ionicons.glyphMap}
                   activeIcon={item.activeIcon as keyof typeof Ionicons.glyphMap}
                   active={item.match(pathname)}
-                  onPress={() => goToTab(item.href, pathname)}
+                  onPress={() => {
+                    const active = item.match(pathname);
+                    if (!active) hapticSelection();
+                    goToTab(item.href, pathname);
+                  }}
               />
           ))}
         </View>

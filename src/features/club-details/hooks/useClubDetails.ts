@@ -6,6 +6,7 @@ import { ttApi } from '@/src/api/tttracker';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
 import { useLiveMatches } from '@/src/hooks/useLiveMatches';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { hapticLight } from '@/src/utils/haptics';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { addFavorite, isFavorite, removeFavorite } from '@/src/storage/favorites';
 import { clearMeClub, getMeClub, setMeClub } from '@/src/storage/meClub';
@@ -320,6 +321,7 @@ export function useClubDetails() {
       if (isMyClub) {
         await clearMeClub();
         setSavedMeClub(null);
+        hapticLight();
         return;
       }
 
@@ -334,6 +336,7 @@ export function useClubDetails() {
       });
 
       setSavedMeClub(saved);
+      hapticLight();
     } catch {
       // Keine sichtbare Statusmeldung: Der Button bleibt einfach im bisherigen Zustand.
     } finally {
@@ -350,6 +353,7 @@ export function useClubDetails() {
       if (isFavoriteClub) {
         await Promise.all(clubFavoriteIds.map((candidateId) => removeFavorite(CLUB_FAVORITE_TYPE, candidateId)));
         setIsFavoriteClub(false);
+        hapticLight();
         return;
       }
 
@@ -382,6 +386,7 @@ export function useClubDetails() {
       } as Parameters<typeof addFavorite>[0]);
 
       setIsFavoriteClub(true);
+      hapticLight();
     } catch {
       // Keine sichtbare Statusmeldung: Der Button bleibt einfach im bisherigen Zustand.
     } finally {

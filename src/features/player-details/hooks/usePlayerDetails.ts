@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Share } from 'react-native';
 
 import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
+import { hapticLight } from '@/src/utils/haptics';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { addFavorite, isFavorite, removeFavorite } from '@/src/storage/favorites';
 import {
@@ -377,6 +379,19 @@ export function usePlayerDetails() {
   const qTtr = parseOptionalNumber(history?.qttr) ?? parseOptionalNumber(apiHistoryData?.qttr);
   const maxTtr = parseOptionalNumber(history?.maxTtr) ?? parseOptionalNumber(apiHistoryData?.maxTtr);
 
+  // Teilen als Text, ohne Link: "Max Mustermann (TTV X): TTR 1520, QTTR 1498"
+  function sharePlayer() {
+    const who = clubName ? `${displayName} (${clubName})` : displayName;
+    const ratings = [
+      currentTtr !== undefined ? `TTR ${currentTtr}` : null,
+      qTtr !== undefined ? `QTTR ${qTtr}` : null,
+    ].filter(Boolean);
+
+    const message = ratings.length > 0 ? t('share.player', { who, ratings: ratings.join(', ') }) : who;
+
+    Share.share({ message }).catch(() => undefined);
+  }
+
   async function toggleMeProfile() {
     if (!nuid) return;
 
@@ -386,12 +401,14 @@ export function usePlayerDetails() {
       if (isMeProfile) {
         await clearMePlayerNuid();
         setStoredMePlayerNuid(null);
+        hapticLight();
         return;
       }
 
       const saved = await saveMePlayerNuid(normalizedCurrentNuid);
       await setMePlayerName(displayName);
       setStoredMePlayerNuid(saved);
+      hapticLight();
     } catch {
       // Keine sichtbare Statusmeldung: Der Hinweis bleibt einfach im bisherigen Zustand.
     } finally {
@@ -406,6 +423,7 @@ export function usePlayerDetails() {
       if (isFavoritePlayer) {
         await removeFavorite(PLAYER_FAVORITE_TYPE, normalizedCurrentNuid);
         setIsFavoritePlayer(false);
+        hapticLight();
         return;
       }
 
@@ -425,6 +443,7 @@ export function usePlayerDetails() {
       } as Parameters<typeof addFavorite>[0]);
 
       setIsFavoritePlayer(true);
+      hapticLight();
     } catch {
       // Keine sichtbare Statusmeldung: Der Stern bleibt einfach im bisherigen Zustand.
     }
@@ -611,6 +630,7 @@ export function usePlayerDetails() {
 
   return {
     nuid,
+    sharePlayer,
     refreshing,
     onRefresh,
     displayName,
