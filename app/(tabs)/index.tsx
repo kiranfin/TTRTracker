@@ -10,7 +10,6 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
 import { MyttConnectNotice } from '../../src/features/mytt';
-import { useOnboardingRedirect } from '../../src/features/onboarding/useOnboarding';
 import { ClubCard, FindYourselfCard, HomeEventsCard, HomeHeader, MeHeroCard, RecentHistoryRow } from '../../src/features/home/components';
 import { useHome } from '../../src/features/home/hooks/useHome';
 import { styles } from '../../src/features/home/styles';
@@ -19,8 +18,6 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   const { t } = useI18n();
   const [pickerOpen, setPickerOpen] = useState(false);
-
-  useOnboardingRedirect();
 
   const {
     refreshing,
