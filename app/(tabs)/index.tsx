@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { ListGroup } from '@/src/components/ListGroup';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
 import { Screen } from '@/src/components/Screen';
@@ -22,6 +23,8 @@ export default function HomeScreen() {
   useOnboardingRedirect();
 
   const {
+    refreshing,
+    onRefresh,
     meNuid,
     displayName,
     firstName,
@@ -56,7 +59,11 @@ export default function HomeScreen() {
 
   return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
           <HomeHeader firstName={firstName} displayName={displayName} hasProfile={Boolean(meNuid)} />
 
           {meNuid ? (

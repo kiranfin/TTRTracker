@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { FavoriteItem, getFavorites, removeFavorite } from '@/src/storage/favorites';
 import { addRecentViewed } from '@/src/storage/recentViewed';
 import { getCurrentSeason } from '@/src/utils/dates';
@@ -12,6 +13,9 @@ export function useFavorites() {
     const items = await getFavorites();
     setFavorites(items);
   }, []);
+
+  // Favoriten liegen nur auf dem Gerät: Ziehen liest sie neu ein, es gibt keine Anfrage.
+  const { refreshing, onRefresh } = usePullToRefresh(loadFavorites);
 
   useFocusEffect(
       useCallback(() => {
@@ -105,6 +109,8 @@ export function useFavorites() {
   );
 
   return {
+    refreshing,
+    onRefresh,
     favorites,
     players,
     clubs,

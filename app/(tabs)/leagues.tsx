@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
@@ -54,7 +55,7 @@ export default function LeaguesScreen() {
   const { t } = useI18n();
   const seasonOptions = getSeasonOptions();
   const [season, setSeason] = useState(seasonOptions[0]);
-  const { associations, myLeagues, getStanding, loading, error, loadAssociations, openAssociation, openMyLeague } = useLeagues(season);
+  const { associations, myLeagues, getStanding, loading, error, loadAssociations, refreshing, onRefresh, openAssociation, openMyLeague } = useLeagues(season);
   const [seasonSheetOpen, setSeasonSheetOpen] = useState(false);
 
   const leagueSubtitle = (league: MyLeague, standing?: LeagueStanding) => {
@@ -71,7 +72,11 @@ export default function LeaguesScreen() {
 
   return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
           <View style={styles.headerRow}>
             <Text style={[typography.titleLarge, { color: colors.text }]}>{t('leagues.pageTitle')}</Text>
 

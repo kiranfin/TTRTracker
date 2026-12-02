@@ -2,9 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { ActionButton } from '@/src/components/ActionButton';
 import { Avatar } from '@/src/components/Avatar';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { Card } from '@/src/components/Card';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import { ClubLogo } from '@/src/components/ClubLogo';
@@ -18,6 +20,7 @@ import { formatSeasonLong, getCurrentSeason } from '@/src/utils/dates';
 import { openClub } from '@/src/features/club-details/navigation';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
 import { useLiveMatches } from '@/src/hooks/useLiveMatches';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { describeApiError } from '@/src/utils/apiErrors';
 import { getResponseFreshness, type Freshness } from '@/src/utils/staleness';
@@ -59,6 +62,13 @@ export default function TeamDetailsScreen() {
     // Wird erhöht, wenn die App Daten dieser Mannschaft im Hintergrund aktualisiert hat. Dann wird still neu gelesen.
     const [refreshTick, setRefreshTick] = useState(0);
     const silentRef = useRef(false);
+    // Wartet das Ziehen zum Aktualisieren auf das Ende des Ladens, steht hier sein Abschluss.
+    const refreshDoneRef = useRef<(() => void) | null>(null);
+
+    function finishRefresh() {
+        refreshDoneRef.current?.();
+        refreshDoneRef.current = null;
+    }
     // Aktueller TTR je Spieler (playerId -> TTR), damit er beim stillen Neuladen erhalten bleibt.
     const ttrByPlayerIdRef = useRef<Map<string, string>>(new Map());
     // Mannschaft, deren Aufstellung schon angereichert wurde oder gerade angereichert wird.
@@ -128,12 +138,14 @@ export default function TeamDetailsScreen() {
             if (!team.teamId) {
                 setLoading(false);
                 setError(t('team.missingTeamId'));
+                finishRefresh();
                 return;
             }
 
             if (!api.getTeamPlayers) {
                 setLoading(false);
                 setError(t('team.teamPlayersApiMissing'));
+                finishRefresh();
                 return;
             }
 
@@ -256,6 +268,7 @@ export default function TeamDetailsScreen() {
                 setError(describeApiError(loadError, t, 'team.loadError'));
             } finally {
                 setLoading(false);
+                finishRefresh();
             }
         }
 
@@ -382,6 +395,35 @@ export default function TeamDetailsScreen() {
         [team.teamId],
     );
 
+    // Ziehen zum Aktualisieren: Pfade der Mannschaft verwerfen und still neu lesen (der Ladeeffekt reagiert auf refreshTick).
+    // Das Backend hat eigene Caches, ein Ziehen erzeugt nicht automatisch myTT Anfragen.
+    const { refreshing, onRefresh } = usePullToRefresh(async () => {
+        if (!team.teamId) return;
+
+        const teamSegment = encodeURIComponent(team.teamId);
+
+        await invalidateApiCache(`/api/teams/${teamSegment}/`);
+
+        if (team.association && team.groupId) {
+            await invalidateApiCache(
+                `/api/teams/${encodeURIComponent(team.association)}/${encodeURIComponent(team.apiSeason)}/${encodeURIComponent(team.groupId)}/${teamSegment}/`,
+            );
+        }
+
+        await new Promise<void>((resolve) => {
+            // Notausstieg, falls der Ladeeffekt nicht zum Ende kommt
+            const timeout = setTimeout(resolve, 20000);
+
+            refreshDoneRef.current = () => {
+                clearTimeout(timeout);
+                resolve();
+            };
+
+            silentRef.current = true;
+            setRefreshTick((tick) => tick + 1);
+        });
+    });
+
     useApiUpdates(team.teamId ? isTeamPath : null, () => {
         silentRef.current = true;
         setRefreshTick((tick) => tick + 1);
@@ -448,7 +490,11 @@ export default function TeamDetailsScreen() {
 
     return (
         <Screen>
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            >
                 <ScreenHeader />
 
                 <Pressable

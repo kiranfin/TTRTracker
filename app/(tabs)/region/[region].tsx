@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { Avatar } from '@/src/components/Avatar';
 import { Breadcrumb } from '@/src/components/Breadcrumb';
 import { Button } from '@/src/components/Button';
@@ -38,6 +39,8 @@ export default function RegionLeaguesScreen() {
     loadClasses,
     backToRegions,
     refresh,
+    refreshing,
+    onRefresh,
     toggleFavorite,
     openLeague,
   } = useRegionLeagues();
@@ -54,7 +57,11 @@ export default function RegionLeaguesScreen() {
 
   return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
           <View style={styles.headerBlock}>
             <ScreenHeader
                 onBack={selectedRegion ? backToRegions : () => router.push('/leagues')}

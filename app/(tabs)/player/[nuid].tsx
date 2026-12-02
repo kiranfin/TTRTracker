@@ -1,4 +1,5 @@
 import { ScrollView, Text } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
 import { Screen } from '@/src/components/Screen';
 import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
@@ -26,6 +27,8 @@ export default function PlayerDetailsScreen() {
     const details = usePlayerDetails();
 
     const {
+        refreshing,
+        onRefresh,
         displayName,
         clubName,
         history,
@@ -73,7 +76,11 @@ export default function PlayerDetailsScreen() {
 
     return (
         <Screen>
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            >
                 <ScreenHeader
                     right={
                         <>

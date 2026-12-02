@@ -1,8 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
+import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { getFavorites } from '@/src/storage/favorites';
 import { getMeClub } from '@/src/storage/meClub';
@@ -31,20 +33,24 @@ export function useLeagues(season: string) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadAssociations = useCallback(async () => {
-    setLoading(true);
+  // silent: Liste bleibt stehen, bis die neue da ist (Ziehen zum Aktualisieren)
+  const fetchAssociations = useCallback(async (silent: boolean) => {
+    if (!silent) setLoading(true);
     setError(null);
 
     try {
       setAssociations(await ttApi.getLeagueAssociations());
     } catch (loadError) {
-      setAssociations([]);
+      if (!silent) setAssociations([]);
       setError(describeApiError(loadError, t, 'leagues.loadError'));
     } finally {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Ohne Parameter, damit der Wiederholen Button kein Event als Argument durchreicht.
+  const loadAssociations = useCallback(() => fetchAssociations(false), [fetchAssociations]);
 
   useEffect(() => {
     loadAssociations().catch(() => undefined);
@@ -177,6 +183,20 @@ export function useLeagues(season: string) {
     loadMyLeagues(() => true).catch(() => undefined);
   });
 
+  // Ziehen zum Aktualisieren: Verbände und die Mannschaften des eigenen Vereins verwerfen, dann still neu aufbauen.
+  // Tabellen kommen nur vom Gerät (peek) und werden hier nicht angefragt.
+  const { refreshing, onRefresh } = usePullToRefresh(async () => {
+    await invalidateApiCache('/api/leagues/associations');
+
+    const club = await getMeClub().catch(() => null);
+
+    if (club) {
+      await invalidateApiCache(`/api/clubs/${encodeURIComponent(club.organization)}/${encodeURIComponent(club.clubNumber)}/teams`);
+    }
+
+    await Promise.all([fetchAssociations(true), loadMyLeagues(() => true)]);
+  });
+
   function openAssociation(association: LeagueAssociation, season?: string) {
     router.push({
       pathname: '/region/[region]',
@@ -207,5 +227,5 @@ export function useLeagues(season: string) {
     return standings[leagueKey(league)];
   }
 
-  return { associations, myLeagues, getStanding, loading, error, loadAssociations, openAssociation, openMyLeague };
+  return { associations, myLeagues, getStanding, loading, error, loadAssociations, refreshing, onRefresh, openAssociation, openMyLeague };
 }

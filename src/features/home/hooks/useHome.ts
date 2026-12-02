@@ -9,6 +9,7 @@ import { getMyttUnavailableReason, type MyttUnavailableReason } from '@/src/feat
 import { getUpcomingEvents } from '@/src/features/events/utils';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
 import { useLiveMatches } from '@/src/hooks/useLiveMatches';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { publicRatingToHistory } from '../../player-details/estimate';
 import { getEventsWidgetEnabled } from '@/src/storage/eventsWidget';
@@ -37,6 +38,11 @@ export function useHome() {
   // Stand der angezeigten Werte, wenn sie aus einem älteren Stand kommen (sonst null).
   const [meFreshness, setMeFreshness] = useState<Freshness | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // Ziehen zum Aktualisieren: lädt die Daten der Startseite neu, ohne wie "Erneut versuchen" die Frische der
+  // persönlichen Daten (vom Gerät) zu umgehen.
+  const [meRefreshKey, setMeRefreshKey] = useState(0);
+  const [eventsRefreshKey, setEventsRefreshKey] = useState(0);
+  const settlers = useRef<Partial<Record<'me' | 'club' | 'events', () => void>>>({});
   // Zuletzt verarbeiteter reloadKey: eine Änderung heißt "wirklich neu laden" (Erneut versuchen, Login).
   const handledReloadKey = useRef(reloadKey);
 
@@ -54,6 +60,12 @@ export function useHome() {
   const [upcomingEvents, setUpcomingEvents] = useState<EventSummary[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
+
+  // Meldet, dass ein Lader fertig ist, falls das Ziehen zum Aktualisieren darauf wartet.
+  const settle = useCallback((kind: 'me' | 'club' | 'events') => {
+    settlers.current[kind]?.();
+    settlers.current[kind] = undefined;
+  }, []);
 
   useFocusEffect(
       useCallback(() => {
@@ -124,6 +136,8 @@ export function useHome() {
             if (active) {
               setMeLoading(false);
             }
+
+            settle('me');
           }
         }
 
@@ -166,7 +180,7 @@ export function useHome() {
         return () => {
           active = false;
         };
-      }, [reloadKey]),
+      }, [reloadKey, meRefreshKey, settle]),
   );
 
   useFocusEffect(
@@ -211,6 +225,7 @@ export function useHome() {
               setUpcomingEvents([]);
               setEventsError(null);
               setEventsLoading(false);
+              settle('events');
               return;
             }
 
@@ -233,6 +248,8 @@ export function useHome() {
             if (active) {
               setEventsLoading(false);
             }
+
+            settle('events');
           }
         }
 
@@ -241,7 +258,7 @@ export function useHome() {
         return () => {
           active = false;
         };
-      }, []),
+      }, [eventsRefreshKey, settle]),
   );
 
   const displayName = formatPersonName(meHistory?.personName) || meStoredName || t('home.profileFallback');
@@ -285,6 +302,7 @@ export function useHome() {
         setClubMatches([]);
         setClubError(null);
         setClubLoading(false);
+        settle('club');
         return;
       }
 
@@ -323,6 +341,8 @@ export function useHome() {
         if (active) {
           setClubLoading(false);
         }
+
+        settle('club');
       }
     }
 
@@ -331,7 +351,7 @@ export function useHome() {
     return () => {
       active = false;
     };
-  }, [meClub, clubRefreshTick]);
+  }, [meClub, clubRefreshTick, settle]);
 
   // Laufende Begegnungen mit dem Stand aus dem Spielbericht, der Spielplan kennt ihn nicht.
   const liveClubMatches = useLiveMatches(clubMatches, { label: 'home' });
@@ -355,6 +375,39 @@ export function useHome() {
         setClubRefreshTick((tick) => tick + 1);
       },
   );
+
+  // Wartet, bis der Lader fertig ist (oder nach 20 s aufgibt), den trigger anstößt.
+  function waitFor(kind: 'me' | 'club' | 'events', trigger: () => void) {
+    return new Promise<void>((resolve) => {
+      const timeout = setTimeout(resolve, 20000);
+
+      settlers.current[kind] = () => {
+        clearTimeout(timeout);
+        resolve();
+      };
+
+      trigger();
+    });
+  }
+
+  const { refreshing, onRefresh } = usePullToRefresh(async () => {
+    await invalidateApiCache('/api/events');
+
+    if (meClub?.organization && meClub.clubNumber) {
+      await invalidateApiCache(
+          `/api/clubs/${encodeURIComponent(meClub.organization)}/${encodeURIComponent(meClub.clubNumber)}/schedule`,
+      );
+    }
+
+    await Promise.all([
+      waitFor('me', () => setMeRefreshKey((current) => current + 1)),
+      waitFor('club', () => {
+        clubSilentRef.current = true;
+        setClubRefreshTick((tick) => tick + 1);
+      }),
+      waitFor('events', () => setEventsRefreshKey((current) => current + 1)),
+    ]);
+  });
 
   function reloadMe() {
     // "Erneut versuchen" soll wirklich neu laden, nicht den Zwischenspeicher zeigen.
@@ -418,6 +471,8 @@ export function useHome() {
   }
 
   return {
+    refreshing,
+    onRefresh,
     meNuid,
     displayName,
     firstName,

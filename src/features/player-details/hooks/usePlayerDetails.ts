@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { addFavorite, isFavorite, removeFavorite } from '@/src/storage/favorites';
 import {
@@ -64,6 +65,9 @@ export function usePlayerDetails() {
   const [unavailableReason, setUnavailableReason] = useState<MyttUnavailableReason | null>(null);
   // Wird nach einem Login erhöht, damit der offizielle Verlauf neu geladen wird.
   const [reloadKey, setReloadKey] = useState(0);
+  // Ziehen zum Aktualisieren: öffentlichen Wert neu holen, ohne den angezeigten vorher zu leeren.
+  const [ratingReloadKey, setRatingReloadKey] = useState(0);
+  const keepRatingOnReload = useRef(false);
   const [publicRating, setPublicRating] = useState<PlayerRating | null>(null);
   // Stand je Quelle, wenn sie aus einem älteren Stand kommt (sonst null).
   const [historyFreshness, setHistoryFreshness] = useState<Freshness | null>(null);
@@ -124,17 +128,19 @@ export function usePlayerDetails() {
   const clubOrganization = clubRouteParams?.organization || params.organization || undefined;
   const clubNumber = clubRouteParams?.clubNumber || params.clubNumber || undefined;
 
-  useEffect(() => {
-    async function load() {
-      if (!nuid) {
-        setLoading(false);
-        setError(t('player.missingNuid'));
-        setApiHistoryData(null);
-        return;
-      }
+  // silent: Daten bleiben stehen und werden erst bei Ankunft der neuen ausgetauscht (Ziehen zum Aktualisieren)
+  async function loadHistory(silent: boolean) {
+    if (!nuid) {
+      setLoading(false);
+      setError(t('player.missingNuid'));
+      setApiHistoryData(null);
+      return;
+    }
 
+    setError(null);
+
+    if (!silent) {
       setLoading(true);
-      setError(null);
       setUnavailableReason(null);
       setVisibleCount(PAGE_SIZE);
       setExpandedEventId(null);
@@ -142,39 +148,59 @@ export function usePlayerDetails() {
       setOfficialHistory(null);
       setHistoryFreshness(null);
       setSharedBy(null);
-
-      try {
-        const response = await ttApi.getPlayerTtrHistory(nuid);
-        setApiHistoryData(getPlayerHistoryData(response));
-        setOfficialHistory(normalizePlayerTtrHistory(response));
-        setHistoryFreshness(getFreshness(response.meta));
-      } catch (loadError) {
-        const reason = getMyttUnavailableReason(loadError);
-
-        if (reason) {
-          // Ohne eigene Verbindung kann jemand den Stand mit dir teilen (Freigabe).
-          const shared = await ttApi.getSharedPlayer(nuid).catch(() => null);
-          const sharedHistory = shared ? sharedToHistory(shared) : null;
-
-          if (shared && sharedHistory) {
-            setApiHistoryData(getPlayerHistoryData(sharedHistory));
-            setOfficialHistory(normalizePlayerTtrHistory(sharedHistory));
-            setHistoryFreshness(sharedFreshness(shared));
-            setSharedBy(shared.data.owner);
-          } else {
-            setUnavailableReason(reason);
-          }
-        } else {
-          setError(describeApiError(loadError, t, 'player.historyLoadError'));
-        }
-      } finally {
-        setLoading(false);
-      }
     }
 
-    load().catch(() => undefined);
+    try {
+      const response = await ttApi.getPlayerTtrHistory(nuid);
+      setUnavailableReason(null);
+      setSharedBy(null);
+      setApiHistoryData(getPlayerHistoryData(response));
+      setOfficialHistory(normalizePlayerTtrHistory(response));
+      setHistoryFreshness(getFreshness(response.meta));
+    } catch (loadError) {
+      const reason = getMyttUnavailableReason(loadError);
+
+      if (reason) {
+        // Ohne eigene Verbindung kann jemand den Stand mit dir teilen (Freigabe).
+        const shared = await ttApi.getSharedPlayer(nuid).catch(() => null);
+        const sharedHistory = shared ? sharedToHistory(shared) : null;
+
+        if (shared && sharedHistory) {
+          setUnavailableReason(null);
+          setApiHistoryData(getPlayerHistoryData(sharedHistory));
+          setOfficialHistory(normalizePlayerTtrHistory(sharedHistory));
+          setHistoryFreshness(sharedFreshness(shared));
+          setSharedBy(shared.data.owner);
+        } else {
+          setUnavailableReason(reason);
+        }
+      } else {
+        setError(describeApiError(loadError, t, 'player.historyLoadError'));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadHistory(false).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nuid, reloadKey]);
+
+  // Ziehen zum Aktualisieren: nur die öffentlichen Pfade werden verworfen. Der persönliche Verlauf kommt vom Gerät
+  // und behält seine eigene Frische (15 Minuten), damit ein Ziehen nicht zusätzliche myTT Anfragen auslöst.
+  const { refreshing, onRefresh } = usePullToRefresh(async () => {
+    if (!nuid) return;
+
+    const encoded = encodeURIComponent(nuid);
+    await invalidateApiCache(`/api/players/${encoded}`);
+    await invalidateApiCache(`/api/shared/players/${encoded}`);
+
+    keepRatingOnReload.current = true;
+    setRatingReloadKey((current) => current + 1);
+
+    await loadHistory(true);
+  });
 
   // Ohne Vereinsschlüssel in den Route-Parametern wird der Verein über den Namen gesucht.
   useEffect(() => {
@@ -236,8 +262,12 @@ export function usePlayerDetails() {
   useEffect(() => {
     let active = true;
 
-    setPublicRating(null);
-    setRatingFreshness(null);
+    if (!keepRatingOnReload.current) {
+      setPublicRating(null);
+      setRatingFreshness(null);
+    }
+
+    keepRatingOnReload.current = false;
 
     if (!nuid || (!(clubOrganization && clubNumber) && !lookupName)) return;
 
@@ -254,7 +284,7 @@ export function usePlayerDetails() {
     return () => {
       active = false;
     };
-  }, [nuid, clubOrganization, clubNumber, clubName, lookupName]);
+  }, [nuid, clubOrganization, clubNumber, clubName, lookupName, ratingReloadKey]);
 
   // Ohne myTischtennis Verbindung wird der Verlauf aus öffentlichen Spielberichten geschätzt.
   // Vorerst aus: dann bleibt der öffentliche Wert (publicRating) aus dem Effekt darüber.
@@ -581,6 +611,8 @@ export function usePlayerDetails() {
 
   return {
     nuid,
+    refreshing,
+    onRefresh,
     displayName,
     clubName,
     history,

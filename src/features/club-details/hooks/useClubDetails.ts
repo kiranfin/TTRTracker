@@ -1,9 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
+import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
 import { useLiveMatches } from '@/src/hooks/useLiveMatches';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { addFavorite, isFavorite, removeFavorite } from '@/src/storage/favorites';
 import { clearMeClub, getMeClub, setMeClub } from '@/src/storage/meClub';
@@ -119,15 +121,16 @@ export function useClubDetails() {
     setAppliedDateEnd(defaultRange.dateEnd);
   }, [scheduleSeason]);
 
-  useEffect(() => {
-    async function load() {
-      if (!organization || !clubNumber) {
-        setLoading(false);
-        setTeamsLoaded(false);
-        setError(t('club.missingClubData'));
-        return;
-      }
+  // silent: Daten bleiben stehen und werden erst bei Ankunft der neuen ausgetauscht (Ziehen zum Aktualisieren)
+  async function loadClub(silent: boolean) {
+    if (!organization || !clubNumber) {
+      setLoading(false);
+      setTeamsLoaded(false);
+      setError(t('club.missingClubData'));
+      return;
+    }
 
+    if (!silent) {
       setLoading(true);
       setTeamsLoaded(false);
       setError(null);
@@ -137,33 +140,40 @@ export function useClubDetails() {
       setPlayers([]);
       setPlayersFreshness(null);
       setScheduleMatches([]);
-
-      try {
-        const teamsResponse = await ttApi.getClubTeams(organization, clubNumber);
-        const normalizedTeams = normalizeTeams(teamsResponse);
-
-        setTeams(normalizedTeams);
-        setTeamsLoaded(true);
-
-        const clubApi = ttApi as ClubApiWithOptionalEndpoints;
-
-        try {
-          const playersResult = await loadClubPlayers(clubApi, organization, clubNumber, clubNameForPlayers);
-          setPlayers(playersResult.players);
-          setPlayersFreshness(playersResult.freshness);
-        } catch (playersLoadError) {
-          setPlayers([]);
-          setPlayersError(describeApiError(playersLoadError, t, 'club.playersLoadError'));
-        }
-      } catch (loadError) {
-        setError(describeApiError(loadError, t, 'club.clubDataLoadError'));
-        setTeamsLoaded(false);
-      } finally {
-        setLoading(false);
-      }
     }
 
-    load().catch(() => undefined);
+    try {
+      const teamsResponse = await ttApi.getClubTeams(organization, clubNumber);
+      const normalizedTeams = normalizeTeams(teamsResponse);
+
+      setError(null);
+      setTeams(normalizedTeams);
+      setTeamsLoaded(true);
+
+      const clubApi = ttApi as ClubApiWithOptionalEndpoints;
+
+      try {
+        const playersResult = await loadClubPlayers(clubApi, organization, clubNumber, clubNameForPlayers);
+        setPlayersError(null);
+        setPlayers(playersResult.players);
+        setPlayersFreshness(playersResult.freshness);
+      } catch (playersLoadError) {
+        if (!silent) setPlayers([]);
+        setPlayersError(describeApiError(playersLoadError, t, 'club.playersLoadError'));
+      }
+    } catch (loadError) {
+      // Beim stillen Neuladen bleibt der alte Stand sichtbar
+      if (!silent) {
+        setError(describeApiError(loadError, t, 'club.clubDataLoadError'));
+        setTeamsLoaded(false);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadClub(false).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organization, clubNumber, clubNameForPlayers]);
 
@@ -233,24 +243,31 @@ export function useClubDetails() {
   });
 
   // Vereinsinfos laufen neben Mannschaften und Spielern. Fehlt etwas, zeigt der Kopf einfach weniger.
-  useEffect(() => {
-    let active = true;
-
-    setInfo(null);
+  async function loadInfo(silent: boolean) {
+    if (!silent) setInfo(null);
     if (!organization || !clubNumber) return;
 
-    ttApi
-        .getClubInfo(organization, clubNumber, initialSeason, params.clubSlug)
-        .then((response) => {
-          if (active) setInfo(normalizeClubInfo(response));
-        })
-        .catch(() => undefined);
+    try {
+      const response = await ttApi.getClubInfo(organization, clubNumber, initialSeason, params.clubSlug);
+      setInfo(normalizeClubInfo(response));
+    } catch {
+      // Ohne Infos zeigt der Kopf einfach weniger
+    }
+  }
 
-    return () => {
-      active = false;
-    };
+  useEffect(() => {
+    loadInfo(false).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organization, clubNumber]);
+
+  // Ziehen zum Aktualisieren: alle Pfade des Vereins verwerfen, Mannschaften, Spieler und Infos still neu laden.
+  // Der Spielplan lädt von selbst nach, sobald die Mannschaften neu da sind.
+  const { refreshing, onRefresh } = usePullToRefresh(async () => {
+    if (!organization || !clubNumber) return;
+
+    await invalidateApiCache(`/api/clubs/${encodeURIComponent(organization)}/${encodeURIComponent(clubNumber)}`);
+    await Promise.all([loadClub(true), loadInfo(true)]);
+  });
 
   const summary = useMemo(() => summarizeClub(teams, players), [teams, players]);
 
@@ -432,6 +449,8 @@ export function useClubDetails() {
 
   return {
     params,
+    refreshing,
+    onRefresh,
     title,
     info,
     summary,

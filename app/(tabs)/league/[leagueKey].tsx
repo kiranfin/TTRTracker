@@ -1,4 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import { Screen } from '@/src/components/Screen';
 import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
@@ -21,6 +22,8 @@ export default function LeagueDetailsScreen() {
 
     const {
         league,
+        refreshing,
+        onRefresh,
         activeTab,
         setActiveTab,
         tableRows,
@@ -37,7 +40,11 @@ export default function LeagueDetailsScreen() {
 
     return (
         <Screen>
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            >
                 <ScreenHeader
                     right={
                         <HeaderIconButton

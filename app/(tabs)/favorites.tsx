@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { Chip, ChipRow } from '@/src/components/Chip';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
@@ -18,7 +19,7 @@ type FavoritesFilter = 'all' | FavoriteType;
 export default function FavoritesScreen() {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const { favorites, players, clubs, leagues, openFavorite, removeItem } = useFavorites();
+  const { favorites, players, clubs, leagues, refreshing, onRefresh, openFavorite, removeItem } = useFavorites();
   const [filter, setFilter] = useState<FavoritesFilter>('all');
   const [editRequested, setEditRequested] = useState(false);
   const editing = editRequested && favorites.length > 0;
@@ -39,7 +40,11 @@ export default function FavoritesScreen() {
 
   return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={[typography.titleLarge, { color: colors.text }]}>{t('favorites.title')}</Text>
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { Screen } from '@/src/components/Screen';
@@ -30,6 +31,8 @@ export default function ClubDetailsScreen() {
 
     const {
         params,
+        refreshing,
+        onRefresh,
         title,
         info,
         summary,
@@ -63,7 +66,11 @@ export default function ClubDetailsScreen() {
 
     return (
         <Screen>
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            >
                 <ScreenHeader
                     right={
                         <>

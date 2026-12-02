@@ -1,9 +1,11 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
 import { useLiveMatches } from '@/src/hooks/useLiveMatches';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { addFavorite, favoriteKey, getFavorites, removeFavorite } from '@/src/storage/favorites';
 import { getMeClub } from '@/src/storage/meClub';
@@ -188,6 +190,16 @@ export function useLeagueDetails() {
     loadLeague().catch(() => undefined);
   }, [league.association, league.groupId, readLeague, t]);
 
+  // Ziehen zum Aktualisieren: Tabelle und Spielplan der Liga verwerfen und still neu lesen
+  const { refreshing, onRefresh } = usePullToRefresh(async () => {
+    if (!league.association || !league.groupId) return;
+
+    await invalidateApiCache(
+        `/api/leagues/${encodeURIComponent(league.association)}/${encodeURIComponent(league.season)}/${encodeURIComponent(league.groupId)}`,
+    );
+    await readLeague();
+  });
+
   useApiUpdates(
       league.association && league.groupId
           ? `/api/leagues/${encodeURIComponent(league.association)}/${encodeURIComponent(league.season)}/${encodeURIComponent(league.groupId)}`
@@ -225,6 +237,8 @@ export function useLeagueDetails() {
 
   return {
     league,
+    refreshing,
+    onRefresh,
     activeTab,
     setActiveTab,
     tableRows,
