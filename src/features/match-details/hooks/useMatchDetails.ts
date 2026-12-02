@@ -325,7 +325,7 @@ export function useMatchDetails() {
   }
 
   const startText = formatDateTime(meeting?.start_date ?? meeting?.scheduled);
-  const locationText = formatLocation(meeting);
+  const location = formatLocation(meeting);
   const statusText = formatStatus(meeting, t);
 
   return {
@@ -353,7 +353,7 @@ export function useMatchDetails() {
     openTeam,
     summaryParts,
     startText,
-    locationText,
+    location,
     statusText,
   };
 }

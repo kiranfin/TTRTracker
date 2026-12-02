@@ -50,6 +50,13 @@ export default {
                 },
             ],
             "expo-secure-store",
+            [
+                "expo-contacts",
+                {
+                    contactsPermission:
+                        "TT-Tracker speichert Vereinskontakte nur, wenn du das auswählst.",
+                },
+            ],
         ],
 
         experiments: {

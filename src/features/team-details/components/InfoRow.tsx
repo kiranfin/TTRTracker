@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
+import type { ContactTarget } from '@/src/components/ContactActionSheet';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
+import { openExternalUrl } from '@/src/utils/links';
 import type { IconName } from '../types';
-import { cleanValue, openUrl } from '../utils';
+import { cleanValue } from '../utils';
 import { styles } from '../styles';
 
 export type InfoItem = {
@@ -12,7 +14,9 @@ export type InfoItem = {
   value?: string;
   // Öffnet den Wert als Link (Website, PDF)
   link?: boolean;
-  // Eigene Aktion beim Tippen (z. B. Spielersuche). Die Zeile wird dann als tippbar dargestellt.
+  // Öffnet das Kontakt Sheet (Adresse, Telefon, Mail). Die Zeile wird dann als tippbar dargestellt.
+  action?: ContactTarget;
+  // Eigene Aktion beim Tippen (z. B. Spielersuche), ebenfalls als tippbar dargestellt.
   onPress?: () => void;
 };
 
@@ -24,10 +28,11 @@ export function filterInfoItems(items: InfoItem[]) {
 }
 
 // Zeile in einer Info-Liste: Icon-Kachel, Label klein, Wert darunter.
-export function InfoRow({ item }: { item: InfoItem & { value: string } }) {
+export function InfoRow({ item, openContact }: { item: InfoItem & { value: string }; openContact?: (target: ContactTarget) => void }) {
   const { colors } = useTheme();
 
-  const tappable = Boolean(item.link || item.onPress);
+  const onAction = item.action && openContact ? () => openContact(item.action!) : item.onPress;
+  const tappable = Boolean(item.link || onAction);
 
   const content = (
       <>
@@ -43,7 +48,7 @@ export function InfoRow({ item }: { item: InfoItem & { value: string } }) {
         </View>
 
         {item.link ? <Ionicons name="open-outline" size={16} color={colors.mutedText} /> : null}
-        {!item.link && item.onPress ? <Ionicons name="chevron-forward" size={16} color={colors.mutedText} /> : null}
+        {!item.link && onAction ? <Ionicons name="chevron-forward" size={16} color={colors.mutedText} /> : null}
       </>
   );
 
@@ -52,7 +57,7 @@ export function InfoRow({ item }: { item: InfoItem & { value: string } }) {
   return (
       <Pressable
           accessibilityRole="link"
-          onPress={item.onPress ?? (() => openUrl(item.value))}
+          onPress={onAction ?? (() => openExternalUrl(item.value))}
           style={({ pressed }) => [styles.infoRow, pressed && { backgroundColor: colors.soft }]}
       >
         {content}

@@ -1,4 +1,3 @@
-import { Linking } from 'react-native';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { hasLocalMyttSession } from '@/src/api/myttData';
 import { LINEUP_TTR_FRESH_MS } from '@/src/storage/myttSnapshots';
@@ -912,6 +911,3 @@ export function getRelativeLuminance(color: string) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export function openUrl(url: string) {
-    Linking.openURL(url).catch(() => undefined);
-}

@@ -3,6 +3,7 @@ import { DataFreshness } from '@/src/components/DataFreshness';
 import { EmptyState } from '@/src/components/EmptyState';
 import { Screen } from '@/src/components/Screen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
+import { useContactActions } from '@/src/hooks/useContactActions';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { InfoPill, MatchHero, MatchSection, TeamStrengthCard } from '../../../src/features/match-details/components';
@@ -38,9 +39,10 @@ export default function MatchDetailsScreen() {
     openTeam,
     summaryParts,
     startText,
-    locationText,
+    location,
     statusText,
   } = useMatchDetails();
+  const { openContact, contactSheet } = useContactActions();
 
   return (
       <Screen>
@@ -67,7 +69,13 @@ export default function MatchDetailsScreen() {
               summary={summaryParts}
           />
 
-          {!loading && !error && locationText ? <InfoPill icon="location-outline" text={locationText} /> : null}
+          {!loading && !error && location ? (
+              <InfoPill
+                  icon="location-outline"
+                  text={location.text}
+                  onPress={() => openContact({ kind: 'address', title: location.address.name ?? location.text, address: location.address })}
+              />
+          ) : null}
 
           {!loading && !error ? <DataFreshness freshness={freshness} /> : null}
 
@@ -88,6 +96,8 @@ export default function MatchDetailsScreen() {
           {!loading && !error && showLineup && doubles.length > 0 ? <MatchSection title={t('match.doublesMatches')} rows={doubles} homeClub={homeClub} awayClub={awayClub} /> : null}
           {!loading && !error && showLineup && singles.length > 0 ? <MatchSection title={t('match.singlesMatches')} rows={singles} homeClub={homeClub} awayClub={awayClub} collapseAfter={6} /> : null}
         </ScrollView>
+
+        {contactSheet}
       </Screen>
   );
 }

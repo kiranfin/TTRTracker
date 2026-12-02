@@ -1,26 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 import { BottomSheet } from '@/src/components/BottomSheet';
+import type { ContactTarget } from '@/src/components/ContactActionSheet';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
+import { useContactActions } from '@/src/hooks/useContactActions';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { searchPlayerByName } from '@/src/navigation/openPlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
+import { formatAddress, openExternalUrl, toWebsiteUrl } from '@/src/utils/links';
 import type { ClubAddress, ClubInfo, ClubOfficial } from '../types';
-import {
-  buildMapsUrl,
-  formatAddress,
-  formatOfficialRole,
-  formatPersonName,
-  openExternalUrl,
-  toPhoneUrl,
-  toWebsiteUrl,
-} from '../utils';
+import { formatOfficialRole, formatPersonName } from '../utils';
 import { styles } from '../styles';
 
 type IconName = keyof typeof Ionicons.glyphMap;
+
+type OpenContact = (target: ContactTarget) => void;
 
 function RowIcon({ icon }: { icon: IconName }) {
   const { colors } = useTheme();
@@ -32,15 +29,15 @@ function RowIcon({ icon }: { icon: IconName }) {
   );
 }
 
-// Kleiner runder Button für Mail oder Anruf rechts in einer Zeile.
-function ContactButton({ icon, label, url }: { icon: IconName; label: string; url: string }) {
+// Kleiner runder Button für Mail oder Anruf rechts in einer Zeile. Er öffnet das Aktions Sheet.
+function ContactButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const { colors } = useTheme();
 
   return (
       <Pressable
           accessibilityRole="button"
           accessibilityLabel={label}
-          onPress={() => openExternalUrl(url)}
+          onPress={onPress}
           hitSlop={4}
           style={({ pressed }) => [styles.contactButton, { backgroundColor: colors.primarySoft, opacity: pressed ? 0.6 : 1 }]}
       >
@@ -49,23 +46,27 @@ function ContactButton({ icon, label, url }: { icon: IconName; label: string; ur
   );
 }
 
-function ContactButtons({ email, phone }: { email?: string; phone?: string }) {
+function ContactButtons({ name, email, phone, openContact }: { name?: string; email?: string; phone?: string; openContact: OpenContact }) {
   const { t } = useI18n();
 
   if (!email && !phone) return null;
 
   return (
       <View style={styles.contactButtons}>
-        {phone ? <ContactButton icon="call-outline" label={t('club.callAction', { phone })} url={toPhoneUrl(phone)} /> : null}
-        {email ? <ContactButton icon="mail-outline" label={t('club.mailAction', { email })} url={`mailto:${email}`} /> : null}
+        {phone ? (
+            <ContactButton icon="call-outline" label={t('contact.call')} onPress={() => openContact({ kind: 'phone', number: phone, name })} />
+        ) : null}
+        {email ? (
+            <ContactButton icon="mail-outline" label={t('contact.writeMail')} onPress={() => openContact({ kind: 'email', address: email, name })} />
+        ) : null}
       </View>
   );
 }
 
-function VenueGroup({ venue, index, total }: { venue: ClubAddress; index: number; total: number }) {
+function VenueGroup({ venue, index, total, openContact }: { venue: ClubAddress; index: number; total: number; openContact: OpenContact }) {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const mapsUrl = buildMapsUrl(venue);
+  const address = formatAddress(venue);
   const fallbackTitle = total > 1 ? t('club.venueNumber', { number: index + 1 }) : t('club.venue');
 
   return (
@@ -75,18 +76,19 @@ function VenueGroup({ venue, index, total }: { venue: ClubAddress; index: number
           <ListRow
               leading={<RowIcon icon="location-outline" />}
               title={venue.name ?? venue.city ?? fallbackTitle}
-              subtitle={formatAddress(venue)}
-              trailing={mapsUrl ? <Ionicons name="navigate-outline" size={18} color={colors.primary} /> : undefined}
-              chevron={false}
-              accessibilityLabel={t('club.openInMaps')}
-              onPress={mapsUrl ? () => openExternalUrl(mapsUrl) : undefined}
+              subtitle={address}
+              accessibilityLabel={t('contact.openInMaps')}
+              onPress={
+                address || venue.name
+                    ? () => openContact({ kind: 'address', title: venue.name ?? address ?? fallbackTitle, address: venue })
+                    : undefined
+              }
           />
           {venue.phone ? (
               <ListRow
                   leading={<RowIcon icon="call-outline" />}
                   title={venue.phone}
-                  chevron={false}
-                  onPress={() => openExternalUrl(toPhoneUrl(venue.phone!))}
+                  onPress={() => openContact({ kind: 'phone', number: venue.phone!, name: venue.name, place: true })}
               />
           ) : null}
         </ListGroup>
@@ -97,13 +99,13 @@ function VenueGroup({ venue, index, total }: { venue: ClubAddress; index: number
   );
 }
 
-function OfficialRow({ official, onSearchName }: { official: ClubOfficial; onSearchName: (name: string) => void }) {
+function OfficialRow({ official, onSearchName, openContact }: { official: ClubOfficial; onSearchName: (name: string) => void; openContact: OpenContact }) {
   return (
       <ListRow
           leading={<RowIcon icon="person-outline" />}
           title={official.name}
           subtitle={formatOfficialRole(official.role)}
-          trailing={<ContactButtons email={official.email} phone={official.phone} />}
+          trailing={<ContactButtons name={formatPersonName(official.name)} email={official.email} phone={official.phone} openContact={openContact} />}
           chevron={false}
           onPress={official.name ? () => onSearchName(formatPersonName(official.name) ?? official.name) : undefined}
       />
@@ -123,6 +125,7 @@ type ClubInfoSheetProps = {
 export function ClubInfoSheet({ visible, onClose, title, info, organization, clubNumber }: ClubInfoSheetProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const { openContact, contactSheet } = useContactActions();
 
   const contact = info?.contact;
   const contactAddress = contact ? formatAddress(contact) : undefined;
@@ -138,7 +141,7 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
       <BottomSheet visible={visible} title={title} onClose={onClose}>
         <View style={styles.sheetBody}>
           {info?.venues.map((venue, index) => (
-              <VenueGroup key={`${venue.label ?? 'venue'}-${index}`} venue={venue} index={index} total={info.venues.length} />
+              <VenueGroup key={`${venue.label ?? 'venue'}-${index}`} venue={venue} index={index} total={info.venues.length} openContact={openContact} />
           ))}
 
           {contact ? (
@@ -148,11 +151,24 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
                   <ListRow
                       leading={<RowIcon icon="person-outline" />}
                       title={formatPersonName(contact.name) ?? t('club.contact')}
-                      subtitle={contactAddress}
-                      trailing={<ContactButtons email={contact.email} phone={contact.phone} />}
+                      trailing={<ContactButtons name={contactName} email={contact.email} phone={contact.phone} openContact={openContact} />}
                       chevron={false}
                       onPress={contactName ? () => searchName(contactName) : undefined}
                   />
+                  {contactAddress ? (
+                      <ListRow
+                          leading={<RowIcon icon="location-outline" />}
+                          title={contactAddress}
+                          accessibilityLabel={t('contact.openInMaps')}
+                          onPress={() =>
+                              openContact({
+                                kind: 'address',
+                                title: contactAddress,
+                                address: { street: contact.street, zipcode: contact.zipcode, city: contact.city },
+                              })
+                          }
+                      />
+                  ) : null}
                   {contact.website ? (
                       <ListRow
                           leading={<RowIcon icon="globe-outline" />}
@@ -171,7 +187,7 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
                 <SectionHeader variant="label" title={t('club.officials')} />
                 <ListGroup>
                   {info.officials.map((official, index) => (
-                      <OfficialRow key={`${official.name}-${index}`} official={official} onSearchName={searchName} />
+                      <OfficialRow key={`${official.name}-${index}`} official={official} onSearchName={searchName} openContact={openContact} />
                   ))}
                 </ListGroup>
               </View>
@@ -202,6 +218,9 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
           {!info ? (
               <Text style={[typography.meta, styles.sheetNote, { color: colors.mutedText }]}>{t('club.infoUnavailable')}</Text>
           ) : null}
+
+          {/* Ein Modal im Modal: nebeneinander erscheint das zweite auf iOS nicht. */}
+          {contactSheet}
         </View>
       </BottomSheet>
   );

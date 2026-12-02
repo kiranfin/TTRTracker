@@ -2,7 +2,6 @@ import { ttApi } from '@/src/api/tttracker';
 import type { ClubTeam, ScheduleMatch } from '@/src/types/tttracker';
 import { formatDate, mapScheduleStatus, normalizeSchedule } from '@/src/utils/normalizers';
 import { isFavorite } from '@/src/storage/favorites';
-import { Linking, Platform } from 'react-native';
 import type {
     ClubAddress,
     ClubApiWithOptionalEndpoints,
@@ -1073,35 +1072,6 @@ export function formatPersonName(value?: string) {
 // "Abteilungsleiter*in/1. Vorsitzende*r" darf nach dem Schrägstrich umbrechen.
 export function formatOfficialRole(value?: string) {
     return value?.replace(/\s*\/\s*/g, ' / ');
-}
-
-export function formatAddress(address: ClubAddress) {
-    const cityLine = [address.zipcode, address.city].filter(Boolean).join(' ');
-    return [address.street, cityLine].filter(Boolean).join(', ') || undefined;
-}
-
-export function buildMapsUrl(address: ClubAddress) {
-    const query = [address.name, formatAddress(address)].filter(Boolean).join(', ');
-    if (!query) return undefined;
-
-    const encoded = encodeURIComponent(query);
-
-    return Platform.OS === 'ios'
-        ? `https://maps.apple.com/?q=${encoded}`
-        : `https://www.google.com/maps/search/?api=1&query=${encoded}`;
-}
-
-export function toPhoneUrl(phone: string) {
-    return `tel:${phone.replace(/[^\d+]/g, '')}`;
-}
-
-export function openExternalUrl(url?: string) {
-    if (!url) return;
-    Linking.openURL(url).catch(() => undefined);
-}
-
-export function toWebsiteUrl(value: string) {
-    return /^https?:\/\//i.test(value) ? value : `https://${value}`;
 }
 
 // Kennzahlen für den Kopf: Tabellenführer unter den Mannschaften, TTR Schnitt und Bestwert der Spieler.

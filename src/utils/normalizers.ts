@@ -434,9 +434,6 @@ export function normalizeSchedule(response: unknown): ScheduleMatch[] {
   });
 }
 
-// TEMPORÄR (Phase 2c): einmal die Schlüssel eines Verlaufsspiels ausgeben, um zu sehen, ob myTT eine ID des Gegners liefert.
-let historyKeysLogged = false;
-
 // Die nuid des Gegners, falls myTT eine mitliefert: erst bekannte Feldnamen, sonst jedes "other…" Feld mit NU… Wert.
 function findOtherPersonId(row: AnyRecord): string | undefined {
   const isNuid = (value: unknown): value is string => typeof value === 'string' && /^NU\d+$/.test(value.trim());
@@ -453,11 +450,6 @@ function findOtherPersonId(row: AnyRecord): string | undefined {
 
 function normalizeHistoryMatch(match: unknown, index: number): NormalizedTtrHistoryMatch {
   const row = obj(match);
-
-  if (__DEV__ && !historyKeysLogged) {
-    historyKeysLogged = true;
-    console.log('[history match keys]', Object.keys(row).join(', '));
-  }
 
   const setResults: string[] = [];
 

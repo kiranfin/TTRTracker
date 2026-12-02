@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
+import type { PostalAddress } from '@/src/utils/links';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -105,6 +106,12 @@ export type MatchPlayer = {
   name: string;
   fullName?: string;
   nuid?: string;
+};
+
+// Spielort mit Anzeigetext und Adresse (für Karten und Route)
+export type MatchLocation = {
+  text: string;
+  address: PostalAddress;
 };
 
 export type MatchRow = {

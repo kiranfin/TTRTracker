@@ -1,7 +1,8 @@
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { buildClubLogoUrl } from '@/src/storage/clubLogos';
+import type { PostalAddress } from '@/src/utils/links';
 import { slugifyMyttPathSegment } from '../team-details/utils';
-import type { MatchPlayer, MeetingClub, MeetingDetails, MatchRow, MatchRowWithScore, RawMeetingMatch, RawPlayer } from './types';
+import type { MatchLocation, MatchPlayer, MeetingClub, MeetingDetails, MatchRow, MatchRowWithScore, RawMeetingMatch, RawPlayer } from './types';
 
 // Verein einer Seite für das Logo. Der Verband kommt nur aus der Club URI, weil fed_nickname der Liga gehört
 // und nicht dem Verein. Ohne URI gibt es lieber kein Logo als ein falsches.
@@ -236,17 +237,31 @@ export function formatDateTime(value: string | null | undefined): string | null 
   });
 }
 
-export function formatLocation(meeting: MeetingDetails | null): string | null {
+// Spielort der Begegnung: Text für die Pille ("Halle, Straße, PLZ Ort") und die Adresse für das Kontakt Sheet.
+export function formatLocation(meeting: MeetingDetails | null): MatchLocation | null {
   const location = meeting?.location;
 
   if (!location) {
     return null;
   }
 
-  const hall = typeof location.label === 'string' ? location.label.trim() : '';
-  const city = typeof location.city === 'string' ? location.city.trim() : '';
+  const clean = (value: string | null | undefined) => (typeof value === 'string' ? value.trim() : '');
 
-  return [hall, city].filter(Boolean).join(', ') || null;
+  const hall = clean(location.label);
+  const street = clean(location.street);
+  const zipcode = clean(location.zip);
+  const city = clean(location.city);
+
+  const address: PostalAddress = {
+    name: hall || undefined,
+    street: street || undefined,
+    zipcode: zipcode || undefined,
+    city: city || undefined,
+  };
+
+  const text = [hall, street, [zipcode, city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+
+  return text ? { text, address } : null;
 }
 
 export function formatStatus(meeting: MeetingDetails | null, t: ReturnType<typeof useI18n>['t']): string {
