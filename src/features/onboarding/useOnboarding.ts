@@ -25,10 +25,11 @@ export type OnboardingGateState = 'checking' | 'needed' | 'done';
 
 // Entscheidet beim Start, ob die Willkommensseite kommt. Wer schon ein Profil oder einen Verein gespeichert hat
 // (bestehende Installation) oder das Onboarding abgeschlossen hat, sieht sie nicht.
-// Das Tabs Layout wartet auf das Ergebnis und rendert Home erst danach. Vorher wurde die Willkommensseite über
-// eine schon geladene Home Seite gelegt, und nach dem Zurück blieb diese alte Instanz im verschachtelten Stack leer.
-export function useOnboardingGate(): OnboardingGateState {
+// Das Tabs Layout zeigt die Willkommensseite selbst an und rendert den Stack erst danach, so lädt Home nicht
+// schon im Hintergrund und startet nach dem Abschluss frisch mit den gerade gespeicherten Daten.
+export function useOnboardingGate() {
   const [state, setState] = useState<OnboardingGateState>('checking');
+  const complete = useCallback(() => setState('done'), []);
 
   useEffect(() => {
     let active = true;
@@ -51,10 +52,10 @@ export function useOnboardingGate(): OnboardingGateState {
     };
   }, []);
 
-  return state;
+  return { state, complete };
 }
 
-export function useOnboarding() {
+export function useOnboarding(onFinished: () => void) {
   const [playerName, setPlayerName] = useState<string | null>(null);
   const [hasPlayer, setHasPlayer] = useState(false);
   const [clubName, setClubName] = useState<string | null>(null);
@@ -78,7 +79,8 @@ export function useOnboarding() {
   useOnMyttConnected(useCallback(() => setMyttConnected(true), []));
 
   function connectMytt() {
-    router.push({ pathname: '/mytt-connect', params: { returnTo: '/onboarding' } });
+    // Ohne Zurück landet der Login auf "/", dort zeigt das Tabs Layout die Willkommensseite wieder.
+    router.push({ pathname: '/mytt-connect', params: { returnTo: '/' } });
   }
 
   function selectAccent(color: string) {
@@ -112,8 +114,8 @@ export function useOnboarding() {
   async function finish() {
     await markOnboardingDone().catch(() => undefined);
 
-    // Ersetzt die Willkommensseite, damit Home frisch gemountet wird und die gerade gespeicherten Daten lädt.
-    router.replace('/');
+    // Home wird erst jetzt gemountet und lädt die gerade gespeicherten Daten.
+    onFinished();
   }
 
   return {

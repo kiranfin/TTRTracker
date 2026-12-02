@@ -1,7 +1,8 @@
-import { Redirect, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
 import { AppTabBar } from '../../src/components/AppTabBar';
+import { OnboardingScreen } from '../../src/features/onboarding/components/OnboardingScreen';
 import { useOnboardingGate } from '../../src/features/onboarding/useOnboarding';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
@@ -12,12 +13,14 @@ export default function TabsLayout() {
     const onboarding = useOnboardingGate();
 
     // Erst prüfen, ob die Willkommensseite kommt, damit Home nicht schon darunter lädt.
-    if (onboarding === 'checking') {
+    if (onboarding.state === 'checking') {
         return <View style={{ flex: 1, backgroundColor: colors.background }} />;
     }
 
-    if (onboarding === 'needed') {
-        return <Redirect href="/onboarding" />;
+    // Die Willkommensseite steht an der Stelle der Tabs. Danach wird der Stack eingeblendet wie bei einem
+    // normalen App Start.
+    if (onboarding.state === 'needed') {
+        return <OnboardingScreen onFinished={onboarding.complete} />;
     }
 
     return (

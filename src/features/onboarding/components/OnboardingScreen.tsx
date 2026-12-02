@@ -17,11 +17,18 @@ import { typography } from '@/src/theme/typography';
 
 const appIcon = require('@/assets/images/icon.png');
 
-export default function OnboardingScreen() {
+type OnboardingScreenProps = {
+    // Wird nach "Los geht's" aufgerufen, das Tabs Layout blendet dann die App ein.
+    onFinished: () => void;
+};
+
+// Willkommensseite beim ersten Start. Sie ist keine eigene Route, sondern wird vom Tabs Layout anstelle
+// der Tabs gezeigt (siehe app/(tabs)/_layout.tsx).
+export function OnboardingScreen({ onFinished }: OnboardingScreenProps) {
     const { colors } = useTheme();
     const { t } = useI18n();
     const insets = useSafeAreaInsets();
-    const onboarding = useOnboarding();
+    const onboarding = useOnboarding(onFinished);
     const selectedAccent = normalizeHexColor(onboarding.accent);
     const hasSelection = onboarding.hasPlayer || Boolean(onboarding.clubName);
 

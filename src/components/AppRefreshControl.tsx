@@ -1,15 +1,15 @@
+import type { ComponentProps } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { useTheme } from '../theme/ThemeProvider';
 
-type AppRefreshControlProps = {
-  refreshing: boolean;
-  onRefresh: () => void;
-};
+type AppRefreshControlProps = ComponentProps<typeof RefreshControl>;
 
 // RefreshControl in der Primärfarbe, für ScrollView und FlatList.
-export function AppRefreshControl({ refreshing, onRefresh }: AppRefreshControlProps) {
+// Alle Props müssen durchgereicht werden: Auf Android klont die ScrollView das refreshControl Element und gibt
+// ihm sich selbst als children und das Layout als style mit. Ohne Durchreichen bleibt der Bildschirm leer.
+export function AppRefreshControl(props: AppRefreshControlProps) {
   const { colors } = useTheme();
 
-  return <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />;
+  return <RefreshControl tintColor={colors.primary} colors={[colors.primary]} {...props} />;
 }
