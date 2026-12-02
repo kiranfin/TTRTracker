@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { TranslationKey } from '../i18n';
 import { useI18n } from '../i18n/I18nProvider';
+import { goToTab } from '../navigation/tabs';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '../theme/typography';
 
@@ -99,7 +100,7 @@ export function AppTabBar() {
                   icon={item.icon as keyof typeof Ionicons.glyphMap}
                   activeIcon={item.activeIcon as keyof typeof Ionicons.glyphMap}
                   active={item.match(pathname)}
-                  onPress={() => router.push(item.href)}
+                  onPress={() => goToTab(item.href, pathname)}
               />
           ))}
         </View>

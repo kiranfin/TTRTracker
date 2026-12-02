@@ -1,30 +1,28 @@
-import { Tabs } from 'expo-router';
+import { Stack } from 'expo-router';
+import { View } from 'react-native';
+
 import { AppTabBar } from '../../src/components/AppTabBar';
+import { useTheme } from '../../src/theme/ThemeProvider';
 
+// Tabs und Detailseiten liegen in einem Stack, damit Zurück immer zur Herkunft führt und die Push
+// Animation samt Wischgeste funktioniert. Die Leiste wird darunter selbst gerendert.
 export default function TabsLayout() {
-    return (
-        <Tabs
-            backBehavior="history"
-            tabBar={() => <AppTabBar />}
-            screenOptions={{
-                headerShown: false,
-            }}
-        >
-            <Tabs.Screen name="index" />
-            <Tabs.Screen name="search" />
-            <Tabs.Screen name="leagues" />
-            <Tabs.Screen name="favorites" />
-            <Tabs.Screen name="settings" options={{ href: null }} />
+    const { colors } = useTheme();
 
-            <Tabs.Screen name="player/[nuid]" options={{ href: null }} />
-            <Tabs.Screen name="player/ttr-calculator" options={{ href: null }} />
-            <Tabs.Screen name="club/[clubKey]" options={{ href: null }} />
-            <Tabs.Screen name="league/[leagueKey]" options={{ href: null }} />
-            <Tabs.Screen name="region/[region]" options={{ href: null }} />
-            <Tabs.Screen name="match/[meetingId]" options={{ href: null }} />
-            <Tabs.Screen name="team/[teamId]" options={{ href: null }} />
-            <Tabs.Screen name="events" options={{ href: null }} />
-            <Tabs.Screen name="event/[id]" options={{ href: null }} />
-        </Tabs>
+    return (
+        <View style={{ flex: 1 }}>
+            <Stack
+                screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                }}
+            >
+                <Stack.Screen name="index" options={{ animation: 'none' }} />
+                <Stack.Screen name="search" options={{ animation: 'none' }} />
+                <Stack.Screen name="leagues" options={{ animation: 'none' }} />
+                <Stack.Screen name="favorites" options={{ animation: 'none' }} />
+            </Stack>
+            <AppTabBar />
+        </View>
     );
 }

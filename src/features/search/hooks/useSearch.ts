@@ -15,9 +15,12 @@ import { describeApiError } from '@/src/utils/apiErrors';
 export const SEARCH_DEBOUNCE_MS = 400;
 export const SEARCH_MIN_CHARACTERS = 2;
 
+// Der Suchscreen wird beim Tab Wechsel abgebaut, der letzte Text bleibt deshalb außerhalb erhalten.
+let lastQuery = '';
+
 export function useSearch() {
   const { t } = useI18n();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(lastQuery);
   const [filter, setFilter] = useState<SearchFilter>('all');
   const [searchedQuery, setSearchedQuery] = useState('');
   const [players, setPlayers] = useState<NormalizedPlayer[]>([]);
@@ -41,6 +44,10 @@ export function useSearch() {
         getRecentViewed().then(setRecent).catch(() => undefined);
       }, [loadFavorites]),
   );
+
+  useEffect(() => {
+    lastQuery = query;
+  }, [query]);
 
   useEffect(() => {
     const text = query.trim();
