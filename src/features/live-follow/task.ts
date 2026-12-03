@@ -10,6 +10,7 @@ import { buildFollowDeepLink, getStoredAccent } from './context';
 import {
   buildFollowState,
   errorBackoffDelay,
+  getFollowGameInfo,
   getScorePair,
   hasScoreStarted,
   isFollowFinished,
@@ -81,7 +82,13 @@ async function shareScore(follow: Follow, score: MeetingScore, at: number, finis
 
   if (!pair) return;
 
-  await publishFollowScore(follow.meetingId, { score: pair, at, finished, started: hasScoreStarted(score) });
+  await publishFollowScore(follow.meetingId, {
+    score: pair,
+    at,
+    finished,
+    started: hasScoreStarted(score),
+    ...getFollowGameInfo(score, follow.ownSide),
+  });
 }
 
 async function drop(meetingId: string) {

@@ -1,5 +1,6 @@
 import type { FollowNotificationState, FollowSegment } from '@/modules/live-follow';
 import type { Translate } from '@/src/features/notifications/texts';
+import type { WidgetGameLine } from '@/src/features/widget/snapshot';
 import type { MeetingScore, MeetingScoreGame, MeetingScoreMeta } from '@/src/types/tttracker';
 import { BEFORE_START_MS, getPollWindowEnd, nextLivePollDelay } from '@/src/utils/liveMeetings';
 import type { Follow } from './storage';
@@ -91,6 +92,48 @@ function segmentFor(game: MeetingScoreGame, ownSide: 'home' | 'guest'): FollowSe
 
 function names(players: string[]) {
   return players.join(' / ');
+}
+
+/** Wie die Begegnung für das Widget aussieht: Segmente, laufendes Spiel, die letzten drei entschiedenen, Ausgang. */
+export function getFollowGameInfo(score: MeetingScore, ownSide: 'home' | 'guest' | null) {
+  const own = ownSide ?? 'home';
+  const other = own === 'home' ? 'guest' : 'home';
+
+  const line = (game: MeetingScoreGame, index: number): WidgetGameLine => {
+    const ownSets = own === 'home' ? game.home : game.guest;
+    const otherSets = own === 'home' ? game.guest : game.home;
+
+    return {
+      n: index + 1,
+      own: names(own === 'home' ? game.home_players : game.guest_players),
+      other: names(other === 'home' ? game.home_players : game.guest_players),
+      result: `${ownSets ?? 0}:${otherSets ?? 0}`,
+      won: game.winner ? game.winner === own : undefined,
+    };
+  };
+
+  const running = currentGames(score)[0];
+  const decided = score.games
+    .map((game, index) => ({ game, index }))
+    .filter(({ game }) => isPlayed(game))
+    .slice(-3)
+    .reverse();
+
+  const ownMatches = own === 'home' ? score.matches_home : score.matches_guest;
+  const otherMatches = own === 'home' ? score.matches_guest : score.matches_home;
+  let outcome: 'win' | 'loss' | 'draw' | undefined;
+
+  if (ownMatches !== null && otherMatches !== null) {
+    outcome = ownMatches > otherMatches ? 'win' : ownMatches < otherMatches ? 'loss' : 'draw';
+  }
+
+  return {
+    games: score.games.map((game) => segmentFor(game, own)),
+    // Nur ein wirklich angefangenes Spiel zählt als "läuft"
+    currentGame: running && sets(running.game) > 0 ? line(running.game, running.index) : undefined,
+    lastGames: decided.map(({ game, index }) => line(game, index)),
+    outcome,
+  };
 }
 
 /** Wann das Verfolgen endet, ohne dass die Begegnung beendet wurde (nie angefangen oder viel zu lange her). */

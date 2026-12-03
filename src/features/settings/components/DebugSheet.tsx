@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 import { resetDebugStats, useDebugStats } from '@/src/api/debugStats';
@@ -208,6 +209,16 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
                     }}
                 >
                   {t('settings.notifDebugTrigger')}
+                </Button>
+                <Button
+                    variant="outline"
+                    icon="apps-outline"
+                    onPress={() => {
+                      onClose();
+                      router.push('/widget-preview' as Href);
+                    }}
+                >
+                  {t('settings.debugWidgetPreview')}
                 </Button>
               </>
           ) : null}

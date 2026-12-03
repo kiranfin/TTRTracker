@@ -1,0 +1,183 @@
+import { createTranslator } from '@/src/features/notifications/texts';
+import type { AppLanguage } from '@/src/i18n';
+import { getReadableTextColor } from '@/src/theme/colorUtils';
+import type { WidgetEnv } from '../env';
+import { NEXT_MATCH_WIDGET, TTR_WIDGET } from '../names';
+import type { WidgetGameState, WidgetNextMatch, WidgetRecentMatch, WidgetSnapshot } from '../snapshot';
+
+// Beispieldaten für die Vorschau der Widgets (Entwicklung): jeder Zustand, den die Boards im Design Canvas zeigen.
+// Zeiten sind relativ zu "jetzt", damit "Heute", "in 3 Tagen" und "Stand 14:20" immer stimmen.
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+export const PREVIEW_SIZES = [
+  { label: '2x1', width: 156, height: 80 },
+  { label: '2x2', width: 156, height: 176 },
+  { label: '3x2', width: 240, height: 176 },
+  { label: '4x1', width: 324, height: 80 },
+  { label: '4x2', width: 324, height: 176 },
+  { label: '4x3', width: 324, height: 272 },
+  { label: '4x4', width: 324, height: 368 },
+] as const;
+
+export const TTR_STATES = ['normal', 'noPlayer', 'noValue', 'public', 'needsLogin'] as const;
+export const NEXT_MATCH_STATES = ['planned', 'soon', 'running', 'live', 'finished', 'none', 'noClub', 'notLoaded'] as const;
+
+export type PreviewState = (typeof TTR_STATES)[number] | (typeof NEXT_MATCH_STATES)[number];
+
+export function getStatesFor(widget: string): readonly PreviewState[] {
+  return widget === NEXT_MATCH_WIDGET ? NEXT_MATCH_STATES : TTR_STATES;
+}
+
+const SERIES = [1488, 1492, 1490, 1499, 1503, 1501, 1510, 1514, 1509, 1518, 1524, 1521, 1528, 1526, 1533, 1530, 1537, 1535, 1541, 1543];
+
+function pad(value: number) {
+  return String(value).padStart(2, '0');
+}
+
+function dateOf(ms: number) {
+  const date = new Date(ms);
+
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function timeOf(ms: number) {
+  const date = new Date(ms);
+
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function recentList(now: number): WidgetRecentMatch[] {
+  const opponents = ['SV Musterstadt', 'TSV Beispiel', 'TG Irgendwo', 'SC Vorbild'];
+  const deltas = [6, -4, 9, 3];
+
+  return opponents.map((opponent, index) => ({
+    date: dateOf(now - (index + 1) * 7 * DAY_MS),
+    label: `TTV Pleidelsheim II - ${opponent}`,
+    opponent,
+    delta: deltas[index],
+    record: '3:1',
+    meetingId: `r${index}`,
+  }));
+}
+
+function games(won: number, lost: number, total = 16): WidgetGameState[] {
+  const pattern: WidgetGameState[] = ['won', 'won', 'lost', 'won', 'lost', 'won', 'lost', 'won', 'won', 'lost', 'won', 'lost', 'won', 'won', 'lost', 'won'];
+
+  return pattern.map((state, index) => (index < won + lost ? state : 'open')).slice(0, total);
+}
+
+function match(startMs: number, patch: Partial<WidgetNextMatch> = {}): WidgetNextMatch {
+  return {
+    meetingId: 'm1',
+    date: dateOf(startMs),
+    time: timeOf(startMs),
+    home: 'TTV Pleidelsheim II',
+    away: 'SV Musterstadt',
+    homeShort: 'Pleidelsheim II',
+    awayShort: 'Musterstadt',
+    isHome: true,
+    venue: 'Sporthalle Nord',
+    status: 'scheduled',
+    league: 'Bezirksliga',
+    homeRank: 3,
+    awayRank: 5,
+    ...patch,
+  };
+}
+
+function laterMatches(now: number): WidgetNextMatch[] {
+  return [
+    match(now + 9 * DAY_MS, { meetingId: 'm2', away: 'TSV Beispiel', awayShort: 'Beispiel', isHome: false, home: 'TSV Beispiel', homeShort: 'Beispiel' }),
+    match(now + 37 * DAY_MS, { meetingId: 'm3', away: 'TG Irgendwo', awayShort: 'Irgendwo' }),
+    match(now + 44 * DAY_MS, { meetingId: 'm4', away: 'SC Vorbild', awayShort: 'Vorbild', isHome: false, home: 'SC Vorbild', homeShort: 'Vorbild' }),
+  ];
+}
+
+/** Der Stand des Widgets für einen Zustand. */
+export function buildSampleSnapshot(widget: string, state: PreviewState, now: number): WidgetSnapshot {
+  const me: Partial<WidgetSnapshot> = {
+    nuid: '1234567',
+    name: 'Max Muster',
+    ttr: 1543,
+    qttr: 1531,
+    maxTtr: 1560,
+    winRate: 62,
+    delta30: 18,
+    series: SERIES,
+    recent: recentList(now),
+    source: 'history',
+    needsLogin: false,
+    meAt: now - 20 * MINUTE_MS,
+  };
+
+  let snapshot: WidgetSnapshot = { series: [], recent: [], scheme: 'tttracker', hasClub: true };
+
+  if (widget === TTR_WIDGET) {
+    if (state === 'noPlayer') return snapshot;
+    if (state === 'noValue') return { ...snapshot, nuid: '1234567' };
+    if (state === 'public') return { ...snapshot, ...me, delta30: undefined, series: [], recent: [], qttr: undefined, maxTtr: undefined, winRate: undefined, source: 'public' };
+    if (state === 'needsLogin') return { ...snapshot, ...me, needsLogin: true, meAt: now - 5 * DAY_MS };
+
+    return { ...snapshot, ...me };
+  }
+
+  snapshot = { ...snapshot, ...me, matchAt: now - 20 * MINUTE_MS };
+
+  if (state === 'noClub') return { ...snapshot, hasClub: false, nextMatch: null };
+  if (state === 'notLoaded') return snapshot;
+  if (state === 'none') return { ...snapshot, nextMatch: null, nextMatches: [] };
+
+  let first: WidgetNextMatch;
+
+  if (state === 'soon') {
+    first = match(now + 40 * MINUTE_MS);
+  } else if (state === 'running') {
+    first = match(now - 25 * MINUTE_MS, { status: 'live' });
+  } else if (state === 'live') {
+    first = match(now - 2 * HOUR_MS, {
+      status: 'live',
+      score: '5:3',
+      scoreAt: now - MINUTE_MS,
+      games: games(5, 3).map((game, index) => (index < 8 ? game : 'open')),
+      currentGame: { n: 9, own: 'Muster', other: 'Beispiel' },
+      lastGames: [
+        { n: 8, own: 'Muster', other: 'Beispiel', result: '3:1', won: true },
+        { n: 7, own: 'Klein', other: 'Probe', result: '1:3', won: false },
+        { n: 6, own: 'Groß', other: 'Test', result: '3:2', won: true },
+      ],
+    });
+  } else if (state === 'finished') {
+    first = match(now - 5 * HOUR_MS + 30 * MINUTE_MS, {
+      status: 'live',
+      score: '9:7',
+      scoreAt: now - 20 * MINUTE_MS,
+      finished: true,
+      outcome: 'win',
+      games: games(9, 7),
+    });
+  } else {
+    first = match(now + 3 * DAY_MS + 2 * HOUR_MS);
+  }
+
+  return { ...snapshot, nextMatch: first, nextMatches: [first, ...laterMatches(now)] };
+}
+
+/** Das Umfeld, mit dem ein Widget in der Vorschau gezeichnet wird. */
+export function buildSampleEnv(widget: string, state: PreviewState, options: { accent: string; language: AppLanguage }): WidgetEnv {
+  const now = Date.now();
+  const snapshot = buildSampleSnapshot(widget, state, now);
+
+  return {
+    snapshot,
+    t: createTranslator(options.language),
+    language: options.language,
+    accent: options.accent,
+    foreground: getReadableTextColor(options.accent),
+    // Der Zustand "live" ist ein verfolgtes Spiel, "running" läuft ohne Verfolgen
+    followedIds: state === 'live' ? ['m1'] : [],
+    now,
+  };
+}
