@@ -17,6 +17,10 @@ const CHANNEL_NAME_KEYS = {
     qttr: 'notifications.channelQttr',
 } as const;
 
+// Spielerinnerung mit der Aktion "Live verfolgen". Der Tipp auf die Aktion öffnet die App (Spielseite mit follow=1).
+export const REMINDER_CATEGORY = 'matchReminder';
+export const FOLLOW_ACTION = 'follow';
+
 export const isNotificationsSupported = Platform.OS !== 'web';
 
 // Nachrichten erscheinen auch dann als Banner, wenn die App gerade offen ist.
@@ -53,6 +57,15 @@ export function ensureChannels() {
     }
 
     return channelsReady;
+}
+
+/** Legt die Kategorie der Spielerinnerung an. Die Beschriftung der Aktion ist übersetzt, deshalb bei jedem Planen neu. */
+export async function ensureReminderCategory(followLabel: string) {
+    if (!isNotificationsSupported) return;
+
+    await Notifications.setNotificationCategoryAsync(REMINDER_CATEGORY, [
+        { identifier: FOLLOW_ACTION, buttonTitle: followLabel, options: { opensAppToForeground: true } },
+    ]).catch(() => undefined);
 }
 
 export function buildContentData(target: NotificationTarget): Record<string, unknown> {

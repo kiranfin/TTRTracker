@@ -15,6 +15,10 @@ const MAX_ENTRIES = 200;
 const FLUSH_DELAY_MS = 2000;
 // Ein Eintrag, der älter ist, taugt auch als Notnagel nicht mehr (wie CACHE_STALE_MAX_AGE_MS im Backend).
 const STALE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// Pfade, deren Pause nur sie selbst betrifft (Backend kappt Live Stände, alles andere läuft weiter).
+const MEETING_PATH_PREFIX = '/api/meetings/';
+// Grund im 429 des Backends, wenn nur die Datenart Spielbericht gedrosselt ist.
+const KIND_BUDGET_REASON = 'kind_budget_exhausted';
 // Längere Pausen nach einem 429 sind nicht sinnvoll, das Kontingent von myTischtennis läuft in 30 Minuten ab.
 const MAX_PAUSE_MS = 30 * 60 * 1000;
 // Größere Antworten bleiben nur im Arbeitsspeicher, AsyncStorage tut sich mit sehr großen Einträgen schwer.
@@ -52,10 +56,8 @@ const FRESHNESS_RULES: [RegExp, FreshMs, boolean?][] = [
   // Andro Rangliste und Ausschnitt um den eigenen Platz: im Backend 12 Stunden gecacht, hier kürzer für Pull to Refresh.
   [/^\/api\/rankings\/andro$/, HOUR_MS],
   [/^\/api\/rankings\/andro\/placement$/, HOUR_MS],
-  // Andro Rangliste und Ausschnitt um den eigenen Platz: im Backend 12 Stunden gecacht, hier kürzer genug für Pull to Refresh.
-  [/^\/api\/rankings\/andro$/, HOUR_MS],
-  [/^\/api\/rankings\/andro\/placement$/, HOUR_MS],
-  [/^\/api\/meetings\/[^/]+\/live$/, getMeetingFreshMs, false],
+  // Voller Spielbericht und schlanker Spielstand teilen sich die Regel (im Backend derselbe Cache Eintrag).
+  [/^\/api\/meetings\/[^/]+\/(live|score)$/, getMeetingFreshMs, false],
 ];
 
 type Entry = {
@@ -99,7 +101,9 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 function getMeetingFreshMs(response: unknown) {
-  const data = asRecord(asRecord(response)?.data);
+  // /live: { data: { data: Bericht } }, /score: { data: Spielstand }
+  const outer = asRecord(asRecord(response)?.data);
+  const data = asRecord(outer?.data) ?? outer;
 
   if (data?.live === true) return MINUTE_MS;
 
@@ -148,7 +152,7 @@ function storageKeyFor(key: string) {
   return `${ENTRY_KEY_PREFIX}${(hash >>> 0).toString(16)}-${key.length}`;
 }
 
-type ErrorLike = { name?: unknown; status?: unknown; code?: unknown; retryAfterSeconds?: unknown };
+type ErrorLike = { name?: unknown; status?: unknown; code?: unknown; retryAfterSeconds?: unknown; reason?: unknown };
 
 // Vorübergehend: Backend oder myTischtennis bremst oder hängt, oder das Netz fehlt. Alles andere
 // (400, 404, Login) bleibt ein Fehler, auch wenn ein alter Stand da wäre.
@@ -221,6 +225,34 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
   let indexLoaded: Promise<void> | null = null;
   let flushTimer: ReturnType<typeof setTimeout> | null = null;
   let pausedUntil = 0;
+  // Pausen, die nur Pfade mit diesem Prefix betreffen.
+  const scopedPausedUntil = new Map<string, number>();
+
+  // Ende der Pause für einen Pfad: die allgemeine und die eines passenden Prefix. Ohne Pfad nur die allgemeine.
+  function pausedUntilFor(path?: string) {
+    let until = pausedUntil;
+
+    if (path) {
+      for (const [prefix, scopedUntil] of scopedPausedUntil) {
+        if (path.startsWith(prefix)) until = Math.max(until, scopedUntil);
+      }
+    }
+
+    return until;
+  }
+
+  function startPause(error: unknown, path: string, ms: number) {
+    const { reason } = (error ?? {}) as ErrorLike;
+
+    // Gekappte Live Stände bremsen nur Spielberichte, nicht den ganzen Zwischenspeicher.
+    if (reason === KIND_BUDGET_REASON && path.startsWith(MEETING_PATH_PREFIX)) {
+      scopedPausedUntil.set(MEETING_PATH_PREFIX, Math.max(scopedPausedUntil.get(MEETING_PATH_PREFIX) ?? 0, now() + ms));
+
+      return;
+    }
+
+    pausedUntil = Math.max(pausedUntil, now() + ms);
+  }
 
   function loadIndex() {
     indexLoaded ??= (async () => {
@@ -365,7 +397,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
         const retryAfterMs = getRetryAfterMs(error);
 
         if (retryAfterMs > 0) {
-          pausedUntil = Math.max(pausedUntil, now() + retryAfterMs);
+          startPause(error, path, retryAfterMs);
         }
 
         if (!fallback) throw error;
@@ -442,7 +474,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
     }
 
     // Das Backend hat uns gerade ein 429 gemeldet: bis zum Ende der Pause nicht erneut fragen.
-    if (fallback && now() < pausedUntil) {
+    if (fallback && now() < pausedUntilFor(path)) {
       recordCacheEvent('stale');
 
       return toStaleResponse(fallback) as T;
@@ -501,6 +533,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
    */
   async function invalidate(prefix?: string) {
     pausedUntil = 0;
+    scopedPausedUntil.clear();
 
     await loadIndex();
 
@@ -514,6 +547,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
   /** Löscht den gesamten Zwischenspeicher, auch auf dem Gerät. */
   async function clear() {
     pausedUntil = 0;
+    scopedPausedUntil.clear();
 
     await loadIndex();
 
@@ -546,9 +580,9 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
     return { entries: index.size, oldestSavedAt };
   }
 
-  /** Bis wann das Backend um Ruhe gebeten hat (0 ohne Pause). */
-  function getPausedUntil() {
-    return pausedUntil;
+  /** Bis wann das Backend um Ruhe gebeten hat (0 ohne Pause). Mit Pfad zählt auch die Pause nur für diesen Pfad. */
+  function getPausedUntil(path?: string) {
+    return pausedUntilFor(path);
   }
 
   return { cachedGet, peek, invalidate, clear, flush, subscribe, getPausedUntil, stats };
@@ -580,8 +614,8 @@ export function getApiCacheStats() {
 }
 
 /** Ende der laufenden Pause nach einem 429 vom Backend, 0 ohne Pause. */
-export function getApiPausedUntil() {
-  return defaultCache.getPausedUntil();
+export function getApiPausedUntil(path?: string) {
+  return defaultCache.getPausedUntil(path);
 }
 
 export function invalidateApiCache(prefix?: string) {

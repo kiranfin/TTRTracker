@@ -59,6 +59,43 @@ export default {
             ],
             "expo-background-task",
             [
+                "react-native-android-widget",
+                {
+                    // Die Namen müssen zu src/features/widget/names.ts passen.
+                    widgets: [
+                        {
+                            name: "TtrWidget",
+                            label: "TTR",
+                            description: "Dein TTR-Wert mit Verlauf und letzten Spielen.",
+                            minWidth: "110dp",
+                            minHeight: "110dp",
+                            targetCellWidth: 4,
+                            targetCellHeight: 2,
+                            maxResizeWidth: "320dp",
+                            maxResizeHeight: "200dp",
+                            resizeMode: "horizontal|vertical",
+                            previewImage: "./assets/widgets/ttr-preview.png",
+                            // Aktualisiert wird aus der App und dem Hintergrundtask, nicht vom System.
+                            updatePeriodMillis: 0,
+                        },
+                        {
+                            name: "NextMatchWidget",
+                            label: "Nächstes Spiel",
+                            description: "Das nächste Spiel deines Vereins.",
+                            minWidth: "250dp",
+                            minHeight: "40dp",
+                            targetCellWidth: 4,
+                            targetCellHeight: 2,
+                            maxResizeWidth: "320dp",
+                            maxResizeHeight: "140dp",
+                            resizeMode: "horizontal|vertical",
+                            previewImage: "./assets/widgets/next-match-preview.png",
+                            updatePeriodMillis: 0,
+                        },
+                    ],
+                },
+            ],
+            [
                 "expo-contacts",
                 {
                     contactsPermission:

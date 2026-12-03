@@ -7,6 +7,7 @@ import { ttApi } from '@/src/api/tttracker';
 import { useOnMyttConnected } from '@/src/features/mytt';
 import { syncRemindersFromSchedule } from '@/src/features/notifications/checks/matches';
 import { acknowledgeSeenTtr } from '@/src/features/notifications/foreground';
+import { publishMe, publishNextMatch, publishNoClub, publishNoPlayer, publishPublicRating } from '@/src/features/widget/writers';
 import { getMyttUnavailableReason, type MyttUnavailableReason } from '@/src/features/mytt/utils/errors';
 import { getUpcomingEvents } from '@/src/features/events/utils';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
@@ -93,6 +94,7 @@ export function useHome() {
             if (!storedNuid) {
               setMeHistory(null);
               setMeApiHistoryData(null);
+              publishNoPlayer().catch(() => undefined);
               return;
             }
 
@@ -110,6 +112,9 @@ export function useHome() {
             setMeApiHistoryData(getPlayerHistoryData(response));
             setMeHistory(normalizedHistory);
             setMeFreshness(freshness);
+
+            // Die Widgets zeigen dieselben Werte (kein eigener Abruf).
+            publishMe(normalizedHistory, getPlayerHistoryData(response), { source: 'history', asOf: freshness?.since }).catch(() => undefined);
 
             // Gesehene Punkte sollen keine Nachricht mehr auslösen. Ein gespeicherter Stand zählt dafür nicht.
             if (response.meta?.source !== 'stale') {
@@ -174,8 +179,12 @@ export function useHome() {
 
             if (!active || !response.data.rating) return false;
 
-            setMeHistory(publicRatingToHistory(storedNuid, response.data.rating));
-            setMeFreshness(getFreshness(response.meta, response.data.rating.asOf));
+            const publicHistory = publicRatingToHistory(storedNuid, response.data.rating);
+            const publicFreshness = getFreshness(response.meta, response.data.rating.asOf);
+
+            setMeHistory(publicHistory);
+            setMeFreshness(publicFreshness);
+            publishPublicRating(publicHistory, publicFreshness?.since).catch(() => undefined);
 
             return true;
           } catch {
@@ -203,6 +212,8 @@ export function useHome() {
             if (!active) return;
 
             setMeClub(stored);
+
+            if (!stored) publishNoClub().catch(() => undefined);
           } catch {
             if (!active) return;
 
@@ -346,6 +357,9 @@ export function useHome() {
 
         // Erinnerungen mit dem frischen Spielplan neu planen (Verlegungen wandern so mit).
         syncRemindersFromSchedule(schedule).catch(() => undefined);
+
+        // Das Widget "Nächstes Spiel" bekommt denselben Spielplan.
+        publishNextMatch(schedule, meClub).catch(() => undefined);
       } catch (error) {
         if (!active) return;
 

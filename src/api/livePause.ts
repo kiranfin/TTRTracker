@@ -5,9 +5,10 @@ import { getApiPausedUntil } from './responseCache';
 // Gemeinsame Bremse für das Live Polling: solange das Backend (429) oder das Gerät selbst bei myTischtennis
 // pausiert, würden Abrufe nur den alten Stand aus dem Zwischenspeicher liefern. Dann lieber gar nicht erst fragen.
 
-/** Ende der längeren der beiden Pausen, 0 ohne Pause. */
+/** Ende der längeren der beiden Pausen für Spielberichte, 0 ohne Pause. */
 export function getSharedPausedUntil() {
-  return Math.max(getApiPausedUntil(), getDevicePausedUntil());
+  // Auch die Pause nur für Spielberichte (Backend kappt Live Stände) bremst das Live Polling.
+  return Math.max(getApiPausedUntil('/api/meetings/'), getDevicePausedUntil());
 }
 
 /** Bei einem 429 das Ende der eigenen Pause (nach Retry-After, sonst fünf Minuten), sonst null. */

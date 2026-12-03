@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { useDebugStats } from '@/src/api/debugStats';
 import { Avatar } from '@/src/components/Avatar';
@@ -14,6 +14,8 @@ import { Screen } from '@/src/components/Screen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
+import { isLiveFollowSupported, openPromotionSettings } from '@/src/features/live-follow/api';
+import { useLiveUpdatesAllowed } from '@/src/features/live-follow/useFollowState';
 import { languageOptions } from '@/src/i18n';
 import { ThemeMode, useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
@@ -128,6 +130,7 @@ export default function SettingsScreen() {
   const settings = useSettings();
   const { accent, setAccent } = useTheme();
   const [sheet, setSheet] = useState<SheetId | null>(null);
+  const liveUpdatesAllowed = useLiveUpdatesAllowed();
   const { quota } = useDebugStats();
 
   const {
@@ -454,6 +457,25 @@ export default function SettingsScreen() {
                       title={t('settings.notifLeadRow')}
                       trailing={<RowValue>{reminderLeadLabel}</RowValue>}
                       onPress={() => setSheet('notificationLead')}
+                  />
+              ) : null}
+              {isLiveFollowSupported && liveUpdatesAllowed !== null ? (
+                  <ListRow
+                      leading={<IconTile icon="radio-outline" />}
+                      title={t('settings.liveUpdatesRow')}
+                      subtitle={t('settings.liveUpdatesCaption')}
+                      trailing={<RowValue>{liveUpdatesAllowed ? t('settings.liveUpdatesOn') : t('settings.liveUpdatesOff')}</RowValue>}
+                      onPress={() => openPromotionSettings()}
+                  />
+              ) : null}
+              {isLiveFollowSupported ? (
+                  <ListRow
+                      leading={<IconTile icon="battery-half-outline" />}
+                      title={t('settings.batteryRow')}
+                      subtitle={t('settings.batteryCaption')}
+                      onPress={() => {
+                        Linking.openSettings().catch(() => undefined);
+                      }}
                   />
               ) : null}
             </ListGroup>

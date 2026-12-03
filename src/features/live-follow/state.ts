@@ -1,0 +1,208 @@
+import type { FollowNotificationState, FollowSegment } from '@/modules/live-follow';
+import type { Translate } from '@/src/features/notifications/texts';
+import type { MeetingScore, MeetingScoreGame, MeetingScoreMeta } from '@/src/types/tttracker';
+import { BEFORE_START_MS, getPollWindowEnd, nextLivePollDelay } from '@/src/utils/liveMeetings';
+import type { Follow } from './storage';
+
+// Reine Funktionen: aus dem Spielstand des Backends wird die Benachrichtigung, und es wird entschieden, wann der
+// nächste Abruf kommt und wann das Verfolgen endet. Keine Abrufe, kein React, damit der Headless Task sie nutzen kann.
+
+const MINUTE_MS = 60 * 1000;
+// Weit vor dem Beginn reicht es, ab und zu nachzusehen (verschoben, abgesagt).
+const MIN_EARLY_POLL_MS = MINUTE_MS;
+const MAX_EARLY_POLL_MS = 5 * MINUTE_MS;
+// Nach Fehlern: 1, 2, dann 5 Minuten.
+const ERROR_BACKOFF_MS = [MINUTE_MS, 2 * MINUTE_MS, 5 * MINUTE_MS];
+// So lange wartet der Task höchstens auf das Ende einer Pause, danach sieht er trotzdem nach.
+export const MAX_PAUSE_WAIT_MS = 5 * MINUTE_MS;
+// Eine Begegnung, die gerade erst verfolgt wird, gilt bei Abweichungen zwischen Liste und Dienst noch nicht als verwaist.
+export const NEW_FOLLOW_GRACE_MS = 10 * 1000;
+
+export type FollowMode = 'normal' | 'stale' | 'paused';
+
+export type FollowStateContext = {
+  t: Translate;
+  now: number;
+  // Akzentfarbe der App als "#rrggbb"
+  accentColor: string;
+  deepLink: string;
+  // Zeitpunkt des angezeigten Stands (Ende des letzten Abrufs), null ohne Stand
+  scoreAt: number | null;
+  mode: FollowMode;
+};
+
+function pad(value: number) {
+  return String(value).padStart(2, '0');
+}
+
+/** "20:46" in lokaler Zeit. */
+export function formatClock(ms: number) {
+  const date = new Date(ms);
+
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function sets(game: MeetingScoreGame) {
+  return (game.home ?? 0) + (game.guest ?? 0);
+}
+
+/** Ist das Spiel entschieden? */
+function isPlayed(game: MeetingScoreGame) {
+  return game.winner !== null;
+}
+
+/** Hat die Begegnung schon begonnen (läuft, ist beendet oder hat Spielstände)? */
+export function hasScoreStarted(score: MeetingScore) {
+  return (
+    score.live ||
+    score.is_completed ||
+    score.is_meeting_complete ||
+    (score.matches_home ?? 0) + (score.matches_guest ?? 0) > 0 ||
+    score.games.some((game) => isPlayed(game) || sets(game) > 0)
+  );
+}
+
+/** "5:3" (Spiele der Begegnung), leer solange es keinen Stand gibt. */
+export function getScorePair(score: MeetingScore) {
+  return score.matches_home !== null && score.matches_guest !== null ? `${score.matches_home}:${score.matches_guest}` : '';
+}
+
+export function isFollowFinished(score: MeetingScore) {
+  return Boolean(score.is_completed || score.is_meeting_complete);
+}
+
+/** Spiele, die gerade laufen (angefangen, nicht entschieden). Gibt es keins, das nächste offene. */
+function currentGames(score: MeetingScore) {
+  const indexed = score.games.map((game, index) => ({ game, index }));
+  const running = indexed.filter(({ game }) => !isPlayed(game) && sets(game) > 0);
+
+  if (running.length > 0) return running.slice(0, 2);
+
+  const next = indexed.find(({ game }) => !isPlayed(game));
+
+  return next ? [next] : [];
+}
+
+function segmentFor(game: MeetingScoreGame, ownSide: 'home' | 'guest'): FollowSegment {
+  if (!game.winner) return 'open';
+
+  return game.winner === ownSide ? 'won' : 'lost';
+}
+
+function names(players: string[]) {
+  return players.join(' / ');
+}
+
+/** Wann das Verfolgen endet, ohne dass die Begegnung beendet wurde (nie angefangen oder viel zu lange her). */
+export function shouldGiveUp(follow: Follow, score: MeetingScore | null, now: number) {
+  const started = score ? hasScoreStarted(score) : false;
+
+  if (follow.startMs === null) {
+    // Ohne bekannten Beginn zählt der Zeitpunkt, an dem das Verfolgen anfing.
+    return now > getPollWindowEnd(follow.startedAt, started);
+  }
+
+  return now > getPollWindowEnd(follow.startMs, started);
+}
+
+/**
+ * Wann der nächste Abruf sinnvoll ist. Weit vor dem Beginn selten, danach nach dem Ablauf des Backend Caches
+ * (nextLivePollDelay), nach Fehlern mit wachsendem Abstand.
+ */
+export function nextFollowDelay(
+  follow: Follow,
+  score: MeetingScore | null,
+  meta: MeetingScoreMeta | null | undefined,
+  now: number,
+) {
+  const started = score ? hasScoreStarted(score) : false;
+
+  if (!started && follow.startMs !== null && now < follow.startMs - BEFORE_START_MS) {
+    return Math.min(MAX_EARLY_POLL_MS, Math.max(MIN_EARLY_POLL_MS, follow.startMs - BEFORE_START_MS - now));
+  }
+
+  return nextLivePollDelay(meta, now);
+}
+
+/** Abstand nach dem n. Fehler in Folge (1 = erster). */
+export function errorBackoffDelay(failures: number) {
+  return ERROR_BACKOFF_MS[Math.min(Math.max(failures, 1), ERROR_BACKOFF_MS.length) - 1];
+}
+
+/** Die Benachrichtigung zu einem Stand. Ohne Stand (score null) die Anzeige "verbinde". */
+export function buildFollowState(follow: Follow, score: MeetingScore | null, ctx: FollowStateContext): FollowNotificationState {
+  const { t, now } = ctx;
+  const home = score?.team_home || follow.homeTeam;
+  const away = score?.team_guest || follow.awayTeam;
+  const ownSide = follow.ownSide ?? 'home';
+  const games = score?.games ?? [];
+  const total = games.length;
+  const played = games.filter(isPlayed).length;
+  const started = score ? hasScoreStarted(score) : false;
+  const finished = score ? isFollowFinished(score) : false;
+  const pair = score ? getScorePair(score) : '';
+  const startMs = follow.startMs;
+
+  const current = score && started && !finished ? currentGames(score) : [];
+  const currentLines = current.map(({ game, index }) => {
+    const homeNames = names(game.home_players);
+    const awayNames = names(game.guest_players);
+    const setsText = `${game.home ?? 0}:${game.guest ?? 0}`;
+
+    return homeNames && awayNames
+      ? t('liveFollow.gameLine', { n: index + 1, home: homeNames, away: awayNames, sets: setsText })
+      : t('liveFollow.gameLineShort', { n: index + 1, sets: setsText });
+  });
+
+  let scoreText: string;
+
+  if (!score) {
+    scoreText = t('liveFollow.connecting');
+  } else if (finished) {
+    scoreText = t('liveFollow.finalScore', { score: pair });
+  } else if (started) {
+    scoreText = current[0] ? `${pair} · ${t('liveFollow.gameRunning', { n: current[0].index + 1 })}` : pair;
+  } else {
+    scoreText = startMs !== null ? t('liveFollow.startsAt', { time: formatClock(startMs) }) : t('liveFollow.notStarted');
+  }
+
+  let shortText = '';
+
+  if (started && pair) shortText = pair;
+  else if (!started && startMs !== null) shortText = formatClock(startMs);
+
+  let subText = '';
+
+  if (score && !finished) {
+    const time = formatClock(ctx.scoreAt ?? now);
+
+    subText =
+      ctx.mode === 'paused'
+        ? t('liveFollow.paused', { time })
+        : ctx.mode === 'stale'
+          ? t('liveFollow.staleHint', { time })
+          : t('liveFollow.updatedAt', { time });
+  }
+
+  const detail = [total > 0 && !finished ? t('liveFollow.gamesProgress', { played, total }) : '', ...currentLines].filter(Boolean);
+
+  return {
+    meetingId: follow.meetingId,
+    title: t('liveFollow.title', { home, away }),
+    scoreText,
+    shortText,
+    subText,
+    detailText: detail.join('\n'),
+    segments: games.map((game) => segmentFor(game, ownSide)),
+    played,
+    total,
+    deepLink: ctx.deepLink,
+    accentColor: ctx.accentColor,
+    labels: {
+      open: t('liveFollow.notifOpen'),
+      stop: t('liveFollow.notifStop'),
+      channel: t('liveFollow.channelName'),
+      finishedChannel: t('notifications.channelMatches'),
+    },
+  };
+}

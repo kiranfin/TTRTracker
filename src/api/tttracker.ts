@@ -13,6 +13,7 @@ import type {
   LeagueClassReference,
   LeagueRegion,
   PlayerRatingResponse,
+  MeetingScoreResponse,
   PlayerSearchResult,
   PlayerTtrEstimateResponse,
   PlayerTtrHistoryResponse,
@@ -20,6 +21,10 @@ import type {
   SharedPlayerResponse,
 } from '../types/tttracker';
 import { getCurrentSeason } from '../utils/dates';
+import { liveToScore } from '../utils/liveMeetings';
+
+// Das Backend kennt /score noch nicht (alte Version, 404 ohne Fehlercode): bis zum Neustart gleich /live nehmen.
+let scoreEndpointMissing = false;
 
 function findFirstArray(value: unknown, depth = 0): unknown[] | null {
   if (depth > 6) return null;
@@ -412,6 +417,23 @@ export const ttApi = {
   // maxAgeMs: Höchstalter des Standes. Beim regelmäßigen Nachladen laufender Spiele kürzer als die Frische im Cache.
   getMeetingLive(meetingId: string, options?: { maxAgeMs?: number }) {
     return apiGet<unknown>(`/api/meetings/${segment(meetingId)}/live`, undefined, options);
+  },
+
+  // Schlanker Spielstand für Listen und Benachrichtigungen. Kennt das Backend den Endpunkt noch nicht, kommt der
+  // volle Spielbericht und wird in dieselbe Form gebracht.
+  async getMeetingScore(meetingId: string, options?: { maxAgeMs?: number }): Promise<MeetingScoreResponse> {
+    if (!scoreEndpointMissing) {
+      try {
+        return await apiGet<MeetingScoreResponse>(`/api/meetings/${segment(meetingId)}/score`, undefined, options);
+      } catch (error) {
+        // Nur die unbekannte Route des Backends, nicht ein Fehler des Spielberichts (der hat einen Code).
+        if (!(error instanceof ApiError && error.status === 404 && !error.code)) throw error;
+
+        scoreEndpointMissing = true;
+      }
+    }
+
+    return liveToScore(await ttApi.getMeetingLive(meetingId, options));
   },
 
   async getLeagueAssociations() {

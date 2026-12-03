@@ -16,7 +16,9 @@ import type { MatchSideLink, MeetingDetails, TeamLinkContext } from '../types';
 import { useMatchPreview } from './useMatchPreview';
 import { addRunningScore, formatDateTime, formatLabeledPair, formatLocation, formatStatus, getMeetingClub, getMeetingLeague, getParam, normalizeMeetingRows, toIdString, toNumber, unwrapMeetingResponse } from '../utils';
 import { getCurrentSeason } from '@/src/utils/dates';
-import { getPollWindowEnd } from '@/src/utils/liveMeetings';
+import { FOLLOW_BEFORE_START_MS, getPollWindowEnd } from '@/src/utils/liveMeetings';
+import type { StartFollowInput } from '@/src/features/live-follow/api';
+import { buildMatchRouteParams } from '../navigation';
 
 // Alle 30 Sekunden nachsehen, solange die Begegnung läuft oder gleich beginnt (das Backend hält laufende Spiele eine
 // Minute). Der Stand auf dem Gerät darf dabei höchstens 25 Sekunden alt sein, sonst käme nur der Zwischenspeicher zurück.
@@ -327,6 +329,30 @@ export function useMatchDetails() {
 
   const startText = formatDateTime(meeting?.start_date ?? meeting?.scheduled);
 
+  // "Live verfolgen" gibt es ab einer Stunde vor dem Beginn, solange die Begegnung nicht beendet ist und noch laufen kann.
+  // Im Debug Build immer, um die Benachrichtigung auch ohne laufendes Spiel zu testen (Vorschau, Endstand).
+  const canFollow =
+      Boolean(meeting) &&
+      (__DEV__ ||
+          (!isCompleted &&
+              (startMs === null || (Date.now() >= startMs - FOLLOW_BEFORE_START_MS && Date.now() <= getPollWindowEnd(startMs, hasStarted)))));
+
+  const followInput: StartFollowInput | null =
+      meetingId && meeting
+          ? {
+            meetingId,
+            routeParams: buildMatchRouteParams(
+                { id: meetingId, homeTeam, awayTeam, homeTeamId, awayTeamId },
+                leagueContext ?? {},
+            ),
+            homeTeam,
+            awayTeam,
+            startMs,
+            homeClub,
+            awayClub,
+          }
+          : null;
+
   // Teilen als Text, ohne Link (Deep Links gehen nur mit installierter App). Bei einem abgeschlossenen Spiel
   // kommen die Partien als Zeilen dazu.
   function shareMatch() {
@@ -381,5 +407,8 @@ export function useMatchDetails() {
     startText,
     location,
     statusText,
+    canFollow,
+    followInput,
+    autoFollow: getParam(params.follow) === '1',
   };
 }
