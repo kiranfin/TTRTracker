@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { ScrollView, Text } from 'react-native';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
@@ -39,6 +40,7 @@ export default function PlayerDetailsScreen() {
         error,
         currentTtr,
         ttrSource,
+        ranks,
         freshness,
         sharedBy,
         unavailableReason,
@@ -109,6 +111,8 @@ export default function PlayerDetailsScreen() {
                     ttr={currentTtr}
                     ttrDate={history?.ttrDate}
                     ttrSource={ttrSource}
+                    ranks={ranks}
+                    onShowInRanking={() => router.push('/rankings')}
                     monthlyDelta={monthlyDelta}
                     loading={loading}
                     claimLoading={mePlayerLoading}

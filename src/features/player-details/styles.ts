@@ -49,6 +49,36 @@ export const styles = StyleSheet.create({
     ttrDelta: {
         paddingBottom: 8,
     },
+    rankBadge: {
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        height: 28,
+        paddingHorizontal: 10,
+        borderRadius: 999,
+        borderWidth: 1,
+    },
+    rankPanel: {
+        borderRadius: 16,
+        borderWidth: 1,
+        paddingHorizontal: 14,
+        paddingVertical: 8,
+    },
+    rankPanelRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        minHeight: 36,
+    },
+    rankPanelLink: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        alignSelf: 'flex-start',
+        minHeight: 36,
+    },
     claimLink: {
         flexDirection: 'row',
         alignItems: 'center',

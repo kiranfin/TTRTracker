@@ -131,6 +131,10 @@ export const styles = StyleSheet.create({
   awayName: {
     textAlign: 'right',
   },
+  winnerMark: {
+    width: 13,
+    alignItems: 'center',
+  },
   resultBox: {
     minWidth: 52,
     alignItems: 'center',
@@ -145,13 +149,5 @@ export const styles = StyleSheet.create({
   },
   setsText: {
     flex: 1,
-  },
-  moreRow: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moreText: {
-    fontSize: 14,
   },
 });

@@ -49,6 +49,12 @@ const FRESHNESS_RULES: [RegExp, FreshMs, boolean?][] = [
   [/^\/api\/teams\/.+\/simple-schedule$/, HOUR_MS],
   [/^\/api\/teams\/.+\/(schedule|balances)$/, 5 * MINUTE_MS],
   [/^\/api\/events(\/[^/]+)?$/, 30 * MINUTE_MS],
+  // Andro Rangliste und Ausschnitt um den eigenen Platz: im Backend 12 Stunden gecacht, hier kürzer für Pull to Refresh.
+  [/^\/api\/rankings\/andro$/, HOUR_MS],
+  [/^\/api\/rankings\/andro\/placement$/, HOUR_MS],
+  // Andro Rangliste und Ausschnitt um den eigenen Platz: im Backend 12 Stunden gecacht, hier kürzer genug für Pull to Refresh.
+  [/^\/api\/rankings\/andro$/, HOUR_MS],
+  [/^\/api\/rankings\/andro\/placement$/, HOUR_MS],
   [/^\/api\/meetings\/[^/]+\/live$/, getMeetingFreshMs, false],
 ];
 

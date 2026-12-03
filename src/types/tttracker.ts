@@ -111,6 +111,77 @@ export type PlayerRatingResponse = {
     available: boolean;
     rating: PlayerRating | null;
     club?: { organization: string; clubNumber: string; clubName: string } | null;
+    // Plätze aus derselben Vereinszeile wie der TTR. Fehlt bei älteren Backends.
+    ranks?: PlayerRanks | null;
+  };
+  meta?: ResponseMeta;
+};
+
+// Plätze eines Spielers in den Ranglisten (Andro). gender: "m" oder "w", die Wertung von germanyGender.
+export type PlayerRanks = {
+  gender: string | null;
+  world: number | null;
+  germany: number | null;
+  germanyGender: number | null;
+  club: number | null;
+  // Spieler in der Vereinsliste, für "Platz 3 von 41".
+  clubSize: number;
+};
+
+export type AndroGender = 'all' | 'male' | 'female';
+
+// Eine Zeile der Andro Rangliste (Spieler, Verein und Plätze wie in der Vereinsliste).
+export type AndroRankingEntry = {
+  person_id?: string | null;
+  full_name?: string | null;
+  firstname?: string | null;
+  lastname?: string | null;
+  ttr?: number | string | null;
+  qttr?: number | string | null;
+  position?: number | string | null;
+  national_rank?: number | string | null;
+  german_sex_rank?: number | string | null;
+  global_rank?: number | string | null;
+  club_rank?: number | string | null;
+  gender?: string | null;
+  club_name?: string | null;
+  club_nr?: string | null;
+  association?: string | null;
+};
+
+export type AndroAssociation = { name: string; pattern: string };
+
+export type AndroRankingPageResponse = {
+  data: {
+    entries: AndroRankingEntry[];
+    page: number;
+    pageSize: number;
+    pages: number;
+    total: number;
+    associations: AndroAssociation[];
+  };
+  meta?: ResponseMeta;
+};
+
+export type AndroPlacementRow = {
+  // Platz in der Wertung des Filters (Deutschland gesamt oder nach Geschlecht).
+  rank: number | null;
+  is_self: boolean;
+  entry: AndroRankingEntry;
+};
+
+export type AndroPlacementResponse = {
+  data: {
+    found: boolean;
+    gender: AndroGender;
+    in_filter: boolean;
+    ttr: number | null;
+    rank: number | null;
+    ranks: PlayerRanks | null;
+    club: { organization: string; clubNumber: string; clubName: string } | null;
+    rows: AndroPlacementRow[];
+    // Der Platz liegt hinter den 300 Zeilen, die myTT ohne Login zeigt: nur die eigene Zeile ist bekannt.
+    beyond_limit: boolean;
   };
   meta?: ResponseMeta;
 };
