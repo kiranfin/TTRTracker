@@ -20,6 +20,7 @@ import {
   shouldGiveUp,
   type FollowMode,
 } from './state';
+import { fetchSimScore, isSimId, SimMissingError } from './simulator';
 import { clearFollows, getFollows, removeFollow, type Follow } from './storage';
 import { getWakeVersion, sleepUntilWoken, wakeLiveFollow } from './wake';
 
@@ -91,6 +92,13 @@ async function shareScore(follow: Follow, score: MeetingScore, at: number, finis
   });
 }
 
+/** Der Spielstand einer Begegnung: Simulationen kommen aus der Zeit, alle anderen vom Backend. */
+function fetchFollowScore(follow: Follow) {
+  if (isSimId(follow.meetingId)) return fetchSimScore(follow.meetingId);
+
+  return ttApi.getMeetingScore(follow.meetingId, { maxAgeMs: LIVE_REFETCH_AGE_MS });
+}
+
 async function drop(meetingId: string) {
   runtimes.delete(meetingId);
 
@@ -127,7 +135,8 @@ async function reconcile(): Promise<Follow[]> {
 async function step(follow: Follow, env: Environment) {
   const runtime = getRuntime(follow.meetingId);
   const now = Date.now();
-  const pausedUntil = Math.max(runtime.pausedUntil, getSharedPausedUntil());
+  // Die Simulation kennt nur ihre eigene Pause, eine echte Pause des Geräts oder Backends bremst sie nicht.
+  const pausedUntil = isSimId(follow.meetingId) ? runtime.pausedUntil : Math.max(runtime.pausedUntil, getSharedPausedUntil());
 
   // Bei einer Pause (429 vom Backend oder vom Gerät bei myTischtennis) käme nur der alte Stand aus dem Zwischenspeicher.
   if (pausedUntil > now) {
@@ -144,7 +153,7 @@ async function step(follow: Follow, env: Environment) {
   }
 
   try {
-    const response = await ttApi.getMeetingScore(follow.meetingId, { maxAgeMs: LIVE_REFETCH_AGE_MS });
+    const response = await fetchFollowScore(follow);
     const score = response.data;
 
     if (!score) throw new Error('empty score');
@@ -187,6 +196,14 @@ async function step(follow: Follow, env: Environment) {
     await shareScore(follow, score, doneAt, false);
     runtime.nextAt = doneAt + nextFollowDelay(follow, score, response.meta, doneAt);
   } catch (error) {
+    // Die Simulation wurde beendet, während noch ein Abruf anstand: auch die Benachrichtigung verschwindet.
+    if (error instanceof SimMissingError) {
+      LiveFollow.stop(follow.meetingId);
+      await drop(follow.meetingId);
+
+      return;
+    }
+
     const failedAt = Date.now();
     const pauseUntil = getPauseUntilFromError(error);
 
@@ -197,7 +214,7 @@ async function step(follow: Follow, env: Environment) {
     } else {
       runtime.failures += 1;
       runtime.mode = 'stale';
-      runtime.nextAt = failedAt + errorBackoffDelay(runtime.failures);
+      runtime.nextAt = failedAt + errorBackoffDelay(runtime.failures, follow.meetingId);
     }
 
     if (shouldGiveUp(follow, runtime.score, failedAt)) {
@@ -238,7 +255,7 @@ async function runLoop() {
         due.map((follow) =>
           step(follow, { t, accentColor }).catch(() => {
             // Ein Fehler bei einer Begegnung darf die anderen nicht aufhalten, der nächste Durchlauf versucht es erneut.
-            getRuntime(follow.meetingId).nextAt = Date.now() + errorBackoffDelay(1);
+            getRuntime(follow.meetingId).nextAt = Date.now() + errorBackoffDelay(1, follow.meetingId);
           }),
         ),
       );

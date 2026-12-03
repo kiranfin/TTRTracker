@@ -96,6 +96,8 @@ export type WidgetSnapshot = {
   nextMatch?: WidgetNextMatch | null;
   // Die nächsten Spiele (bis zu vier, das erste ist nextMatch) für das große Widget
   nextMatches?: WidgetNextMatch[];
+  // Die Debug Simulation "Live testen": ersetzt im Widget das nächste Spiel, solange sie läuft (und kurz danach)
+  simMatch?: WidgetNextMatch;
   matchAt?: number;
   hasClub?: boolean;
   // Link Schema der App (Dev Variante hat ein anderes), für Klicks aus dem Widget

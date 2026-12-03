@@ -23,7 +23,7 @@ export const PREVIEW_SIZES = [
 ] as const;
 
 export const TTR_STATES = ['normal', 'noPlayer', 'noValue', 'public', 'needsLogin'] as const;
-export const NEXT_MATCH_STATES = ['planned', 'soon', 'running', 'live', 'finished', 'none', 'noClub', 'notLoaded'] as const;
+export const NEXT_MATCH_STATES = ['planned', 'soon', 'running', 'live', 'finished', 'test', 'none', 'noClub', 'notLoaded'] as const;
 
 export type PreviewState = (typeof TTR_STATES)[number] | (typeof NEXT_MATCH_STATES)[number];
 
@@ -132,6 +132,32 @@ export function buildSampleSnapshot(widget: string, state: PreviewState, now: nu
 
   let first: WidgetNextMatch;
 
+  if (state === 'test') {
+    // Die Debug Simulation "Live testen" ersetzt das nächste Spiel
+    const simMatch: WidgetNextMatch = {
+      meetingId: 'sim-1',
+      home: 'Test Heim',
+      away: 'Test Gast',
+      homeShort: 'Test Heim',
+      awayShort: 'Test Gast',
+      isHome: true,
+      status: 'live',
+      score: '5:3',
+      scoreAt: now - 10 * 1000,
+      games: games(5, 3).map((game, index) => (index < 8 ? game : 'open')),
+      currentGame: { n: 9, own: 'Test A', other: 'Test H' },
+      lastGames: [
+        { n: 8, own: 'Test F', other: 'Test G', result: '3:1', won: true },
+        { n: 7, own: 'Test E', other: 'Test L', result: '1:3', won: false },
+        { n: 6, own: 'Test D', other: 'Test K', result: '3:2', won: true },
+      ],
+    };
+
+    first = match(now + 3 * DAY_MS + 2 * HOUR_MS);
+
+    return { ...snapshot, simMatch, nextMatch: first, nextMatches: [first, ...laterMatches(now)] };
+  }
+
   if (state === 'soon') {
     first = match(now + 40 * MINUTE_MS);
   } else if (state === 'running') {
@@ -177,7 +203,7 @@ export function buildSampleEnv(widget: string, state: PreviewState, options: { a
     accent: options.accent,
     foreground: getReadableTextColor(options.accent),
     // Der Zustand "live" ist ein verfolgtes Spiel, "running" läuft ohne Verfolgen
-    followedIds: state === 'live' ? ['m1'] : [],
+    followedIds: state === 'live' ? ['m1'] : state === 'test' ? ['sim-1'] : [],
     now,
   };
 }

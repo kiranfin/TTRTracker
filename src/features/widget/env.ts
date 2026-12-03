@@ -1,4 +1,5 @@
 import { getStoredAccent } from '@/src/features/live-follow/context';
+import { SIM_WIDGET_KEEP_MS } from '@/src/features/live-follow/simulator';
 import { getFollows } from '@/src/features/live-follow/storage';
 import { formatDayMonth, getTranslator, localeFor, type Translate } from '@/src/features/notifications/texts';
 import type { AppLanguage } from '@/src/i18n';
@@ -133,6 +134,8 @@ type NextMatchLive = {
   canFollow: boolean;
   // Weitere kommende Spiele für das große Widget
   more: WidgetNextMatch[];
+  // Die Debug Simulation "Live testen", kein echtes Spiel
+  test: boolean;
 };
 
 export type NextMatchView =
@@ -143,9 +146,38 @@ export type NextMatchView =
   | { kind: 'noClub' }
   | { kind: 'notLoaded' };
 
+/** Der Eintrag der Simulation, wenn das Widget ihn zeigen soll: sie wird noch verfolgt, oder ihr Ende ist keine zehn Minuten her. */
+function getActiveSimMatch(env: WidgetEnv) {
+  const sim = env.snapshot.simMatch;
+
+  if (!sim || sim.score === undefined) return null;
+
+  if (sim.finished) return sim.scoreAt !== undefined && env.now - sim.scoreAt <= SIM_WIDGET_KEEP_MS ? sim : null;
+
+  return sim.meetingId && env.followedIds.includes(sim.meetingId) ? sim : null;
+}
+
 /** Was das Widget "Nächstes Spiel" zeigt. Ein längst vorbeigegangenes Spiel zählt als keins. */
 export function getNextMatchView(env: WidgetEnv): NextMatchView {
   const { snapshot, now, followedIds } = env;
+
+  // Die Simulation geht vor, solange sie läuft und bis zehn Minuten nach ihrem Ende. Auch ohne Verein.
+  const sim = getActiveSimMatch(env);
+
+  if (sim) {
+    return {
+      kind: 'live',
+      match: sim,
+      startMs: null,
+      score: sim.score,
+      scoreAt: sim.scoreAt,
+      finished: Boolean(sim.finished),
+      followed: !sim.finished,
+      canFollow: false,
+      more: [],
+      test: true,
+    };
+  }
 
   if (snapshot.hasClub === false) return { kind: 'noClub' };
 
@@ -194,6 +226,7 @@ export function getNextMatchView(env: WidgetEnv): NextMatchView {
     followed,
     canFollow,
     more,
+    test: false,
   };
 
   return { kind: running ? 'live' : 'scheduled', ...live };

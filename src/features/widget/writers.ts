@@ -1,4 +1,5 @@
 import { ttApi } from '@/src/api/tttracker';
+import { isSimId, SIM_AWAY_TEAM, SIM_HOME_TEAM } from '@/src/features/live-follow/simulator';
 import type { HomeClubMatch } from '@/src/features/home/types';
 import { getNotificationSettings } from '@/src/storage/notifications';
 import type { MeClub } from '@/src/storage/meClub';
@@ -201,44 +202,73 @@ export type FollowScoreUpdate = {
  */
 export function publishFollowScore(meetingId: string, update: FollowScoreUpdate) {
   return publishWidgetData((current) => {
+    // Die Simulation hat ihren eigenen Eintrag und berührt nie das echte nächste Spiel.
+    if (isSimId(meetingId)) {
+      const sim = current.simMatch?.meetingId === meetingId ? current.simMatch : buildSimMatch(meetingId);
+      const next = applyFollowScore(sim, update);
+
+      // Ohne Stand und ohne Endstand gibt es nichts anzuzeigen
+      return next ? { simMatch: next.score === undefined ? undefined : next } : null;
+    }
+
     const match = current.nextMatch;
 
     if (!match || match.meetingId !== meetingId) return null;
 
+    const next = applyFollowScore(match, update);
+
+    if (!next) return null;
+
     // Der erste Eintrag der Liste ist derselbe wie nextMatch und muss gleich bleiben.
-    const withList = (next: WidgetNextMatch) => ({
+    return {
       nextMatch: next,
       nextMatches: current.nextMatches ? [next, ...current.nextMatches.slice(1)] : current.nextMatches,
-    });
-
-    if (update.score === undefined) {
-      // Ein Endstand bleibt stehen, auch wenn das Verfolgen danach von selbst endet.
-      if (match.finished || (match.score === undefined && match.scoreAt === undefined)) return null;
-
-      return withList({
-        ...match,
-        score: undefined,
-        scoreAt: undefined,
-        games: undefined,
-        currentGame: undefined,
-        lastGames: undefined,
-        outcome: undefined,
-      });
-    }
-
-    return withList({
-      ...match,
-      // Vor dem Beginn bleibt der Eintrag "geplant", auch wenn der Bericht schon "0:0" meldet.
-      status: update.started ? ('live' as const) : match.status,
-      score: update.score,
-      scoreAt: update.at,
-      finished: update.finished ? true : undefined,
-      games: update.games,
-      currentGame: update.finished ? undefined : update.currentGame,
-      lastGames: update.lastGames,
-      outcome: update.finished ? update.outcome : undefined,
-    });
+    };
   });
+}
+
+/** Der Eintrag mit dem neuen Live Stand, null wenn sich nichts ändert. */
+function applyFollowScore(match: WidgetNextMatch, update: FollowScoreUpdate): WidgetNextMatch | null {
+  if (update.score === undefined) {
+    // Ein Endstand bleibt stehen, auch wenn das Verfolgen danach von selbst endet.
+    if (match.finished || (match.score === undefined && match.scoreAt === undefined)) return null;
+
+    return {
+      ...match,
+      score: undefined,
+      scoreAt: undefined,
+      games: undefined,
+      currentGame: undefined,
+      lastGames: undefined,
+      outcome: undefined,
+    };
+  }
+
+  return {
+    ...match,
+    // Vor dem Beginn bleibt der Eintrag "geplant", auch wenn der Bericht schon "0:0" meldet.
+    status: update.started ? ('live' as const) : match.status,
+    score: update.score,
+    scoreAt: update.at,
+    finished: update.finished ? true : undefined,
+    games: update.games,
+    currentGame: update.finished ? undefined : update.currentGame,
+    lastGames: update.lastGames,
+    outcome: update.finished ? update.outcome : undefined,
+  };
+}
+
+/** Der Eintrag der Simulation: erfundene Mannschaften, eigene Seite ist das Heimteam. */
+function buildSimMatch(meetingId: string): WidgetNextMatch {
+  return {
+    meetingId,
+    home: SIM_HOME_TEAM,
+    away: SIM_AWAY_TEAM,
+    homeShort: 'Test Heim',
+    awayShort: 'Test Gast',
+    isHome: true,
+    status: 'scheduled',
+  };
 }
 
 export function publishNoClub() {

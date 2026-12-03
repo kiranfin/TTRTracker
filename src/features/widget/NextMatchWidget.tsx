@@ -94,7 +94,7 @@ export function NextMatchWidget({ env, dark, width, height }: Props) {
 
 function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s: Surface; layout: WidgetLayout; width: number; height: number; view: Live }) {
   const { t, snapshot } = env;
-  const { match, startMs, score, scoreAt, finished, canFollow, more } = view;
+  const { match, startMs, score, scoreAt, finished, canFollow, more, test } = view;
   const running = view.kind === 'live';
   const narrow = layout.w === 'narrow';
   const oneRow = layout.rows === 1;
@@ -119,9 +119,14 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
       : { top: parts.weekday, big: parts.day, bottom: parts.month }
     : null;
 
-  const matchUri = match.meetingId ? appLink(snapshot.scheme, `match/${encodeURIComponent(match.meetingId)}`) : null;
+  // Die Simulation hat keinen Spielbericht, der Tipp führt zu den Einstellungen (dort steht "Live testen")
+  const matchUri = test
+    ? appLink(snapshot.scheme, 'settings')
+    : match.meetingId
+      ? appLink(snapshot.scheme, `match/${encodeURIComponent(match.meetingId)}`)
+      : null;
   const click: WidgetClick = matchUri ?? 'app';
-  const followUri = matchUri ? `${matchUri.uri}?follow=1` : null;
+  const followUri = matchUri && !test ? `${matchUri.uri}?follow=1` : null;
 
   const innerWidth = Math.max(0, width - (oneRow ? PAD_H_ONE_ROW : PAD_H) * 2);
   const clock = scoreAt ? formatClockTime(scoreAt) : '';
@@ -176,7 +181,9 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
           : t('widget.finished');
   const boardHead = (withLeague: boolean) =>
     finished ? (
-      <Label s={s} text={outcomeText} />
+      <Label s={s} text={test ? `${outcomeText} · ${t('widget.test')}` : outcomeText} />
+    ) : test ? (
+      <LiveTag s={s} text={t('widget.liveTest')} />
     ) : (
       <LiveTag s={s} text={withLeague && match.league ? `${t('widget.liveShort')} · ${match.league}` : t('widget.liveShort')} />
     );

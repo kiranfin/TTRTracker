@@ -33,6 +33,8 @@ export type StartFollowInput = {
   // Vereine beider Seiten, um die eigene zu erkennen
   homeClub?: { organization?: string; clubNumber?: string };
   awayClub?: { organization?: string; clubNumber?: string };
+  // Nur die Debug Simulation: Tempo und Länge (die eigene Seite ist dann das Heimteam)
+  sim?: Follow['sim'];
 };
 
 export type StartFollowResult =
@@ -111,7 +113,8 @@ export async function startFollow(input: StartFollowInput): Promise<StartFollowR
     awayTeam: input.awayTeam,
     startMs: input.startMs,
     startedAt: Date.now(),
-    ownSide: await resolveOwnSide(input),
+    ownSide: input.sim ? 'home' : await resolveOwnSide(input),
+    ...(input.sim ? { sim: input.sim } : {}),
   };
 
   // Der Endstand kommt im Kanal der Spielbenachrichtigungen, der muss vorher angelegt sein.

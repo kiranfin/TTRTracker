@@ -17,6 +17,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { font, typography } from '@/src/theme/typography';
 import type { SettingsController } from '../hooks/useSettings';
 import { styles } from '../styles';
+import { LiveSimSection } from './LiveSimSection';
 
 type SheetProps = {
   settings: SettingsController;
@@ -151,6 +152,8 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
                   <Line key={id} label={id} value={t('settings.debugLiveLine', { count: activity.count, time: time(activity.lastAt) })} />
               ))
           )}
+
+          <LiveSimSection t={t} language={language} visible={visible} />
 
           <SectionHeader variant="label" title={t('settings.debugSystem')} />
           <Line label={t('settings.versionLabel')} value={Constants.expoConfig?.version ?? '–'} />
