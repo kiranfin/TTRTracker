@@ -1,7 +1,9 @@
 import type { FollowNotificationState, FollowSegment } from '@/modules/live-follow';
 import type { Translate } from '@/src/features/notifications/texts';
+import type { WidgetGameLine } from '@/src/features/widget/snapshot';
 import type { MeetingScore, MeetingScoreGame, MeetingScoreMeta } from '@/src/types/tttracker';
 import { BEFORE_START_MS, getPollWindowEnd, nextLivePollDelay } from '@/src/utils/liveMeetings';
+import { isSimId, SIM_ERROR_DELAY_MS, SIM_GIVE_UP_EXTRA_MS, SIM_MIN_DELAY_MS } from './simulator';
 import type { Follow } from './storage';
 
 // Reine Funktionen: aus dem Spielstand des Backends wird die Benachrichtigung, und es wird entschieden, wann der
@@ -93,8 +95,55 @@ function names(players: string[]) {
   return players.join(' / ');
 }
 
+/** Wie die Begegnung für das Widget aussieht: Segmente, laufendes Spiel, die letzten drei entschiedenen, Ausgang. */
+export function getFollowGameInfo(score: MeetingScore, ownSide: 'home' | 'guest' | null) {
+  const own = ownSide ?? 'home';
+  const other = own === 'home' ? 'guest' : 'home';
+
+  const line = (game: MeetingScoreGame, index: number): WidgetGameLine => {
+    const ownSets = own === 'home' ? game.home : game.guest;
+    const otherSets = own === 'home' ? game.guest : game.home;
+
+    return {
+      n: index + 1,
+      own: names(own === 'home' ? game.home_players : game.guest_players),
+      other: names(other === 'home' ? game.home_players : game.guest_players),
+      result: `${ownSets ?? 0}:${otherSets ?? 0}`,
+      won: game.winner ? game.winner === own : undefined,
+    };
+  };
+
+  const running = currentGames(score)[0];
+  const decided = score.games
+    .map((game, index) => ({ game, index }))
+    .filter(({ game }) => isPlayed(game))
+    .slice(-3)
+    .reverse();
+
+  const ownMatches = own === 'home' ? score.matches_home : score.matches_guest;
+  const otherMatches = own === 'home' ? score.matches_guest : score.matches_home;
+  let outcome: 'win' | 'loss' | 'draw' | undefined;
+
+  if (ownMatches !== null && otherMatches !== null) {
+    outcome = ownMatches > otherMatches ? 'win' : ownMatches < otherMatches ? 'loss' : 'draw';
+  }
+
+  return {
+    games: score.games.map((game) => segmentFor(game, own)),
+    // Nur ein wirklich angefangenes Spiel zählt als "läuft"
+    currentGame: running && sets(running.game) > 0 ? line(running.game, running.index) : undefined,
+    lastGames: decided.map(({ game, index }) => line(game, index)),
+    outcome,
+  };
+}
+
 /** Wann das Verfolgen endet, ohne dass die Begegnung beendet wurde (nie angefangen oder viel zu lange her). */
 export function shouldGiveUp(follow: Follow, score: MeetingScore | null, now: number) {
+  // Die Simulation endet von selbst: erst lange nach dem erwarteten Ende gibt das Verfolgen auf.
+  if (follow.sim) {
+    return now > (follow.startMs ?? follow.startedAt) + follow.sim.total * follow.sim.gameMs + SIM_GIVE_UP_EXTRA_MS;
+  }
+
   const started = score ? hasScoreStarted(score) : false;
 
   if (follow.startMs === null) {
@@ -117,6 +166,13 @@ export function nextFollowDelay(
 ) {
   const started = score ? hasScoreStarted(score) : false;
 
+  // Die Simulation fragt im Takt ihrer Spiele nach, vor dem Beginn so, dass der Abruf kurz nach dem Start kommt.
+  if (follow.sim) {
+    const base = Math.max(SIM_MIN_DELAY_MS, follow.sim.gameMs);
+
+    return !started && follow.startMs !== null && follow.startMs > now ? Math.min(base, follow.startMs - now + 500) : base;
+  }
+
   if (!started && follow.startMs !== null && now < follow.startMs - BEFORE_START_MS) {
     return Math.min(MAX_EARLY_POLL_MS, Math.max(MIN_EARLY_POLL_MS, follow.startMs - BEFORE_START_MS - now));
   }
@@ -124,8 +180,10 @@ export function nextFollowDelay(
   return nextLivePollDelay(meta, now);
 }
 
-/** Abstand nach dem n. Fehler in Folge (1 = erster). */
-export function errorBackoffDelay(failures: number) {
+/** Abstand nach dem n. Fehler in Folge (1 = erster). Die Simulation versucht es schon nach 10 Sekunden wieder. */
+export function errorBackoffDelay(failures: number, meetingId?: string) {
+  if (isSimId(meetingId)) return SIM_ERROR_DELAY_MS;
+
   return ERROR_BACKOFF_MS[Math.min(Math.max(failures, 1), ERROR_BACKOFF_MS.length) - 1];
 }
 
@@ -186,9 +244,12 @@ export function buildFollowState(follow: Follow, score: MeetingScore | null, ctx
 
   const detail = [total > 0 && !finished ? t('liveFollow.gamesProgress', { played, total }) : '', ...currentLines].filter(Boolean);
 
+  const title = t('liveFollow.title', { home, away });
+
   return {
     meetingId: follow.meetingId,
-    title: t('liveFollow.title', { home, away }),
+    // Die Simulation ist in der Benachrichtigung als Test markiert
+    title: isSimId(follow.meetingId) ? `${t('liveFollow.testPrefix')}${title}` : title,
     scoreText,
     shortText,
     subText,

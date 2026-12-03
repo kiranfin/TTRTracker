@@ -301,6 +301,11 @@ export const ttApi = {
     );
   },
 
+  // Die Mannschaften des Vereins, falls sie schon auf dem Gerät liegen (sonst null). Lädt nie, kostet also keinen Request.
+  peekClubTeams(organization: string, clubNumber: string) {
+    return apiPeek<unknown>(`/api/clubs/${segment(organization)}/${segment(clubNumber)}/teams`);
+  },
+
   // Logos für mehrere Vereine, refs im Format "TTBW:2055064" (höchstens 30). Siehe storage/clubLogos.
   getClubLogos(refs: string[]) {
     return apiGet<unknown>('/api/clubs/logos', { clubs: refs.join(',') });

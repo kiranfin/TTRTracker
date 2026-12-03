@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 import { resetDebugStats, useDebugStats } from '@/src/api/debugStats';
@@ -16,6 +17,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { font, typography } from '@/src/theme/typography';
 import type { SettingsController } from '../hooks/useSettings';
 import { styles } from '../styles';
+import { LiveSimSection } from './LiveSimSection';
 
 type SheetProps = {
   settings: SettingsController;
@@ -151,6 +153,8 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
               ))
           )}
 
+          <LiveSimSection t={t} language={language} visible={visible} />
+
           <SectionHeader variant="label" title={t('settings.debugSystem')} />
           <Line label={t('settings.versionLabel')} value={Constants.expoConfig?.version ?? '–'} />
           <Line label={t('settings.debugPlatform')} value={`${Platform.OS} ${String(Platform.Version)}`} />
@@ -208,6 +212,16 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
                     }}
                 >
                   {t('settings.notifDebugTrigger')}
+                </Button>
+                <Button
+                    variant="outline"
+                    icon="apps-outline"
+                    onPress={() => {
+                      onClose();
+                      router.push('/widget-preview' as Href);
+                    }}
+                >
+                  {t('settings.debugWidgetPreview')}
                 </Button>
               </>
           ) : null}

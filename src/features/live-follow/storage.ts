@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { isSimId } from './simulator';
+
 // Welche Begegnungen der Nutzer per Knopf verfolgt. Die Quelle der Wahrheit: Der Dienst (Kotlin) kennt nur, was gerade
 // eine Benachrichtigung hat, und fängt nach einem Neustart des Prozesses aus dieser Liste wieder an.
 
@@ -19,6 +21,8 @@ export type Follow = {
   startedAt: number;
   // Welche Seite die eigene ist (für die Farben der Spiele), null wenn unbekannt
   ownSide: 'home' | 'guest' | null;
+  // Nur bei der Debug Simulation (Id "sim-..."): Tempo und Länge, daraus ergeben sich Abstand der Abrufe und Ende
+  sim?: { gameMs: number; total: number };
 };
 
 export type AddFollowResult = 'added' | 'exists' | 'limit';
@@ -57,7 +61,14 @@ async function read(): Promise<Follow[]> {
     const raw = await AsyncStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
 
-    return Array.isArray(parsed) ? parsed.filter(isFollow).slice(0, MAX_FOLLOWS) : [];
+    if (!Array.isArray(parsed)) return [];
+
+    // Gekürzt werden nur echte Begegnungen, die Simulation (höchstens eine) bleibt immer erhalten.
+    const valid = parsed.filter(isFollow);
+    const real = new Set(valid.filter((follow) => !isSimId(follow.meetingId)).slice(0, MAX_FOLLOWS));
+    const sim = valid.find((follow) => isSimId(follow.meetingId));
+
+    return valid.filter((follow) => real.has(follow) || follow === sim);
   } catch {
     return [];
   }
@@ -86,7 +97,12 @@ export function addFollow(follow: Follow): Promise<AddFollowResult> {
     const current = await read();
 
     if (current.some((entry) => entry.meetingId === follow.meetingId)) return 'exists';
-    if (current.length >= MAX_FOLLOWS) return 'limit';
+    // Die Simulation zählt nicht zu den drei Begegnungen, es gibt aber höchstens eine.
+    if (isSimId(follow.meetingId)) {
+      if (current.some((entry) => isSimId(entry.meetingId))) return 'limit';
+    } else if (current.filter((entry) => !isSimId(entry.meetingId)).length >= MAX_FOLLOWS) {
+      return 'limit';
+    }
 
     await write([...current, follow]);
 

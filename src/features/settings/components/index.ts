@@ -8,3 +8,4 @@ export { MeClubSheet } from './MeClubSheet';
 export { MyttConnectSheet } from './MyttConnectSheet';
 export { NotificationTeamsSheet } from './NotificationTeamsSheet';
 export { SettingSegment } from './SettingSegment';
+export { TtrGoalSheet } from './TtrGoalSheet';

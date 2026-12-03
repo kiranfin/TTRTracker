@@ -17,7 +17,10 @@ import {
 import { getLocalMyttCookie } from '@/src/storage/myttSession';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { getEventsWidgetEnabled, setEventsWidgetEnabled } from '@/src/storage/eventsWidget';
+import { isWidgetPlaced } from '@/src/features/widget/snapshot';
+import { refreshWidgets } from '@/src/features/widget/refresh';
 import { getRankBadgesEnabled, setRankBadgesEnabled } from '@/src/storage/rankBadges';
+import { getTtrGoal, parseTtrGoal, setTtrGoal } from '@/src/storage/ttrGoal';
 import { clearMeClub, getMeClub, setMeClub as saveMeClub } from '@/src/storage/meClub';
 import type { MeClub } from '@/src/storage/meClub';
 import type { NormalizedClub } from '@/src/types/tttracker';
@@ -133,6 +136,8 @@ export function useSettings() {
   const [eventsWidgetEnabled, setEventsWidgetEnabledState] = useState(false);
   // Ranglisten-Badges auf Spielerprofilen: standardmäßig an.
   const [rankBadgesEnabled, setRankBadgesEnabledState] = useState(true);
+  // TTR Ziel für das Widget, null ohne Ziel
+  const [ttrGoal, setTtrGoalState] = useState<number | null>(null);
 
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
   // Die Auswahl der Mannschaften wird erst beim Schließen des Sheets angewendet, nicht nach jedem Tipp.
@@ -234,7 +239,7 @@ export function useSettings() {
 
         async function loadLocalProfileSettings() {
           try {
-            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges, storedNotifications] =
+            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges, storedNotifications, storedGoal] =
                 await Promise.all([
                   getMePlayerNuid(),
                   getMeClub(),
@@ -242,6 +247,7 @@ export function useSettings() {
                   getEventsWidgetEnabled(),
                   getRankBadgesEnabled(),
                   getNotificationSettings(),
+                  getTtrGoal(),
                 ]);
 
             if (!active) return;
@@ -256,6 +262,7 @@ export function useSettings() {
             setEventsWidgetEnabledState(storedEventsWidget);
             setRankBadgesEnabledState(storedRankBadges);
             setNotificationSettings(storedNotifications);
+            setTtrGoalState(storedGoal);
           } catch {
             if (!active) return;
 
@@ -280,6 +287,37 @@ export function useSettings() {
     } catch {
       setEventsWidgetEnabledState(!next);
     }
+  }
+
+  // Speichert das TTR Ziel (null löscht es) und zeichnet die Widgets neu. Gibt false zurück, wenn es nicht geklappt hat.
+  async function saveTtrGoal(goal: number | null) {
+    const previous = ttrGoal;
+
+    setTtrGoalState(goal);
+
+    try {
+      await setTtrGoal(goal);
+
+      // Das Widget liest das Ziel beim Zeichnen selbst, es braucht nur den Anstoß
+      if (await isWidgetPlaced()) await refreshWidgets();
+
+      return true;
+    } catch {
+      setTtrGoalState(previous);
+
+      return false;
+    }
+  }
+
+  /** Aus dem Textfeld: false bei ungültiger Eingabe oder Fehler. */
+  async function handleSaveTtrGoal(input: string) {
+    const goal = parseTtrGoal(input);
+
+    return goal === null ? false : saveTtrGoal(goal);
+  }
+
+  function handleClearTtrGoal() {
+    return saveTtrGoal(null);
   }
 
   async function handleToggleRankBadges(next: boolean) {
@@ -783,6 +821,9 @@ export function useSettings() {
     handleToggleEventsWidget,
     rankBadgesEnabled,
     handleToggleRankBadges,
+    ttrGoal,
+    handleSaveTtrGoal,
+    handleClearTtrGoal,
     notificationSettings,
     handleToggleNotification,
     handleToggleNotificationTeam,

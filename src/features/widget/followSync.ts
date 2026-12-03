@@ -1,6 +1,7 @@
+import { SIM_WIDGET_KEEP_MS } from '@/src/features/live-follow/simulator';
 import { getFollows, subscribeFollows } from '@/src/features/live-follow/storage';
 import { refreshWidgets } from './refresh';
-import { isWidgetPlaced, writeWidgetSnapshot } from './snapshot';
+import { isWidgetPlaced, writeWidgetSnapshot, type WidgetSnapshot } from './snapshot';
 
 // Das Widget "Nächstes Spiel" zeigt den Knopf "Live verfolgen" nur für Begegnungen, die nicht schon verfolgt werden,
 // und den Live Stand nur während des Verfolgens. Ändert sich die Liste (Start, Beenden, Ende), muss es neu zeichnen.
@@ -17,12 +18,25 @@ async function sync() {
 
     // Ein Stand, der nicht mehr verfolgt wird, verschwindet. Ein Endstand bleibt.
     await writeWidgetSnapshot((current) => {
+      const patch: Partial<WidgetSnapshot> = {};
       const match = current.nextMatch;
 
-      if (!match || match.score === undefined || match.finished) return null;
-      if (match.meetingId && ids.includes(match.meetingId)) return null;
+      if (match && match.score !== undefined && !match.finished && !(match.meetingId && ids.includes(match.meetingId))) {
+        patch.nextMatch = { ...match, score: undefined, scoreAt: undefined };
+      }
 
-      return { nextMatch: { ...match, score: undefined, scoreAt: undefined } };
+      // Die Simulation verschwindet mit dem Ende des Verfolgens, ihr Endstand nach zehn Minuten.
+      const sim = current.simMatch;
+
+      if (sim) {
+        const gone = sim.finished
+          ? sim.scoreAt === undefined || Date.now() - sim.scoreAt > SIM_WIDGET_KEEP_MS
+          : !(sim.meetingId && ids.includes(sim.meetingId));
+
+        if (gone) patch.simMatch = undefined;
+      }
+
+      return Object.keys(patch).length > 0 ? patch : null;
     });
 
     // Auch ohne geänderten Stand neu zeichnen: Der Knopf hängt an der Liste.

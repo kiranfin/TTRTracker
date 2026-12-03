@@ -17,6 +17,7 @@ import {
     getTeamRouteId,
     normalizeTeamKey,
 } from '../utils';
+import { isOwnTeam } from '../ownTeam';
 import { styles } from '../styles';
 
 type LeagueTableProps = {
@@ -25,21 +26,6 @@ type LeagueTableProps = {
     scheduleStatsByTeam: Map<string, TeamScheduleStats>;
     meClub: MeClub | null;
 };
-
-function normalizeName(value?: string) {
-    return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
-// Eigene Mannschaft: Vereinsnummer passt oder der Mannschaftsname enthält den gespeicherten Vereinsnamen.
-function isOwnTeam(row: TableRow, teamName: string, meClub: MeClub | null) {
-    if (!meClub) return false;
-
-    if (row.clubId && String(row.clubId) === meClub.clubNumber) return true;
-
-    const clubName = normalizeName(meClub.clubName ?? meClub.title);
-
-    return clubName.length > 2 && normalizeName(teamName).includes(clubName);
-}
 
 // "12:8" wird zu +4. Fehlt das Verhältnis oder ist es nicht lesbar, bleibt die Zelle leer.
 function getDiff(ratio: string) {

@@ -2,9 +2,13 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 
 import { syncBackgroundTask } from '@/src/features/notifications/backgroundTask';
 import { refreshWidgetData } from './background';
-import { countPlacedWidgets } from './refresh';
+import { removeWidgetConfig } from './config';
+import { countPlacedWidgets, listPlacedWidgets } from './refresh';
 import { renderWidgetFor } from './render';
 import { setWidgetPlaced } from './snapshot';
+import { pruneTables } from './tables';
+import { getTableConfig } from './config';
+import { TABLE_WIDGET } from './names';
 
 /**
  * Handler der Widgets (registerWidgetTaskHandler im Einstieg). Zeichnet aus dem gespeicherten Stand und merkt sich,
@@ -32,6 +36,10 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
       break;
 
     case 'WIDGET_DELETED':
+      // Seine Einstellungen gehen mit, und Tabellen, die kein Widget mehr zeigt, auch
+      await removeWidgetConfig(widgetInfo.widgetId);
+      await cleanUpTables().catch(() => undefined);
+
       if ((await countPlacedWidgets()) === 0) {
         await setWidgetPlaced(false);
         await syncBackgroundTask();
@@ -41,4 +49,12 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
     default:
       break;
   }
+}
+
+/** Behält nur die Tabellen der Mannschaften, die ein Tabellen-Widget noch zeigt. */
+async function cleanUpTables() {
+  const widgets = await listPlacedWidgets(TABLE_WIDGET);
+  const teams = await Promise.all(widgets.map((widget) => getTableConfig(widget.widgetId)));
+
+  await pruneTables(teams.flatMap((team) => (team ? [team.teamId] : [])));
 }
