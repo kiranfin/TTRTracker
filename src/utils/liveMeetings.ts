@@ -1,5 +1,6 @@
-import type { MeetingDetails } from '@/src/features/match-details/types';
-import { toNumber, unwrapMeetingResponse } from '@/src/features/match-details/utils';
+import type { MeetingDetails, RawPlayer } from '@/src/features/match-details/types';
+import { asRecord, toNumber, unwrapMeetingResponse } from '@/src/features/match-details/utils';
+import type { MeetingScore, MeetingScoreGame, MeetingScoreMeta, MeetingScoreResponse } from '@/src/types/tttracker';
 
 // Was die Spielplan Listen von einer Begegnung brauchen, um sie live anzuzeigen.
 export type LiveMatchLike = {
@@ -119,29 +120,166 @@ export function pickLiveCandidates<T extends LiveMatchLike>(matches: T[], now: n
       .slice(0, limit);
 }
 
-/** Stand aus dem Spielbericht, null wenn die Begegnung noch nicht begonnen hat (dann bleibt der Spielplan maßgeblich). */
-export function meetingToOverlay(meeting: MeetingDetails): LiveOverlay | null {
-  const home = toNumber(meeting.matches_home);
-  const guest = toNumber(meeting.matches_guest);
+// 0:0 ist der Platzhalter einer noch nicht begonnenen Begegnung (wie in der Detailseite).
+function toOverlay(state: { live: boolean; completed: boolean; home?: number; guest?: number }): LiveOverlay | null {
+  const { home, guest } = state;
   const hasScore = home !== undefined && guest !== undefined;
+  const started = state.live || (hasScore && home + guest > 0);
 
-  const completed = Boolean(meeting.is_completed || meeting.is_meeting_complete);
-  // Wie in der Detailseite: 0:0 ist der Platzhalter einer noch nicht begonnenen Begegnung.
-  const started = Boolean(meeting.live) || (hasScore && home + guest > 0);
-
-  if (!completed && !started) return null;
+  if (!state.completed && !started) return null;
 
   return {
-    status: completed ? 'completed' : 'live',
+    status: state.completed ? 'completed' : 'live',
     homeScore: hasScore ? String(home) : undefined,
     awayScore: hasScore ? String(guest) : undefined,
   };
+}
+
+/** Stand aus dem Spielbericht, null wenn die Begegnung noch nicht begonnen hat (dann bleibt der Spielplan maßgeblich). */
+export function meetingToOverlay(meeting: MeetingDetails): LiveOverlay | null {
+  return toOverlay({
+    live: Boolean(meeting.live),
+    completed: Boolean(meeting.is_completed || meeting.is_meeting_complete),
+    home: toNumber(meeting.matches_home),
+    guest: toNumber(meeting.matches_guest),
+  });
+}
+
+/** Wie meetingToOverlay, aber aus dem schlanken Spielstand des Backends. */
+export function scoreToOverlay(score: MeetingScore | null | undefined): LiveOverlay | null {
+  if (!score) return null;
+
+  return toOverlay({
+    live: score.live,
+    completed: Boolean(score.is_completed || score.is_meeting_complete),
+    home: score.matches_home ?? undefined,
+    guest: score.matches_guest ?? undefined,
+  });
 }
 
 export function responseToOverlay(response: unknown): LiveOverlay | null {
   const meeting = unwrapMeetingResponse(response);
 
   return meeting ? meetingToOverlay(meeting) : null;
+}
+
+// Ein Spiel gilt nach drei gewonnenen Sätzen als entschieden, wenn myTischtennis keinen Sieg einträgt (wie im Backend).
+const SETS_TO_WIN = 3;
+
+function lastNames(...players: (RawPlayer | null | undefined)[]) {
+  return players.flatMap((player) => {
+    const lastname = asRecord(player)?.lastname;
+
+    return typeof lastname === 'string' && lastname.trim() ? [lastname.trim()] : [];
+  });
+}
+
+function gameWinner(
+    pointsHome: number | undefined,
+    pointsGuest: number | undefined,
+    home: number | undefined,
+    guest: number | undefined,
+): 'home' | 'guest' | null {
+  if (pointsHome !== undefined && pointsGuest !== undefined && pointsHome !== pointsGuest) {
+    return pointsHome > pointsGuest ? 'home' : 'guest';
+  }
+
+  if (home !== undefined && guest !== undefined && home !== guest) {
+    if (home >= SETS_TO_WIN) return 'home';
+    if (guest >= SETS_TO_WIN) return 'guest';
+  }
+
+  return null;
+}
+
+function textOrNull(value: unknown) {
+  if (typeof value === 'string') return value.trim() || null;
+
+  return typeof value === 'number' ? String(value) : null;
+}
+
+/**
+ * Bringt den vollen Spielbericht in die Form des schlanken Spielstands (für ein Backend ohne /score).
+ * Gleiche Regeln wie im Backend, damit beide Wege dasselbe Ergebnis liefern.
+ */
+export function liveToScore(response: unknown): MeetingScoreResponse {
+  const meeting = unwrapMeetingResponse(response);
+  const meta = asRecord(asRecord(response)?.meta) as MeetingScoreMeta | null;
+
+  if (!meeting) return { data: null, meta: meta ?? undefined };
+
+  const games = (meeting.match ?? []).map((game): MeetingScoreGame => {
+    const home = toNumber(game.sets_home);
+    const guest = toNumber(game.sets_guest);
+
+    return {
+      name: textOrNull(game.match_name),
+      type: textOrNull(game.game_type),
+      home: home ?? null,
+      guest: guest ?? null,
+      winner: gameWinner(toNumber(game.matches_home), toNumber(game.matches_guest), home, guest),
+      home_players: lastNames(game.mm_player11, game.mm_player12),
+      guest_players: lastNames(game.mm_player21, game.mm_player22),
+    };
+  });
+
+  return {
+    data: {
+      live: meeting.live === true,
+      is_completed: meeting.is_completed === true,
+      is_meeting_complete: meeting.is_meeting_complete === true,
+      scheduled: textOrNull(meeting.scheduled),
+      start_date: textOrNull(meeting.start_date),
+      team_home: textOrNull(meeting.team_home),
+      team_guest: textOrNull(meeting.team_guest),
+      team_home_id: textOrNull(meeting.team_home_id),
+      team_guest_id: textOrNull(meeting.team_guest_id),
+      matches_home: toNumber(meeting.matches_home) ?? null,
+      matches_guest: toNumber(meeting.matches_guest) ?? null,
+      sets_home: toNumber(meeting.sets_home) ?? null,
+      sets_guest: toNumber(meeting.sets_guest) ?? null,
+      games,
+      gamesTotal: games.length,
+    },
+    meta: meta ?? undefined,
+  };
+}
+
+// Frühestens nach so langer Zeit wieder fragen, auch wenn der Stand laut Backend gleich abläuft.
+export const MIN_LIVE_POLL_MS = 15 * 1000;
+// Spätestens dann wieder nachsehen, auch bei einem Stand, der noch lange frisch ist (z. B. vor dem Beginn).
+export const MAX_LIVE_POLL_MS = 120 * 1000;
+// Ohne verwertbare Angaben vom Backend und nach einem alten Stand ("stale").
+export const DEFAULT_LIVE_POLL_MS = 30 * 1000;
+// Kleiner Puffer nach dem Ablauf, damit das Backend dann sicher neu lädt statt noch den alten Stand zu liefern.
+const POLL_BUFFER_MS = 3 * 1000;
+// Mindestens so alt muss ein Stand auf dem Gerät sein, damit ein geplanter Abruf wirklich beim Backend nachfragt.
+// Der Zeitpunkt ist schon nach dem Ablauf berechnet, das Alter auf dem Gerät (ab dem Speichern) ist ein anderes.
+export const LIVE_REFETCH_AGE_MS = 5 * 1000;
+
+function toMs(value: unknown) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string') return null;
+
+  const parsed = Date.parse(value);
+
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Wann der nächste Abruf eines laufenden Spiels sinnvoll ist: kurz nachdem das Backend den Stand neu laden darf
+ * (fetchedAt + cacheTtlMs + Puffer), zwischen 15 und 120 Sekunden. Vorher käme nur derselbe Stand zurück. Nach einem
+ * alten Stand ("stale", das Backend kam nicht an myTischtennis) und ohne Angaben: 30 Sekunden.
+ */
+export function nextLivePollDelay(meta: MeetingScoreMeta | null | undefined, now: number) {
+  const fetchedAt = toMs(meta?.fetchedAt);
+  const ttl = meta?.cacheTtlMs;
+
+  if (meta?.source === 'stale' || fetchedAt === null || typeof ttl !== 'number' || !Number.isFinite(ttl) || ttl <= 0) {
+    return DEFAULT_LIVE_POLL_MS;
+  }
+
+  return Math.min(MAX_LIVE_POLL_MS, Math.max(MIN_LIVE_POLL_MS, fetchedAt + ttl + POLL_BUFFER_MS - now));
 }
 
 export function isSameOverlay(left?: LiveOverlay, right?: LiveOverlay) {

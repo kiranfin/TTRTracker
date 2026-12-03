@@ -12,14 +12,24 @@ export class ApiError extends Error {
   details?: unknown;
   // Bei einem 429: so lange bittet das Backend zu warten.
   retryAfterSeconds?: number;
+  // Bei einem 429 vom Backend: was gebremst hat (z.B. "kind_budget_exhausted" für gekappte Live Stände).
+  reason?: string;
 
-  constructor(message: string, status?: number, code?: string, details?: unknown, retryAfterSeconds?: number) {
+  constructor(
+      message: string,
+      status?: number,
+      code?: string,
+      details?: unknown,
+      retryAfterSeconds?: number,
+      reason?: string
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.details = details;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.reason = reason;
   }
 }
 
@@ -60,6 +70,7 @@ function extractError(data: unknown, fallback: string) {
         value?.data?.error?.details,
     retryAfterSeconds:
         typeof value?.error?.retryAfterSeconds === 'number' ? (value.error.retryAfterSeconds as number) : undefined,
+    reason: typeof value?.error?.reason === 'string' ? (value.error.reason as string) : undefined,
   };
 }
 
@@ -155,7 +166,8 @@ export async function apiRequest<T>(
         error.code,
         // Beim Relay gehören die abzurufenden Requests dazu (relay.requests), der Relay Client liest sie hier.
         error.code === 'RELAY_REQUIRED' ? (data as { relay?: unknown } | null)?.relay : error.details,
-        error.retryAfterSeconds ?? (Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? retryAfterHeader : undefined)
+        error.retryAfterSeconds ?? (Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? retryAfterHeader : undefined),
+        error.reason
     );
   }
 

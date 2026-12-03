@@ -472,3 +472,42 @@ export type MeetingMatchLine = {
   result: string;
   sets: string[];
 };
+
+// Ein Spiel (Einzel oder Doppel) im schlanken Spielstand. home und guest sind die gewonnenen Sätze.
+export type MeetingScoreGame = {
+  name: string | null;
+  type: string | null;
+  home: number | null;
+  guest: number | null;
+  winner: 'home' | 'guest' | null;
+  // Nur Nachnamen
+  home_players: string[];
+  guest_players: string[];
+};
+
+// Antwort von GET /api/meetings/:id/score (aus demselben Cache Eintrag wie der volle Spielbericht).
+export type MeetingScore = {
+  live: boolean;
+  is_completed: boolean;
+  is_meeting_complete: boolean;
+  scheduled: string | null;
+  start_date: string | null;
+  team_home: string | null;
+  team_guest: string | null;
+  team_home_id: string | null;
+  team_guest_id: string | null;
+  matches_home: number | null;
+  matches_guest: number | null;
+  sets_home: number | null;
+  sets_guest: number | null;
+  games: MeetingScoreGame[];
+  gamesTotal: number;
+};
+
+// cacheTtlMs: so lange hält das Backend den Stand frisch (ab fetchedAt). Daraus plant die App den nächsten Abruf.
+export type MeetingScoreMeta = ResponseMeta & { cacheTtlMs?: number };
+
+export type MeetingScoreResponse = {
+  data: MeetingScore | null;
+  meta?: MeetingScoreMeta;
+};

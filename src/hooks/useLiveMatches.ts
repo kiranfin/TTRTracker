@@ -1,25 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { setLiveActivity } from '@/src/api/debugStats';
-import { getPauseUntilFromError, isLivePaused } from '@/src/api/livePause';
+import { getPauseUntilFromError, getSharedPausedUntil, isLivePaused } from '@/src/api/livePause';
 import { ttApi } from '@/src/api/tttracker';
 import {
   applyOverlay,
+  DEFAULT_LIVE_POLL_MS,
   isSameOverlay,
+  LIVE_REFETCH_AGE_MS,
+  MAX_LIVE_POLL_MS,
+  MIN_LIVE_POLL_MS,
   mayHaveLiveMatches,
+  nextLivePollDelay,
   pickLiveCandidates,
-  responseToOverlay,
+  scoreToOverlay,
   type LiveMatchLike,
   type LiveOverlay,
 } from '@/src/utils/liveMeetings';
 import { useLivePolling } from './useLivePolling';
 
-// Das Backend hält laufende Begegnungen eine Minute. Alle 30 Sekunden nachsehen, dafür darf der Stand
-// auf dem Gerät höchstens 25 Sekunden alt sein, sonst käme beim Nachfragen nur der Zwischenspeicher zurück.
-const POLL_MS = 30 * 1000;
-const MAX_AGE_MS = 25 * 1000;
+// Der nächste Abruf richtet sich nach dem Ablauf des Backend Caches (nextLivePollDelay): vorher käme nur derselbe
+// Stand zurück. Dafür darf der Stand auf dem Gerät kaum alt sein, sonst käme beim Nachfragen der Zwischenspeicher.
 // Mehr als so viele Begegnungen gleichzeitig abzufragen belastet das Kontingent von myTischtennis zu stark.
 const MAX_MEETINGS = 3;
+
+function clampDelay(ms: number) {
+  return Math.min(MAX_LIVE_POLL_MS, Math.max(MIN_LIVE_POLL_MS, ms));
+}
 
 type UseLiveMatchesOptions<T> = {
   // Nur diese Begegnungen werden live abgefragt (z. B. die des eigenen Vereins), die anderen behalten den Spielplan Stand.
@@ -40,6 +47,10 @@ export function useLiveMatches<T extends LiveMatchLike>(matches: T[], options: U
   const hasFilter = Boolean(options.isRelevant);
   const mounted = useRef(true);
   const pausedUntilRef = useRef(0);
+  // Abstand bis zum nächsten Abruf, das Minimum über die Begegnungen des letzten Durchlaufs.
+  const nextDelayRef = useRef(DEFAULT_LIVE_POLL_MS);
+  // Setzt den Timer neu, sobald ein Abruf einen neuen Abstand ergeben hat (kommt von useLivePolling).
+  const rescheduleRef = useRef(() => {});
   const [debugId] = useState(() => `${options.label ?? 'liste'}-${Math.random().toString(36).slice(2, 6)}`);
 
   useEffect(() => {
@@ -70,7 +81,12 @@ export function useLiveMatches<T extends LiveMatchLike>(matches: T[], options: U
 
   const poll = useCallback(async () => {
     // Bei einer Pause (429 vom Backend oder vom Gerät bei myTischtennis) kämen nur alte Stände zurück.
-    if (isLivePaused(pausedUntilRef.current)) return;
+    if (isLivePaused(pausedUntilRef.current)) {
+      nextDelayRef.current = clampDelay(Math.max(pausedUntilRef.current, getSharedPausedUntil()) - Date.now() + 1000);
+      rescheduleRef.current();
+
+      return;
+    }
 
     const filter = isRelevantRef.current;
     const pool = filter ? appliedRef.current.filter(filter) : appliedRef.current;
@@ -78,24 +94,41 @@ export function useLiveMatches<T extends LiveMatchLike>(matches: T[], options: U
 
     setLiveActivity(debugId, candidates.length);
 
-    if (candidates.length === 0) return;
+    if (candidates.length === 0) {
+      nextDelayRef.current = DEFAULT_LIVE_POLL_MS;
+      rescheduleRef.current();
+
+      return;
+    }
+
+    const delays: number[] = [];
 
     const results = await Promise.all(
         candidates.map(async (match) => {
           try {
-            const response = await ttApi.getMeetingLive(match.id!, { maxAgeMs: MAX_AGE_MS });
+            const response = await ttApi.getMeetingScore(match.id!, { maxAgeMs: LIVE_REFETCH_AGE_MS });
 
-            return [match.id!, responseToOverlay(response)] as const;
+            delays.push(nextLivePollDelay(response.meta, Date.now()));
+
+            return [match.id!, scoreToOverlay(response.data)] as const;
           } catch (error) {
             const pauseUntil = getPauseUntilFromError(error);
 
-            if (pauseUntil) pausedUntilRef.current = Math.max(pausedUntilRef.current, pauseUntil);
+            if (pauseUntil) {
+              pausedUntilRef.current = Math.max(pausedUntilRef.current, pauseUntil);
+              delays.push(clampDelay(pauseUntil - Date.now() + 1000));
+            } else {
+              delays.push(DEFAULT_LIVE_POLL_MS);
+            }
 
             // Ein Fehler lässt den bisherigen Stand stehen, der nächste Durchlauf versucht es erneut.
             return null;
           }
         }),
     );
+
+    nextDelayRef.current = delays.length > 0 ? Math.min(...delays) : DEFAULT_LIVE_POLL_MS;
+    rescheduleRef.current();
 
     if (!mounted.current) return;
 
@@ -138,7 +171,16 @@ export function useLiveMatches<T extends LiveMatchLike>(matches: T[], options: U
     if (!mayBeLive) setLiveActivity(debugId, 0);
   }, [mayBeLive, debugId]);
 
-  useLivePolling(() => poll().catch(() => undefined), { enabled: mayBeLive, intervalMs: POLL_MS });
+
+  const { reschedule } = useLivePolling(() => poll().catch(() => undefined), {
+    enabled: mayBeLive,
+    intervalMs: DEFAULT_LIVE_POLL_MS,
+    getDelayMs: () => nextDelayRef.current,
+  });
+
+  useEffect(() => {
+    rescheduleRef.current = reschedule;
+  }, [reschedule]);
 
   return applied;
 }
