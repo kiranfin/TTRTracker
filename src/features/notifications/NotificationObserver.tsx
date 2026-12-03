@@ -10,7 +10,7 @@ import { getMeClub } from '@/src/storage/meClub';
 import { getMePlayerName } from '@/src/storage/mePlayer';
 import { migrateMyttCookieAccessibility } from '@/src/storage/myttSession';
 import { syncBackgroundTask } from './backgroundTask';
-import { ensureChannels, isNotificationsSupported, type NotificationTarget } from './notify';
+import { ensureChannels, FOLLOW_ACTION, isNotificationsSupported, type NotificationTarget } from './notify';
 import { runChecks } from './runChecks';
 
 // Wartet, bis die Tabs sichtbar sind, wenn die App erst durch den Tipp auf die Nachricht gestartet wurde.
@@ -41,7 +41,7 @@ function readTarget(data: Record<string, unknown> | undefined): NotificationTarg
     return null;
 }
 
-async function openTarget(target: NotificationTarget) {
+async function openTarget(target: NotificationTarget, options: { follow?: boolean } = {}) {
     switch (target.type) {
         case 'player': {
             const [club, name] = await Promise.all([getMeClub(), getMePlayerName()]);
@@ -56,13 +56,17 @@ async function openTarget(target: NotificationTarget) {
             return;
         }
         case 'match':
-            openMatch({
-                id: target.meetingId,
-                homeTeam: target.homeTeam,
-                awayTeam: target.awayTeam,
-                homeTeamId: target.homeTeamId,
-                awayTeamId: target.awayTeamId,
-            });
+            openMatch(
+                {
+                    id: target.meetingId,
+                    homeTeam: target.homeTeam,
+                    awayTeam: target.awayTeam,
+                    homeTeamId: target.homeTeamId,
+                    awayTeamId: target.awayTeamId,
+                },
+                undefined,
+                options,
+            );
             return;
         case 'settings':
             router.push('/settings');
@@ -98,7 +102,12 @@ export function NotificationObserver() {
     }, []);
 
     useEffect(() => {
-        if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+        if (!response) return;
+
+        // Tipp auf die Nachricht oder auf die Aktion "Live verfolgen" der Spielerinnerung
+        const follow = response.actionIdentifier === FOLLOW_ACTION;
+
+        if (!follow && response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
 
         const request = response.notification.request;
         const key = `${request.identifier}:${response.notification.date}`;
@@ -111,7 +120,7 @@ export function NotificationObserver() {
 
         const timer = setTimeout(() => {
             handled.current = key;
-            openTarget(target).catch(() => undefined);
+            openTarget(target, { follow: follow && target.type === 'match' }).catch(() => undefined);
         }, OPEN_DELAY_MS);
 
         return () => clearTimeout(timer);

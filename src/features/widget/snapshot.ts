@@ -37,8 +37,11 @@ export type WidgetNextMatch = {
   isHome?: boolean;
   venue?: string;
   status: 'scheduled' | 'live';
-  // Stand, solange das Spiel verfolgt wird ("5:3")
+  // Stand, solange das Spiel verfolgt wird ("5:3"), und wann er geholt wurde
   score?: string;
+  scoreAt?: number;
+  // Die Begegnung ist beendet, score ist der Endstand
+  finished?: boolean;
 };
 
 export type WidgetSnapshot = {
@@ -95,10 +98,19 @@ export async function readWidgetSnapshot(): Promise<WidgetSnapshot> {
   return emptySnapshot();
 }
 
-/** Mischt die Änderung in den Stand. Gibt true zurück, wenn sich etwas geändert hat. */
-export function writeWidgetSnapshot(patch: Partial<WidgetSnapshot>): Promise<boolean> {
+export type WidgetSnapshotChange = Partial<WidgetSnapshot> | ((current: WidgetSnapshot) => Partial<WidgetSnapshot> | null);
+
+/**
+ * Mischt die Änderung in den Stand. Als Funktion bekommt sie den aktuellen Stand und arbeitet damit atomar (kein
+ * anderer Schreiber dazwischen), null heißt "nichts ändern". Gibt true zurück, wenn sich etwas geändert hat.
+ */
+export function writeWidgetSnapshot(change: WidgetSnapshotChange): Promise<boolean> {
   return exclusive(async () => {
     const current = await readWidgetSnapshot();
+    const patch = typeof change === 'function' ? change(current) : change;
+
+    if (!patch) return false;
+
     const next: WidgetSnapshot = { ...current, ...patch, scheme: getAppScheme() };
 
     if (JSON.stringify(current) === JSON.stringify(next)) return false;

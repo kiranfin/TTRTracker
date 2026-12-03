@@ -24,6 +24,8 @@ const HOUR_MS = 60 * MINUTE_MS;
 // Ab wann vor dem Beginn und wie lange danach eine Begegnung als möglicherweise laufend gilt.
 // Ein Mannschaftskampf dauert selten länger als 5 Stunden, der Rest ist Puffer für späte Eingaben.
 export const BEFORE_START_MS = 15 * MINUTE_MS;
+// "Live verfolgen" gibt es ab dieser Zeit vor dem Beginn (Spielseite, Widget, Erinnerung).
+export const FOLLOW_BEFORE_START_MS = HOUR_MS;
 const AFTER_START_MS = 8 * HOUR_MS;
 // Hat eine Begegnung nach dem Beginn noch keinen Stand (Spielplan sagt "geplant", der Bericht ist leer), wird nur
 // kurz weiter nachgesehen. Sie ist dann vermutlich verschoben oder fällt aus.

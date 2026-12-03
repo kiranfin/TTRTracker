@@ -16,7 +16,7 @@ import type { MatchSideLink, MeetingDetails, TeamLinkContext } from '../types';
 import { useMatchPreview } from './useMatchPreview';
 import { addRunningScore, formatDateTime, formatLabeledPair, formatLocation, formatStatus, getMeetingClub, getMeetingLeague, getParam, normalizeMeetingRows, toIdString, toNumber, unwrapMeetingResponse } from '../utils';
 import { getCurrentSeason } from '@/src/utils/dates';
-import { getPollWindowEnd } from '@/src/utils/liveMeetings';
+import { FOLLOW_BEFORE_START_MS, getPollWindowEnd } from '@/src/utils/liveMeetings';
 import type { StartFollowInput } from '@/src/features/live-follow/api';
 import { buildMatchRouteParams } from '../navigation';
 
@@ -27,8 +27,6 @@ const POLL_MAX_AGE_MS = 25 * 1000;
 // Ab wann vor dem Beginn nachgesehen wird. Wie lange danach (ohne gemeldetes Ende), bestimmt getPollWindowEnd:
 // mit Stand lange, ohne Stand nur etwa 90 Minuten.
 const POLL_BEFORE_START_MS = 15 * 60 * 1000;
-// Ab wann vor dem Beginn sich "Live verfolgen" anbietet
-const FOLLOW_BEFORE_START_MS = 60 * 60 * 1000;
 
 export function useMatchDetails() {
   const { t } = useI18n();

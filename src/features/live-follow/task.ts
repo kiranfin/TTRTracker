@@ -3,12 +3,15 @@ import { setLiveActivity } from '@/src/api/debugStats';
 import { getPauseUntilFromError, getSharedPausedUntil } from '@/src/api/livePause';
 import { ttApi } from '@/src/api/tttracker';
 import { getTranslator } from '@/src/features/notifications/texts';
+import { publishFollowScore } from '@/src/features/widget/writers';
 import type { MeetingScore } from '@/src/types/tttracker';
 import { LIVE_REFETCH_AGE_MS } from '@/src/utils/liveMeetings';
 import { buildFollowDeepLink, getStoredAccent } from './context';
 import {
   buildFollowState,
   errorBackoffDelay,
+  getScorePair,
+  hasScoreStarted,
   isFollowFinished,
   MAX_PAUSE_WAIT_MS,
   nextFollowDelay,
@@ -70,6 +73,15 @@ function push(follow: Follow, runtime: Runtime, env: Environment, now: number) {
       mode: runtime.mode,
     }),
   );
+}
+
+/** Gibt den Stand an das Widget "Nächstes Spiel" weiter. Ohne Stand der Begegnung (noch nicht angefangen) nichts. */
+async function shareScore(follow: Follow, score: MeetingScore, at: number, finished: boolean) {
+  const pair = getScorePair(score);
+
+  if (!pair) return;
+
+  await publishFollowScore(follow.meetingId, { score: pair, at, finished, started: hasScoreStarted(score) });
 }
 
 async function drop(meetingId: string) {
@@ -150,6 +162,8 @@ async function step(follow: Follow, env: Environment) {
           mode: runtime.mode,
         }),
       );
+      // Der Endstand bleibt im Widget stehen, deshalb vor dem Entfernen aus der Liste (das nimmt sonst den Stand heraus).
+      await shareScore(follow, score, doneAt, true);
       await drop(follow.meetingId);
 
       return;
@@ -163,6 +177,7 @@ async function step(follow: Follow, env: Environment) {
     }
 
     push(follow, runtime, env, doneAt);
+    await shareScore(follow, score, doneAt, false);
     runtime.nextAt = doneAt + nextFollowDelay(follow, score, response.meta, doneAt);
   } catch (error) {
     const failedAt = Date.now();

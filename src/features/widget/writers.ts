@@ -62,10 +62,48 @@ export function publishNeedsLogin() {
 export async function publishNextMatch(matches: HomeClubMatch[], club: Pick<MeClub, 'clubNumber'> | null) {
   const settings = await getNotificationSettings();
 
-  await publishWidgetData({
-    hasClub: true,
-    nextMatch: pickNextMatch(matches, settings.teamIds, club?.clubNumber),
-    matchAt: Date.now(),
+  const picked = pickNextMatch(matches, settings.teamIds, club?.clubNumber);
+
+  await publishWidgetData((current) => {
+    const previous = current.nextMatch;
+
+    // Der Spielplan kennt den Live Stand nicht: derselbe Eintrag behält ihn, bis der nächste Abruf des Verfolgens kommt.
+    const nextMatch =
+      picked && previous?.meetingId && previous.meetingId === picked.meetingId && previous.score
+        ? { ...picked, status: 'live' as const, score: previous.score, scoreAt: previous.scoreAt, finished: previous.finished }
+        : picked;
+
+    return { hasClub: true, nextMatch, matchAt: Date.now() };
+  });
+}
+
+/**
+ * Live Stand der verfolgten Begegnung ins Widget "Nächstes Spiel", wenn es diese Begegnung zeigt. `score` ist "5:3",
+ * undefined nimmt den Stand wieder heraus (Verfolgen beendet, aber nicht zu Ende gespielt).
+ */
+export function publishFollowScore(meetingId: string, update: { score?: string; at?: number; finished?: boolean; started?: boolean }) {
+  return publishWidgetData((current) => {
+    const match = current.nextMatch;
+
+    if (!match || match.meetingId !== meetingId) return null;
+
+    if (update.score === undefined) {
+      // Ein Endstand bleibt stehen, auch wenn das Verfolgen danach von selbst endet.
+      if (match.finished || (match.score === undefined && match.scoreAt === undefined)) return null;
+
+      return { nextMatch: { ...match, score: undefined, scoreAt: undefined } };
+    }
+
+    return {
+      nextMatch: {
+        ...match,
+        // Vor dem Beginn bleibt der Eintrag "geplant", auch wenn der Bericht schon "0:0" meldet.
+        status: update.started ? ('live' as const) : match.status,
+        score: update.score,
+        scoreAt: update.at,
+        finished: update.finished ? true : undefined,
+      },
+    };
   });
 }
 

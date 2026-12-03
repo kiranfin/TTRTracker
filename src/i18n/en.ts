@@ -608,6 +608,7 @@ export const en: TranslationResource = {
     noClub: 'Choose a club in the app',
     notLoaded: 'Open the app to load',
     live: 'In progress',
+    finished: 'Finished',
     today: 'Today {{time}}',
     tomorrow: 'Tomorrow {{time}}',
     homeGame: 'Home',

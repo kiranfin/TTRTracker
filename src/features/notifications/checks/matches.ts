@@ -18,7 +18,8 @@ import {
     type ReminderLead,
 } from '@/src/storage/notifications';
 import { publishNextMatch } from '@/src/features/widget/writers';
-import { ensureChannels, isNotificationsSupported, presentNow } from '../notify';
+import { FOLLOW_BEFORE_START_MS } from '@/src/utils/liveMeetings';
+import { ensureChannels, ensureReminderCategory, isNotificationsSupported, presentNow, REMINDER_CATEGORY } from '../notify';
 import { hasNotificationPermission } from '../permissions';
 import { formatDayMonth, formatWhen, getTranslator, type Translate } from '../texts';
 import type { CheckContext } from './context';
@@ -169,6 +170,7 @@ function scheduleReminders(matches: HomeClubMatch[], settings: NotificationSetti
 
         await cancelReminders(state.reminderIds.filter((id) => !nextIds.includes(id)));
         await ensureChannels();
+        await ensureReminderCategory(t('liveFollow.start'));
 
         const scheduledIds: string[] = [];
 
@@ -181,6 +183,12 @@ function scheduleReminders(matches: HomeClubMatch[], settings: NotificationSetti
 
             if (match.venue) lines.push(t('notifications.reminderVenue', { venue: match.venue }));
 
+            // "Live verfolgen" gibt es erst ab einer Stunde vor dem Beginn (wie auf der Spielseite). Eine frühere Erinnerung
+            // bekommt die Aktion nicht, sie würde beim Tippen nichts bewirken.
+            const canFollow = Boolean(
+                info?.hasTime && match.id && trigger.getTime() >= info.start.getTime() - FOLLOW_BEFORE_START_MS,
+            );
+
             try {
                 await Notifications.scheduleNotificationAsync({
                     // Gleiche ID ersetzt eine vorhandene Erinnerung desselben Spiels, so entstehen keine Doppelten.
@@ -188,6 +196,7 @@ function scheduleReminders(matches: HomeClubMatch[], settings: NotificationSetti
                     content: {
                         title,
                         body: lines.join('\n'),
+                        categoryIdentifier: canFollow ? REMINDER_CATEGORY : undefined,
                         data: {
                             type: 'match',
                             meetingId: match.id,

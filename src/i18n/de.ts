@@ -600,6 +600,7 @@ export const de = {
     noClub: 'Verein in der App wählen',
     notLoaded: 'App öffnen, um zu laden',
     live: 'Läuft gerade',
+    finished: 'Beendet',
     today: 'Heute {{time}}',
     tomorrow: 'Morgen {{time}}',
     homeGame: 'Heimspiel',

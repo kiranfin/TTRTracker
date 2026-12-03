@@ -62,6 +62,11 @@ export function hasScoreStarted(score: MeetingScore) {
   );
 }
 
+/** "5:3" (Spiele der Begegnung), leer solange es keinen Stand gibt. */
+export function getScorePair(score: MeetingScore) {
+  return score.matches_home !== null && score.matches_guest !== null ? `${score.matches_home}:${score.matches_guest}` : '';
+}
+
 export function isFollowFinished(score: MeetingScore) {
   return Boolean(score.is_completed || score.is_meeting_complete);
 }
@@ -135,7 +140,7 @@ export function buildFollowState(follow: Follow, score: MeetingScore | null, ctx
   const played = games.filter(isPlayed).length;
   const started = score ? hasScoreStarted(score) : false;
   const finished = score ? isFollowFinished(score) : false;
-  const pair = score && score.matches_home !== null && score.matches_guest !== null ? `${score.matches_home}:${score.matches_guest}` : '';
+  const pair = score ? getScorePair(score) : '';
   const startMs = follow.startMs;
 
   const current = score && started && !finished ? currentGames(score) : [];

@@ -36,9 +36,15 @@ export function buildMatchRouteParams(match: MatchRouteMatch, context: MatchRout
   };
 }
 
-/** Öffnet die Spielseite. Ohne ID passiert nichts. */
-export function openMatch(match: MatchRouteMatch, context?: MatchRouteContext) {
+/**
+ * Öffnet die Spielseite. Ohne ID passiert nichts. `follow` startet dort das Verfolgen (der Tipp auf eine Aktion
+ * "Live verfolgen" zählt als Start per Knopf).
+ */
+export function openMatch(match: MatchRouteMatch, context?: MatchRouteContext, options: { follow?: boolean } = {}) {
   if (!match.id) return;
 
-  router.push({ pathname: '/match/[meetingId]', params: buildMatchRouteParams(match, context) });
+  router.push({
+    pathname: '/match/[meetingId]',
+    params: options.follow ? { ...buildMatchRouteParams(match, context), follow: '1' } : buildMatchRouteParams(match, context),
+  });
 }

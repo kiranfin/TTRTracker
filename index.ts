@@ -13,5 +13,8 @@ if (Platform.OS === 'android') {
   const { registerWidgetTaskHandler } = require('react-native-android-widget');
 
   registerWidgetTaskHandler((props: unknown) => require('./src/features/widget/taskHandler').widgetTaskHandler(props));
+
+  // Das Widget zeichnet sich neu, wenn ein Spiel verfolgt oder nicht mehr verfolgt wird (Knopf, Live Stand).
+  require('./src/features/widget/followSync').startWidgetFollowSync();
   /* eslint-enable @typescript-eslint/no-require-imports */
 }

@@ -1,7 +1,9 @@
 import { getStoredAccent } from '@/src/features/live-follow/context';
+import { getFollows } from '@/src/features/live-follow/storage';
 import { formatDayMonth, formatWhen, getTranslator, type Translate } from '@/src/features/notifications/texts';
 import type { AppLanguage } from '@/src/i18n';
 import { getReadableTextColor } from '@/src/theme/colorUtils';
+import { FOLLOW_BEFORE_START_MS } from '@/src/utils/liveMeetings';
 import { getNextMatchStartMs, readWidgetSnapshot, type WidgetNextMatch, type WidgetSnapshot } from './snapshot';
 
 // Alles, was ein Widget beim Zeichnen braucht. Wird frisch aus den Speichern gelesen, denn gezeichnet wird auch,
@@ -18,13 +20,28 @@ export type WidgetEnv = {
   // Akzentfarbe der App und lesbare Schrift darauf
   accent: string;
   foreground: string;
+  // Begegnungen, die gerade per "Live verfolgen" laufen
+  followedIds: string[];
   now: number;
 };
 
 export async function loadWidgetEnv(): Promise<WidgetEnv> {
-  const [snapshot, { t, language }, accent] = await Promise.all([readWidgetSnapshot(), getTranslator(), getStoredAccent()]);
+  const [snapshot, { t, language }, accent, follows] = await Promise.all([
+    readWidgetSnapshot(),
+    getTranslator(),
+    getStoredAccent(),
+    getFollows().catch(() => []),
+  ]);
 
-  return { snapshot, t, language, accent, foreground: getReadableTextColor(accent), now: Date.now() };
+  return {
+    snapshot,
+    t,
+    language,
+    accent,
+    foreground: getReadableTextColor(accent),
+    followedIds: follows.map((follow) => follow.meetingId),
+    now: Date.now(),
+  };
 }
 
 export type WidgetSize = 'small' | 'medium' | 'large';
@@ -62,17 +79,29 @@ export function formatDelta(value: number | undefined) {
   return value > 0 ? `+${value}` : String(value);
 }
 
+// Was zur Begegnung gehört, wenn sie läuft oder bald beginnt
+type NextMatchLive = {
+  match: WidgetNextMatch;
+  when: string;
+  // Stand "5:3", solange verfolgt wird (oder der Endstand), und wann er geholt wurde
+  score?: string;
+  scoreAt?: number;
+  finished: boolean;
+  // Der Knopf "Live verfolgen" passt: läuft oder beginnt innerhalb einer Stunde, wird noch nicht verfolgt
+  canFollow: boolean;
+};
+
 export type NextMatchView =
   // Das Spiel läuft gerade (laut Spielplan, Stand oder Uhrzeit)
-  | { kind: 'live'; match: WidgetNextMatch; when: string }
-  | { kind: 'scheduled'; match: WidgetNextMatch; when: string }
+  | ({ kind: 'live' } & NextMatchLive)
+  | ({ kind: 'scheduled' } & NextMatchLive)
   | { kind: 'none' }
   | { kind: 'noClub' }
   | { kind: 'notLoaded' };
 
 /** Was das Widget "Nächstes Spiel" zeigt. Ein längst vorbeigegangenes Spiel zählt als keins. */
 export function getNextMatchView(env: WidgetEnv): NextMatchView {
-  const { snapshot, t, language, now } = env;
+  const { snapshot, t, language, now, followedIds } = env;
 
   if (snapshot.hasClub === false) return { kind: 'noClub' };
 
@@ -92,7 +121,23 @@ export function getNextMatchView(env: WidgetEnv): NextMatchView {
 
   const running = match.status === 'live' || (start !== null && now >= start && hasTime);
 
-  if (start === null) return { kind: running ? 'live' : 'scheduled', match, when: time };
+  const followed = Boolean(match.meetingId && followedIds.includes(match.meetingId));
+  // Ein Stand zählt nur, solange verfolgt wird. Ein Endstand bleibt danach stehen.
+  const finished = Boolean(match.finished && match.score !== undefined);
+  const showScore = match.score !== undefined && (followed || finished);
+  const canFollow =
+    Boolean(match.meetingId) && !followed && !finished && (running || (start !== null && start - now <= FOLLOW_BEFORE_START_MS));
+
+  const live: NextMatchLive = {
+    match,
+    when: '',
+    score: showScore ? match.score : undefined,
+    scoreAt: showScore ? match.scoreAt : undefined,
+    finished,
+    canFollow,
+  };
+
+  if (start === null) return { kind: running ? 'live' : 'scheduled', ...live, when: time };
 
   const startDate = new Date(start);
   const today = new Date(now);
@@ -104,5 +149,5 @@ export function getNextMatchView(env: WidgetEnv): NextMatchView {
   else if (isSameDay(startDate, tomorrow)) when = t('widget.tomorrow', { time }).trim();
   else when = formatWhen(startDate, match.time, language);
 
-  return { kind: running ? 'live' : 'scheduled', match, when };
+  return { kind: running ? 'live' : 'scheduled', ...live, when };
 }
