@@ -1,9 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { HomeClubMatch } from '@/src/features/home/types';
-import { formatPersonName, getTtrSeries, getWinRatePercent, isUpcomingClubMatch, parseOptionalNumber } from '@/src/features/home/utils';
-import { getEventMeetingId, getEventWinLoss, getTtrDeltaSince } from '@/src/features/player-details/utils';
-import type { NormalizedPlayerTtrHistory } from '@/src/types/tttracker';
+import {
+  formatPersonName,
+  getCurrentBackendSeason,
+  getDefaultSeasonDateRange,
+  getTtrSeries,
+  getWinRatePercent,
+  isUpcomingClubMatch,
+  parseOptionalNumber,
+} from '@/src/features/home/utils';
+import { getEventMeetingId, getEventWinLoss, getTtrDeltaSince, parseDateTimestamp } from '@/src/features/player-details/utils';
+import type { NormalizedPlayerTtrHistory, NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { getAppScheme } from '@/src/utils/appScheme';
 import { getTeamShortName } from '@/src/utils/initials';
 
@@ -76,6 +84,21 @@ export type WidgetNextMatch = {
 /** Die Felder, die nur der Live Stand kennt und der Spielplan nicht: ein neuer Spielplan lässt sie stehen. */
 export const LIVE_MATCH_KEYS = ['score', 'scoreAt', 'finished', 'games', 'currentGame', 'lastGames', 'outcome'] as const;
 
+// Die Einzel der laufenden Saison aus dem TTR Verlauf (ab dem 1. Juli)
+export type WidgetSeason = {
+  wins: number;
+  losses: number;
+  // Die letzten (bis zu 10) Einzel, das neueste zuletzt
+  last: ('w' | 'l')[];
+  // Die aktuelle Serie, das Widget zeigt sie erst ab drei
+  streak?: { kind: 'w' | 'l'; count: number };
+  // TTR zum Saisonbeginn und die Änderung seitdem
+  startTtr?: number;
+  delta?: number;
+  // "2026/27"
+  label: string;
+};
+
 export type WidgetSnapshot = {
   nuid?: string;
   name?: string;
@@ -90,6 +113,8 @@ export type WidgetSnapshot = {
   source?: 'history' | 'public';
   // Die Verbindung zu myTischtennis ist abgelaufen, die Werte sind der letzte Stand.
   needsLogin?: boolean;
+  // Saisonbilanz, nur mit dem Verlauf aus myTischtennis (der öffentliche Wert hat keine Spiele)
+  season?: WidgetSeason;
   // Zeitpunkt des Stands der Werte (nicht des Schreibens)
   meAt?: number;
   // undefined: noch nie geladen, null: kein kommendes Spiel
@@ -199,6 +224,76 @@ export function getOpponentName(label: string, ownClub?: string) {
   return isOwn[0] ? parts[1] : parts[0];
 }
 
+// Bis zu so viele Einzel zeigen die Punkte im Widget
+const SEASON_LAST_COUNT = 10;
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+// Gewonnen und verloren der Einzel eines Termins, in der Reihenfolge der Liste. Kennt die Liste nicht alle Einzel, die
+// Bilanz aber schon, steht die Bilanz im Vordergrund (Reihenfolge dann: erst die Siege).
+function getEventResults(event: NormalizedTtrHistoryEvent): ('w' | 'l')[] {
+  const listed = event.matches.flatMap((match): ('w' | 'l')[] => {
+    if (!isFiniteNumber(match.ownSets) || !isFiniteNumber(match.otherSets) || match.ownSets === match.otherSets) return [];
+
+    return [match.ownSets > match.otherSets ? 'w' : 'l'];
+  });
+  const record = getEventWinLoss(event);
+
+  if (listed.length === record.won + record.lost) return listed;
+
+  return [...Array<'w'>(record.won).fill('w'), ...Array<'l'>(record.lost).fill('l')];
+}
+
+/** Bilanz der Einzel der laufenden Saison. Ohne Spiele in dieser Saison null Siege, null Niederlagen. */
+export function buildSeason(events: NormalizedTtrHistoryEvent[], ttr: number | undefined): WidgetSeason {
+  const season = getCurrentBackendSeason();
+  const years = season.match(/^(\d{2})--(\d{2})$/);
+  const startMs = parseDateTimestamp(getDefaultSeasonDateRange(season).dateStart);
+
+  const inSeason = events
+    .map((event) => ({ event, at: parseDateTimestamp(event.date) }))
+    .filter((entry): entry is { event: NormalizedTtrHistoryEvent; at: number } => entry.at !== undefined && startMs !== undefined && entry.at >= startMs)
+    .sort((left, right) => left.at - right.at)
+    .map((entry) => entry.event);
+
+  const results = inSeason.flatMap(getEventResults);
+  const wins = results.filter((result) => result === 'w').length;
+
+  // Serie: wie viele gleiche Ergebnisse stehen am Ende
+  const lastKind = results[results.length - 1];
+  let count = 0;
+
+  while (lastKind && count < results.length && results[results.length - 1 - count] === lastKind) count += 1;
+
+  // Wert zum Saisonbeginn: der Wert vor dem ersten Termin, sonst der heutige minus alle Änderungen seitdem
+  let startTtr: number | undefined;
+  const first = inSeason[0];
+
+  if (first && isFiniteNumber(first.ttrBefore)) {
+    startTtr = first.ttrBefore;
+  } else if (ttr !== undefined) {
+    const change = inSeason.reduce((sum, event) => {
+      if (isFiniteNumber(event.delta)) return sum + event.delta;
+
+      return isFiniteNumber(event.ttrBefore) && isFiniteNumber(event.ttrAfter) ? sum + (event.ttrAfter - event.ttrBefore) : sum;
+    }, 0);
+
+    startTtr = ttr - change;
+  }
+
+  return {
+    wins,
+    losses: results.length - wins,
+    last: results.slice(-SEASON_LAST_COUNT),
+    streak: lastKind ? { kind: lastKind, count } : undefined,
+    startTtr,
+    delta: ttr !== undefined && startTtr !== undefined ? ttr - startTtr : undefined,
+    label: years ? `20${years[1]}/${years[2]}` : '',
+  };
+}
+
 /** Die Werte des Spielers aus dem Verlauf (oder dem öffentlichen Wert). */
 export function buildMePatch(
   history: NormalizedPlayerTtrHistory,
@@ -226,16 +321,20 @@ export function buildMePatch(
       };
     });
 
+  const ttr = parseOptionalNumber(history.ttr) ?? parseOptionalNumber(apiData?.ttr);
+
   return {
     nuid: history.nuid,
     name: formatPersonName(history.personName) || undefined,
-    ttr: parseOptionalNumber(history.ttr) ?? parseOptionalNumber(apiData?.ttr),
+    ttr,
     qttr: parseOptionalNumber(history.qttr) ?? parseOptionalNumber(apiData?.qttr),
     maxTtr: parseOptionalNumber(history.maxTtr) ?? parseOptionalNumber(apiData?.maxTtr),
     winRate: getWinRatePercent(events),
     delta30: getTtrDeltaSince(events, 30),
     series: getTtrSeries(events).slice(-SERIES_LENGTH),
     recent,
+    // Ohne den Verlauf (nur der öffentliche Wert) gibt es keine Saisonwerte
+    season: options.source === 'history' ? buildSeason(events, ttr) : undefined,
     source: options.source,
     needsLogin: false,
     meAt: options.asOf,

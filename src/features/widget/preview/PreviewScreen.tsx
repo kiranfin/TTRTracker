@@ -7,7 +7,7 @@ import { Button } from '@/src/components/Button';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
-import { NEXT_MATCH_WIDGET, TTR_WIDGET } from '../names';
+import { COMBO_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, TTR_WIDGET } from '../names';
 import { renderWidget } from '../render';
 import { buildSampleEnv, getStatesFor, PREVIEW_SIZES, type PreviewState } from './samples';
 
@@ -77,6 +77,15 @@ export function PreviewScreen() {
         </Button>
         <Button variant={widget === NEXT_MATCH_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(NEXT_MATCH_WIDGET)}>
           {t('widgetPreview.nextMatch')}
+        </Button>
+        <Button variant={widget === COMBO_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(COMBO_WIDGET)}>
+          {t('widgetPreview.combo')}
+        </Button>
+        <Button variant={widget === SEASON_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(SEASON_WIDGET)}>
+          {t('widgetPreview.season')}
+        </Button>
+        <Button variant={widget === GOAL_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(GOAL_WIDGET)}>
+          {t('widgetPreview.goal')}
         </Button>
       </View>
 

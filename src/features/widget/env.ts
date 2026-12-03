@@ -3,6 +3,7 @@ import { SIM_WIDGET_KEEP_MS } from '@/src/features/live-follow/simulator';
 import { getFollows } from '@/src/features/live-follow/storage';
 import { formatDayMonth, getTranslator, localeFor, type Translate } from '@/src/features/notifications/texts';
 import type { AppLanguage } from '@/src/i18n';
+import { getTtrGoal } from '@/src/storage/ttrGoal';
 import { getReadableTextColor } from '@/src/theme/colorUtils';
 import { FOLLOW_BEFORE_START_MS } from '@/src/utils/liveMeetings';
 import { getNextMatchEndMs, getNextMatchStartMs, readWidgetSnapshot, type WidgetNextMatch, type WidgetSnapshot } from './snapshot';
@@ -24,15 +25,18 @@ export type WidgetEnv = {
   foreground: string;
   // Begegnungen, die gerade per "Live verfolgen" laufen
   followedIds: string[];
+  // Das TTR Ziel aus den Einstellungen, null ohne Ziel (das Widget liest es beim Zeichnen selbst)
+  goal: number | null;
   now: number;
 };
 
 export async function loadWidgetEnv(): Promise<WidgetEnv> {
-  const [snapshot, { t, language }, accent, follows] = await Promise.all([
+  const [snapshot, { t, language }, accent, follows, goal] = await Promise.all([
     readWidgetSnapshot(),
     getTranslator(),
     getStoredAccent(),
     getFollows().catch(() => []),
+    getTtrGoal(),
   ]);
 
   return {
@@ -42,6 +46,7 @@ export async function loadWidgetEnv(): Promise<WidgetEnv> {
     accent,
     foreground: getReadableTextColor(accent),
     followedIds: follows.map((follow) => follow.meetingId),
+    goal,
     now: Date.now(),
   };
 }
@@ -95,6 +100,18 @@ export function getDayKind(env: WidgetEnv, ms: number): 'today' | 'tomorrow' | '
   if (isSameDay(date, new Date(env.now))) return 'today';
 
   return isSameDay(date, new Date(env.now + 24 * HOUR_MS)) ? 'tomorrow' : 'later';
+}
+
+/** "Heute 18:30", "Morgen 18:30" oder "Sa 18:30". */
+export function formatWhenShort(env: WidgetEnv, startMs: number | null, time: string) {
+  if (startMs === null) return time;
+
+  const kind = getDayKind(env, startMs);
+
+  if (kind === 'today') return env.t('widget.today', { time }).trim();
+  if (kind === 'tomorrow') return env.t('widget.tomorrow', { time }).trim();
+
+  return [getDateParts(env, startMs).weekday, time].filter(Boolean).join(' ');
 }
 
 /** "in 40 Min", "in 3 Std", "morgen", "in 3 Tagen". Liegt der Beginn hinter uns, leer. */
@@ -158,11 +175,12 @@ function getActiveSimMatch(env: WidgetEnv) {
 }
 
 /** Was das Widget "Nächstes Spiel" zeigt. Ein längst vorbeigegangenes Spiel zählt als keins. */
-export function getNextMatchView(env: WidgetEnv): NextMatchView {
+export function getNextMatchView(env: WidgetEnv, options: { withTest?: boolean } = {}): NextMatchView {
   const { snapshot, now, followedIds } = env;
 
-  // Die Simulation geht vor, solange sie läuft und bis zehn Minuten nach ihrem Ende. Auch ohne Verein.
-  const sim = getActiveSimMatch(env);
+  // Die Simulation geht vor, solange sie läuft und bis zehn Minuten nach ihrem Ende. Auch ohne Verein. Nur das
+  // Widget "Nächstes Spiel" zeigt sie, die Kombi bleibt bei echten Spielen.
+  const sim = options.withTest === false ? null : getActiveSimMatch(env);
 
   if (sim) {
     return {

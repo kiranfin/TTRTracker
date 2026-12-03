@@ -2,8 +2,8 @@ import { createTranslator } from '@/src/features/notifications/texts';
 import type { AppLanguage } from '@/src/i18n';
 import { getReadableTextColor } from '@/src/theme/colorUtils';
 import type { WidgetEnv } from '../env';
-import { NEXT_MATCH_WIDGET, TTR_WIDGET } from '../names';
-import type { WidgetGameState, WidgetNextMatch, WidgetRecentMatch, WidgetSnapshot } from '../snapshot';
+import { COMBO_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, TTR_WIDGET } from '../names';
+import type { WidgetGameState, WidgetNextMatch, WidgetRecentMatch, WidgetSeason, WidgetSnapshot } from '../snapshot';
 
 // Beispieldaten für die Vorschau der Widgets (Entwicklung): jeder Zustand, den die Boards im Design Canvas zeigen.
 // Zeiten sind relativ zu "jetzt", damit "Heute", "in 3 Tagen" und "Stand 14:20" immer stimmen.
@@ -25,11 +25,36 @@ export const PREVIEW_SIZES = [
 export const TTR_STATES = ['normal', 'noPlayer', 'noValue', 'public', 'needsLogin'] as const;
 export const NEXT_MATCH_STATES = ['planned', 'soon', 'running', 'live', 'finished', 'test', 'none', 'noClub', 'notLoaded'] as const;
 
-export type PreviewState = (typeof TTR_STATES)[number] | (typeof NEXT_MATCH_STATES)[number];
+// Kombi: die TTR Zustände und die Spielzustände (links der Wert, rechts das Spiel)
+export const COMBO_STATES = ['normal', 'soon', 'live', 'finished', 'public', 'noPlayer', 'noMatch', 'noClub', 'notLoaded'] as const;
+export const SEASON_STATES = ['normal', 'streak', 'noStreak', 'empty', 'public', 'noPlayer'] as const;
+export const GOAL_STATES = ['normal', 'reached', 'noGoal', 'noPace', 'public', 'noPlayer'] as const;
+
+export type PreviewState =
+  | (typeof TTR_STATES)[number]
+  | (typeof NEXT_MATCH_STATES)[number]
+  | (typeof COMBO_STATES)[number]
+  | (typeof SEASON_STATES)[number]
+  | (typeof GOAL_STATES)[number];
 
 export function getStatesFor(widget: string): readonly PreviewState[] {
-  return widget === NEXT_MATCH_WIDGET ? NEXT_MATCH_STATES : TTR_STATES;
+  if (widget === NEXT_MATCH_WIDGET) return NEXT_MATCH_STATES;
+  if (widget === COMBO_WIDGET) return COMBO_STATES;
+  if (widget === SEASON_WIDGET) return SEASON_STATES;
+  if (widget === GOAL_WIDGET) return GOAL_STATES;
+
+  return TTR_STATES;
 }
+
+const SAMPLE_SEASON: WidgetSeason = {
+  wins: 14,
+  losses: 6,
+  last: ['w', 'w', 'l', 'w', 'l', 'w', 'w', 'w', 'w', 'w'],
+  streak: { kind: 'w', count: 4 },
+  startTtr: 1490,
+  delta: 53,
+  label: '2026/27',
+};
 
 const SERIES = [1488, 1492, 1490, 1499, 1503, 1501, 1510, 1514, 1509, 1518, 1524, 1521, 1528, 1526, 1533, 1530, 1537, 1535, 1541, 1543];
 
@@ -110,10 +135,11 @@ export function buildSampleSnapshot(widget: string, state: PreviewState, now: nu
     recent: recentList(now),
     source: 'history',
     needsLogin: false,
+    season: SAMPLE_SEASON,
     meAt: now - 20 * MINUTE_MS,
   };
 
-  let snapshot: WidgetSnapshot = { series: [], recent: [], scheme: 'tttracker', hasClub: true };
+  const snapshot: WidgetSnapshot = { series: [], recent: [], scheme: 'tttracker', hasClub: true };
 
   if (widget === TTR_WIDGET) {
     if (state === 'noPlayer') return snapshot;
@@ -124,8 +150,47 @@ export function buildSampleSnapshot(widget: string, state: PreviewState, now: nu
     return { ...snapshot, ...me };
   }
 
-  snapshot = { ...snapshot, ...me, matchAt: now - 20 * MINUTE_MS };
+  if (widget === SEASON_WIDGET) {
+    if (state === 'noPlayer') return snapshot;
+    if (state === 'public') return { ...snapshot, ...me, season: undefined, delta30: undefined, series: [], recent: [], source: 'public' };
 
+    const season: WidgetSeason = { ...SAMPLE_SEASON };
+
+    if (state === 'streak') season.streak = { kind: 'l', count: 3 };
+    if (state === 'noStreak') season.streak = { kind: 'w', count: 2 };
+    if (state === 'empty') return { ...snapshot, ...me, season: { wins: 0, losses: 0, last: [], startTtr: 1543, delta: 0, label: '2026/27' } };
+
+    return { ...snapshot, ...me, season };
+  }
+
+  if (widget === GOAL_WIDGET) {
+    if (state === 'noPlayer') return snapshot;
+    if (state === 'public') return { ...snapshot, ...me, season: undefined, delta30: undefined, series: [], recent: [], source: 'public' };
+    if (state === 'noPace') return { ...snapshot, ...me, delta30: -5 };
+
+    return { ...snapshot, ...me };
+  }
+
+  if (widget === COMBO_WIDGET) {
+    if (state === 'noPlayer') return buildMatchSnapshot({ ...snapshot, matchAt: now - 20 * MINUTE_MS }, 'planned', now);
+    if (state === 'public') {
+      return buildMatchSnapshot(
+        { ...snapshot, ...me, season: undefined, delta30: undefined, series: [], recent: [], qttr: undefined, maxTtr: undefined, winRate: undefined, source: 'public', matchAt: now - 20 * MINUTE_MS },
+        'planned',
+        now,
+      );
+    }
+
+    const matchState = state === 'noMatch' ? 'none' : state === 'normal' ? 'planned' : state;
+
+    return buildMatchSnapshot({ ...snapshot, ...me, matchAt: now - 20 * MINUTE_MS }, matchState as PreviewState, now);
+  }
+
+  return buildMatchSnapshot({ ...snapshot, ...me, matchAt: now - 20 * MINUTE_MS }, state, now);
+}
+
+// Der Teil des Stands, der das nächste Spiel betrifft (alle Zustände des Widgets "Nächstes Spiel")
+function buildMatchSnapshot(snapshot: WidgetSnapshot, state: PreviewState, now: number): WidgetSnapshot {
   if (state === 'noClub') return { ...snapshot, hasClub: false, nextMatch: null };
   if (state === 'notLoaded') return snapshot;
   if (state === 'none') return { ...snapshot, nextMatch: null, nextMatches: [] };
@@ -204,6 +269,8 @@ export function buildSampleEnv(widget: string, state: PreviewState, options: { a
     foreground: getReadableTextColor(options.accent),
     // Der Zustand "live" ist ein verfolgtes Spiel, "running" läuft ohne Verfolgen
     followedIds: state === 'live' ? ['m1'] : state === 'test' ? ['sim-1'] : [],
+    // Ohne Ziel zeigt das Widget die Aufforderung, das "erreicht" Ziel liegt unter dem Wert
+    goal: widget === GOAL_WIDGET ? (state === 'noGoal' ? null : state === 'reached' ? 1540 : 1600) : 1600,
     now,
   };
 }

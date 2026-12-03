@@ -34,6 +34,7 @@ const CLEARED_ME: Partial<WidgetSnapshot> = {
   maxTtr: undefined,
   winRate: undefined,
   delta30: undefined,
+  season: undefined,
   series: [],
   recent: [],
   source: undefined,

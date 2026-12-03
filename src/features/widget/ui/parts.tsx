@@ -1,6 +1,6 @@
 'use no memo';
 
-import { FlexWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
+import { FlexWidget, OverlapWidget, SvgWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
 
 import { buildSparklineSvg } from '../sparkline';
 import { FONT, PAD_H, PAD_H_ONE_ROW, PAD_V, PAD_V_ONE_ROW, RADIUS, type Surface } from './theme';
@@ -239,6 +239,80 @@ export function Crest({ s, initials, size = 28 }: { s: Surface; initials: string
 
 export function Divider({ s }: { s: Surface }) {
   return <Box width="match_parent" height={1} style={{ backgroundColor: color(s.line) }} />;
+}
+
+/** Senkrechter Strich zwischen zwei Hälften. */
+export function VerticalRule({ s }: { s: Surface }) {
+  return <Box width={1} height="match_parent" style={{ backgroundColor: color(s.verticalRule) }} />;
+}
+
+/** Balken mit Fortschritt (0 bis 1) auf einer helleren Spur, 8 hoch. */
+export function ProgressBar({ s, fraction }: { s: Surface; fraction: number }) {
+  const filled = Math.round(Math.min(1, Math.max(0, Number.isFinite(fraction) ? fraction : 0)) * 1000);
+
+  return (
+    <Row width="match_parent" height={8} style={{ backgroundColor: color(s.track), borderRadius: 4, overflow: 'hidden' }}>
+      {filled > 0 ? <Box flex={filled} height={8} style={{ backgroundColor: color(s.text), borderRadius: 4 }} /> : null}
+      {filled < 1000 ? <Box flex={1000 - filled} height={8} /> : null}
+    </Row>
+  );
+}
+
+// Maße des Rings im Board: 84 breit, Radius 36, Strich 8
+const RING_VIEW = 84;
+const RING_RADIUS = 36;
+const RING_STROKE = 8;
+
+function buildRingSvg(size: number, fraction: number, track: string, line: string) {
+  const circumference = 2 * Math.PI * RING_RADIUS;
+  const center = RING_VIEW / 2;
+  const base = `<circle cx="${center}" cy="${center}" r="${RING_RADIUS}" fill="none" stroke-width="${RING_STROKE}"`;
+  let progress = '';
+
+  if (fraction >= 1) {
+    progress = `${base} stroke="${line}"/>`;
+  } else if (fraction > 0.005) {
+    progress =
+      `${base} stroke="${line}" stroke-linecap="round" stroke-dasharray="${(circumference * fraction).toFixed(1)} ${circumference.toFixed(1)}"` +
+      ` transform="rotate(-90 ${center} ${center})"/>`;
+  }
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${RING_VIEW} ${RING_VIEW}">` +
+    `${base} stroke="${track}"/>${progress}</svg>`
+  );
+}
+
+/** Ring mit Fortschritt (0 bis 1) und einem Inhalt in der Mitte. */
+export function Ring({ s, fraction, size = RING_VIEW, children }: { s: Surface; fraction: number; size?: number; children?: unknown }) {
+  const safe = Math.min(1, Math.max(0, Number.isFinite(fraction) ? fraction : 0));
+
+  return (
+    <OverlapWidget style={{ width: size, height: size }}>
+      <SvgWidget svg={buildRingSvg(size, safe, s.track, s.text)} style={{ width: size, height: size }} />
+      <FlexWidget style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>{children}</FlexWidget>
+    </OverlapWidget>
+  );
+}
+
+/** Die letzten Einzel als Punkte: gewonnen gefüllt, verloren als Ring, die neuesten rechts. */
+export function ResultDots({ s, results }: { s: Surface; results: ('w' | 'l')[] }) {
+  return (
+    <Row gap={5}>
+      {results.map((result, index) => (
+        <Box
+          key={index}
+          width={14}
+          height={14}
+          style={
+            result === 'w'
+              ? { backgroundColor: color(s.text), borderRadius: 7 }
+              : { borderWidth: 2, borderColor: color(s.dotLost), borderRadius: 7 }
+          }
+        />
+      ))}
+    </Row>
+  );
 }
 
 /** Kennzahl mit Beschriftung darunter: "1531" und "Q-TTR". */

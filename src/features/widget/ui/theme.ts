@@ -52,6 +52,10 @@ export type Surface = {
   segWon: string;
   segLost: string;
   segOpen: string;
+  // Leere Spur von Balken und Ring, senkrechter Strich und der Rand der Niederlage Punkte
+  track: string;
+  verticalRule: string;
+  dotLost: string;
   up: string;
   down: string;
   live: string;
@@ -84,6 +88,9 @@ export function getSurface(kind: SurfaceKind, dark: boolean, accent: string, for
       segWon: foreground,
       segLost: mixColors(foreground, accent, 0.42),
       segOpen: mixColors(foreground, accent, 0.16),
+      track: mixColors(foreground, accent, 0.24),
+      verticalRule: mixColors(foreground, accent, 0.26),
+      dotLost: mixColors(foreground, accent, 0.55),
       up: foreground,
       down: foreground,
       live: foreground,
@@ -115,6 +122,9 @@ export function getSurface(kind: SurfaceKind, dark: boolean, accent: string, for
     segWon: accent,
     segLost: mixColors(accent, base.background, 0.32),
     segOpen: base.line,
+    track: base.line,
+    verticalRule: base.line,
+    dotLost: base.muted,
     up: base.up,
     down: base.down,
     live: base.live,

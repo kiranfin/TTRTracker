@@ -29,6 +29,7 @@ import {
   MeClubSheet,
   MyttConnectSheet,
   NotificationTeamsSheet,
+  TtrGoalSheet,
 } from '../../src/features/settings/components';
 import { useSettings } from '../../src/features/settings/hooks/useSettings';
 import { styles } from '../../src/features/settings/styles';
@@ -37,6 +38,7 @@ import { getClubDisplayName } from '../../src/features/settings/utils';
 type SheetId =
   | 'mePlayer'
   | 'meClub'
+  | 'ttrGoal'
   | 'account'
   | 'mytt'
   | 'grants'
@@ -154,6 +156,7 @@ export default function SettingsScreen() {
     handleToggleEventsWidget,
     rankBadgesEnabled,
     handleToggleRankBadges,
+    ttrGoal,
     notificationSettings,
     handleToggleNotification,
     handleCloseNotificationTeams,
@@ -252,6 +255,12 @@ export default function SettingsScreen() {
                 title={t('settings.myClub')}
                 trailing={<RowValue>{clubName || t('settings.notSet')}</RowValue>}
                 onPress={() => setSheet('meClub')}
+            />
+            <ListRow
+                leading={<IconTile icon="flag-outline" />}
+                title={t('settings.ttrGoal')}
+                trailing={<RowValue>{ttrGoal === null ? t('settings.notSet') : String(ttrGoal)}</RowValue>}
+                onPress={() => setSheet('ttrGoal')}
             />
           </ListGroup>
 
@@ -593,6 +602,7 @@ export default function SettingsScreen() {
         />
 
         <MeClubSheet settings={settings} visible={sheet === 'meClub'} onClose={closeSheet} />
+        <TtrGoalSheet settings={settings} visible={sheet === 'ttrGoal'} onClose={closeSheet} />
         <AccountSheet settings={settings} visible={sheet === 'account'} onClose={closeSheet} />
         <MyttConnectSheet settings={settings} visible={sheet === 'mytt'} onClose={closeSheet} />
         <GrantsSheet settings={settings} visible={sheet === 'grants'} onClose={closeSheet} />

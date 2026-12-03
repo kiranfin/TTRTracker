@@ -2,9 +2,12 @@
 
 import type { WidgetInfo, WidgetRepresentation } from 'react-native-android-widget';
 
+import { ComboWidget } from './ComboWidget';
 import { loadWidgetEnv, type WidgetEnv } from './env';
-import { NEXT_MATCH_WIDGET } from './names';
+import { GoalWidget } from './GoalWidget';
+import { COMBO_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET } from './names';
 import { NextMatchWidget } from './NextMatchWidget';
+import { SeasonWidget } from './SeasonWidget';
 import { TtrWidget } from './TtrWidget';
 
 /**
@@ -19,7 +22,11 @@ export function renderWidget(name: string, env: WidgetEnv, info: Pick<WidgetInfo
     };
   }
 
-  // Die Akzentfläche sieht hell und dunkel gleich aus
+  // Die Akzentflächen sehen hell und dunkel gleich aus
+  if (name === COMBO_WIDGET) return <ComboWidget env={env} width={info.width} height={info.height} />;
+  if (name === SEASON_WIDGET) return <SeasonWidget env={env} width={info.width} height={info.height} />;
+  if (name === GOAL_WIDGET) return <GoalWidget env={env} width={info.width} height={info.height} />;
+
   return <TtrWidget env={env} width={info.width} height={info.height} />;
 }
 
