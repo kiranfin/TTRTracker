@@ -6,6 +6,8 @@ import {
     hasAnyNotificationEnabled,
     type NotificationSettings,
 } from '@/src/storage/notifications';
+import { refreshWidgetData } from '@/src/features/widget/background';
+import { isWidgetPlaced } from '@/src/features/widget/snapshot';
 import { isNotificationsSupported } from './notify';
 import { runChecks } from './runChecks';
 
@@ -21,6 +23,9 @@ if (isNotificationsSupported) {
         try {
             await runChecks();
 
+            // Danach die Widgets, was die Checks schon geliefert haben, ist frisch und wird nicht noch einmal geholt.
+            await refreshWidgetData().catch(() => undefined);
+
             return BackgroundTask.BackgroundTaskResult.Success;
         } catch {
             return BackgroundTask.BackgroundTaskResult.Failed;
@@ -28,7 +33,7 @@ if (isNotificationsSupported) {
     });
 }
 
-/** Meldet den Task an, solange mindestens ein Schalter an ist, sonst ab. */
+/** Meldet den Task an, solange mindestens ein Schalter an ist oder ein Widget liegt, sonst ab. */
 export async function syncBackgroundTask(settings?: NotificationSettings) {
     if (!isNotificationsSupported) return;
 
@@ -36,7 +41,7 @@ export async function syncBackgroundTask(settings?: NotificationSettings) {
         const current = settings ?? (await getNotificationSettings());
         const registered = await TaskManager.isTaskRegisteredAsync(NOTIFICATION_TASK);
 
-        if (hasAnyNotificationEnabled(current)) {
+        if (hasAnyNotificationEnabled(current) || (await isWidgetPlaced())) {
             if (!registered) {
                 await BackgroundTask.registerTaskAsync(NOTIFICATION_TASK, { minimumInterval: MINIMUM_INTERVAL_MINUTES });
             }

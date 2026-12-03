@@ -1,4 +1,6 @@
+import { getPlayerHistoryData } from '@/src/features/home/utils';
 import { uploadOwnSnapshot } from '@/src/features/mytt/utils/sharing';
+import { publishMe, publishNeedsLogin } from '@/src/features/widget/writers';
 import { getNotificationState, updateNotificationState } from '@/src/storage/notifications';
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
@@ -42,6 +44,8 @@ export async function runTtrCheck(ctx: CheckContext) {
     const result = await ctx.loadHistory(0);
 
     if (result.status === 'expired') {
+        publishNeedsLogin().catch(() => undefined);
+
         if (!state.sessionExpiredNotified) {
             await updateNotificationState({ sessionExpiredNotified: true });
 
@@ -66,6 +70,8 @@ export async function runTtrCheck(ctx: CheckContext) {
     if (ttr === undefined) return;
 
     await updateNotificationState({ lastTtr: ttr, lastTtrCheckDay: today, sessionExpiredNotified: false });
+
+    publishMe(history, getPlayerHistoryData(result.response), { source: 'history' }).catch(() => undefined);
 
     if (state.lastTtr !== undefined && state.lastTtr !== ttr) {
         const delta = ttr - state.lastTtr;

@@ -17,6 +17,7 @@ import {
     type NotificationSettings,
     type ReminderLead,
 } from '@/src/storage/notifications';
+import { publishNextMatch } from '@/src/features/widget/writers';
 import { ensureChannels, isNotificationsSupported, presentNow } from '../notify';
 import { hasNotificationPermission } from '../permissions';
 import { formatDayMonth, formatWhen, getTranslator, type Translate } from '../texts';
@@ -75,7 +76,12 @@ export async function loadClubMatches(maxAgeMs = SCHEDULE_MAX_AGE_MS): Promise<H
             { maxAgeMs },
         );
 
-        return normalizeHomeClubSchedule(response);
+        const matches = normalizeHomeClubSchedule(response);
+
+        // Der Hintergrundtask lädt den Spielplan ohnehin, das Widget "Nächstes Spiel" bekommt ihn gleich mit.
+        publishNextMatch(matches, club).catch(() => undefined);
+
+        return matches;
     } catch {
         return null;
     }
