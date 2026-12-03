@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
+import { resumeFollows } from '@/src/features/live-follow/api';
 import { openMatch } from '@/src/features/match-details/navigation';
 import { openPlayerProfile } from '@/src/navigation/openPlayer';
 import { getMeClub } from '@/src/storage/meClub';
@@ -84,9 +85,13 @@ export function NotificationObserver() {
         ensureChannels().catch(() => undefined);
         syncBackgroundTask().catch(() => undefined);
         runChecks().catch(() => undefined);
+        resumeFollows().catch(() => undefined);
 
         const subscription = AppState.addEventListener('change', (state) => {
-            if (state === 'active') runChecks().catch(() => undefined);
+            if (state !== 'active') return;
+
+            runChecks().catch(() => undefined);
+            resumeFollows().catch(() => undefined);
         });
 
         return () => subscription.remove();

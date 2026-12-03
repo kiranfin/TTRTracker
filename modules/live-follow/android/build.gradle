@@ -1,0 +1,26 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.livefollow'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.livefollow"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // HeadlessJsTaskService und HeadlessJsTaskConfig. Die Version legt React Native der App fest.
+  compileOnly "com.facebook.react:react-android"
+
+  // NotificationCompat.ProgressStyle, setRequestPromotedOngoing und setShortCriticalText gibt es erst ab 1.17.
+  implementation "androidx.core:core:1.17.0"
+}

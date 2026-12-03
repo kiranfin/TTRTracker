@@ -1,0 +1,99 @@
+import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
+
+// Android Dienst mit Live Update Benachrichtigung für laufende Begegnungen. Nur auf Android und nur im Dev Client oder
+// Release Build, in dem das Modul eingebaut ist. Überall sonst sind alle Funktionen ohne Wirkung.
+
+export type FollowSegment = 'won' | 'lost' | 'open';
+
+export type FollowLabels = {
+  open: string;
+  stop: string;
+  // Name der Kanäle in den Systemeinstellungen (laufend und Endstand)
+  channel: string;
+  finishedChannel: string;
+};
+
+/** Alles, was die Benachrichtigung einer Begegnung zeigt. Die Texte sind schon übersetzt. */
+export type FollowNotificationState = {
+  meetingId: string;
+  title: string;
+  scoreText: string;
+  // Chip in der Statusleiste, z. B. "5:3"
+  shortText: string;
+  subText: string;
+  // Längerer Text für Geräte unter Android 16
+  detailText: string;
+  // Ein Eintrag pro Spiel des Mannschaftskampfs
+  segments: FollowSegment[];
+  played: number;
+  total: number;
+  deepLink: string;
+  // Akzentfarbe der App als "#rrggbb"
+  accentColor: string;
+  labels: FollowLabels;
+};
+
+type StopRequestedEvent = { meetingId: string };
+
+type Subscription = { remove: () => void };
+
+type NativeLiveFollow = {
+  start(state: FollowNotificationState): boolean;
+  update(state: FollowNotificationState): void;
+  finish(state: FollowNotificationState): void;
+  stop(meetingId: string): void;
+  stopAll(): void;
+  getActive(): string[];
+  canPostPromoted(): boolean;
+  openPromotionSettings(): void;
+  addListener(eventName: 'onStopRequested', listener: (event: StopRequestedEvent) => void): Subscription;
+};
+
+const native = Platform.OS === 'android' ? requireOptionalNativeModule<NativeLiveFollow>('LiveFollow') : null;
+
+/** Ist das Modul in diesem Build vorhanden? Fehlt es (Web, iOS, alter Dev Client), gibt es kein Live verfolgen. */
+export const isLiveFollowSupported = native !== null;
+
+/** Startet den Dienst für eine Begegnung. false, wenn das System den Start verweigert oder das Modul fehlt. */
+export function start(state: FollowNotificationState) {
+  return native?.start(state) ?? false;
+}
+
+export function update(state: FollowNotificationState) {
+  native?.update(state);
+}
+
+/** Ersetzt die laufende Benachrichtigung durch den Endstand (wegwischbar). */
+export function finish(state: FollowNotificationState) {
+  native?.finish(state);
+}
+
+export function stop(meetingId: string) {
+  native?.stop(meetingId);
+}
+
+export function stopAll() {
+  native?.stopAll();
+}
+
+/** Begegnungen, für die der Dienst gerade eine Benachrichtigung hat. */
+export function getActive(): string[] {
+  return native?.getActive() ?? [];
+}
+
+/** Darf die App Live Updates (Chip, Now Bar) zeigen? Erst ab Android 16, davor immer false. */
+export function canPostPromoted() {
+  return native?.canPostPromoted() ?? false;
+}
+
+export function openPromotionSettings() {
+  native?.openPromotionSettings();
+}
+
+/** Beenden kam aus der Benachrichtigung (Knopf oder Wegwischen). */
+export function addStopListener(listener: (meetingId: string) => void): Subscription {
+  const subscription = native?.addListener('onStopRequested', (event) => listener(event.meetingId));
+
+  return subscription ?? { remove: () => undefined };
+}

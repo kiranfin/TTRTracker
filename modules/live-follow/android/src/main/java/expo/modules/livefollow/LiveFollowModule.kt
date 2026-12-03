@@ -1,0 +1,129 @@
+package expo.modules.livefollow
+
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
+
+class FollowLabelsRecord : Record {
+    @Field val open: String = ""
+    @Field val stop: String = ""
+    @Field val channel: String = ""
+    @Field val finishedChannel: String = ""
+}
+
+class FollowStateRecord : Record {
+    @Field val meetingId: String = ""
+    @Field val title: String = ""
+    @Field val scoreText: String = ""
+    @Field val shortText: String = ""
+    @Field val subText: String = ""
+    @Field val detailText: String = ""
+    @Field val segments: List<String> = emptyList()
+    @Field val played: Int = 0
+    @Field val total: Int = 0
+    @Field val deepLink: String = ""
+    @Field val accentColor: String = ""
+    @Field val labels: FollowLabelsRecord = FollowLabelsRecord()
+
+    fun toData() = FollowData(
+        meetingId = meetingId,
+        title = title,
+        scoreText = scoreText,
+        shortText = shortText,
+        subText = subText,
+        detailText = detailText,
+        segments = segments,
+        played = played,
+        total = total,
+        deepLink = deepLink,
+        accentColor = accentColor,
+        openLabel = labels.open,
+        stopLabel = labels.stop,
+        channelName = labels.channel,
+        finishedChannelName = labels.finishedChannel,
+    )
+}
+
+class LiveFollowModule : Module() {
+    companion object {
+        @Volatile
+        private var current: LiveFollowModule? = null
+
+        /** Meldet JS, dass in der Benachrichtigung auf Beenden getippt oder sie weggewischt wurde. */
+        fun emitStopRequested(meetingId: String) {
+            current?.sendEvent("onStopRequested", mapOf("meetingId" to meetingId))
+        }
+    }
+
+    private val context: Context
+        get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
+
+    override fun definition() = ModuleDefinition {
+        Name("LiveFollow")
+
+        Events("onStopRequested")
+
+        OnCreate {
+            current = this@LiveFollowModule
+        }
+
+        OnDestroy {
+            if (current === this@LiveFollowModule) current = null
+        }
+
+        // Startet den Dienst für eine Begegnung. false, wenn das System den Start verweigert.
+        Function("start") { state: FollowStateRecord ->
+            LiveFollowController.start(context, state.toData())
+        }
+
+        Function("update") { state: FollowStateRecord ->
+            LiveFollowController.update(context, state.toData())
+        }
+
+        Function("finish") { state: FollowStateRecord ->
+            LiveFollowController.finish(context, state.toData())
+        }
+
+        Function("stop") { meetingId: String ->
+            LiveFollowController.stop(context, meetingId, notifyJs = false)
+        }
+
+        Function("stopAll") {
+            LiveFollowController.stopAll(context)
+        }
+
+        Function("getActive") {
+            LiveFollowRegistry.ids()
+        }
+
+        // Ab Android 16 darf der Nutzer Live Updates pro App abschalten.
+        Function("canPostPromoted") {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                context.getSystemService(NotificationManager::class.java)?.canPostPromotedNotifications() ?: false
+            } else {
+                false
+            }
+        }
+
+        Function("openPromotionSettings") {
+            val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS
+            } else {
+                Settings.ACTION_APP_NOTIFICATION_SETTINGS
+            }
+
+            val intent = Intent(action)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+            context.startActivity(intent)
+        }
+    }
+}

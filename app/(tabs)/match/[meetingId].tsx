@@ -1,8 +1,10 @@
 import { RefreshControl, ScrollView, Text } from 'react-native';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import { EmptyState } from '@/src/components/EmptyState';
+import { Button } from '@/src/components/Button';
 import { Screen } from '@/src/components/Screen';
 import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
+import { useMatchFollow } from '@/src/features/live-follow/useMatchFollow';
 import { useContactActions } from '@/src/hooks/useContactActions';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -42,8 +44,12 @@ export default function MatchDetailsScreen() {
     startText,
     location,
     statusText,
+    canFollow,
+    followInput,
+    autoFollow,
   } = useMatchDetails();
   const { openContact, contactSheet } = useContactActions();
+  const follow = useMatchFollow({ input: followInput, canFollow, autoFollow });
 
   return (
       <Screen>
@@ -74,6 +80,19 @@ export default function MatchDetailsScreen() {
               meta={[startText, meeting?.group_name].filter(Boolean).join(' · ') || undefined}
               summary={summaryParts}
           />
+
+          {!loading && !error && follow.visible ? (
+              <Button
+                  variant={follow.following ? 'outline' : 'primary'}
+                  icon={follow.following ? 'notifications' : 'notifications-outline'}
+                  loading={follow.busy}
+                  onPress={() => {
+                    follow.toggle().catch(() => undefined);
+                  }}
+              >
+                {follow.following ? t('liveFollow.stop') : t('liveFollow.start')}
+              </Button>
+          ) : null}
 
           {!loading && !error && location ? (
               <InfoPill
