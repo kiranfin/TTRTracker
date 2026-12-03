@@ -9,26 +9,41 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 112,
+  },
+  // Alles über der Liste: Header, Tabs, Chips, Platzierung. Darunter beginnt die Tabelle.
+  listHeader: {
     gap: 16,
+    paddingBottom: 16,
+  },
+  listFooter: {
+    gap: 8,
+    paddingTop: 12,
+    alignItems: 'center',
   },
   section: {
     gap: 8,
-  },
-  toolRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
   },
   messageCard: {
     padding: 16,
     gap: 12,
   },
   // Tabelle
-  table: {
-    borderRadius: 20,
+  listHeaderFrame: {
     borderWidth: 1,
+    borderBottomWidth: 0,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     overflow: 'hidden',
+  },
+  listCell: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    overflow: 'hidden',
+  },
+  listCellLast: {
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
   },
   headerRow: {
     flexDirection: 'row',
@@ -41,18 +56,14 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    minHeight: 44,
+    minHeight: 52,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
   },
   rankCell: {
     width: RANK_COLUMN_WIDTH,
   },
   playerCell: {
-    flex: 1.35,
-    minWidth: 0,
-  },
-  clubCell: {
     flex: 1,
     minWidth: 0,
   },
@@ -66,27 +77,6 @@ export const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     marginLeft: 12,
-  },
-  // Pager
-  pager: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  pagerButton: {
-    minWidth: 40,
-    height: 40,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pagerGap: {
-    minWidth: 20,
-    textAlign: 'center',
   },
   // Filter
   filterGroup: {
@@ -125,16 +115,66 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
-  placementNote: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 4,
+  placementHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
-  jumpButton: {
+  placementHeadText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  placementRows: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  placementNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  placementActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  linkButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 32,
+  },
+  // Filter Button im Header mit Anzahl aktiver Filter
+  filterBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterBadgeText: {
+    fontSize: 11,
+    lineHeight: 14,
+    ...font('700'),
+  },
+  removableChip: {
     height: 36,
-    paddingHorizontal: 12,
     borderRadius: 999,
     borderWidth: 1,
+    paddingLeft: 14,
+    paddingRight: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

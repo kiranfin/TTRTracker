@@ -1,6 +1,5 @@
 export { ActiveFilterChips } from './ActiveFilterChips';
-export { JumpToMeButton } from './JumpToMeButton';
-export { PlacementSection } from './PlacementSection';
+export { FilterButton } from './FilterButton';
+export { PlacementCard } from './PlacementCard';
 export { RankingFilterSheet } from './RankingFilterSheet';
-export { RankingPager } from './RankingPager';
-export { RankingRow, RankingTable, RankingTableHeader } from './RankingTable';
+export { RankingListRow, RankingRow, RankingTableHeader } from './RankingTable';

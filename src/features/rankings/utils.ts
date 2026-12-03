@@ -88,6 +88,7 @@ export function filterKey(filter: RankingFilter) {
   return JSON.stringify(toApiFilter(filter));
 }
 
+// Standardfilter: deutsche Liste ohne Verband und Alter, aktueller Q-TTR. Genau darin zählt auch die Platzierung.
 export function isDefaultFilter(filter: RankingFilter) {
   return (
       filter.country === 'DE' &&
@@ -97,9 +98,14 @@ export function isDefaultFilter(filter: RankingFilter) {
   );
 }
 
-// "Meine Platzierung" zählt in ganz Deutschland. Verband und Altersklasse ändern die Tabelle, nicht diese Zahl.
-export function hasNarrowingFilter(filter: RankingFilter) {
-  return filter.association !== 'all' || filter.ageClass !== 'all';
+// Anzahl der Filter neben dem Geschlecht, für die Zahl am Filter Button.
+export function countActiveFilters(filter: RankingFilter) {
+  return (
+      Number(filter.country === 'all') +
+      Number(filter.association !== 'all') +
+      Number(filter.ageClass !== 'all') +
+      Number(filter.period === 'previous')
+  );
 }
 
 function toYear(value: unknown): number | undefined {
@@ -156,26 +162,6 @@ export function entryTtr(entry: AndroRankingEntry) {
 // Platz in der Tabelle: die Position im Filter, ohne sie zählt die Zeile auf der Seite.
 export function entryPosition(entry: AndroRankingEntry, page: number, pageSize: number, index: number) {
   return toNumber(entry.position) ?? (page - 1) * pageSize + index + 1;
-}
-
-// Seitenzahlen für den Pager: "1 2 3 4 … 15", die aktuelle Seite bleibt mit ihren Nachbarn sichtbar.
-export function buildPageItems(page: number, pages: number): (number | 'gap')[] {
-  if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1);
-
-  const wanted = new Set([1, pages, page - 1, page, page + 1]);
-
-  if (page <= 3) [2, 3, 4].forEach((value) => wanted.add(value));
-  if (page >= pages - 2) [pages - 1, pages - 2, pages - 3].forEach((value) => wanted.add(value));
-
-  const sorted = [...wanted].filter((value) => value >= 1 && value <= pages).sort((a, b) => a - b);
-  const items: (number | 'gap')[] = [];
-
-  sorted.forEach((value, index) => {
-    if (index > 0 && value - sorted[index - 1] > 1) items.push('gap');
-    items.push(value);
-  });
-
-  return items;
 }
 
 // Stand der Rangliste. Die Backend Caches halten 12 Stunden, die allgemeine Grenze von 2 Stunden würde
