@@ -5,6 +5,8 @@ import { eventsApi } from '@/src/api/events';
 import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { useOnMyttConnected } from '@/src/features/mytt';
+import { syncRemindersFromSchedule } from '@/src/features/notifications/checks/matches';
+import { acknowledgeSeenTtr } from '@/src/features/notifications/foreground';
 import { getMyttUnavailableReason, type MyttUnavailableReason } from '@/src/features/mytt/utils/errors';
 import { getUpcomingEvents } from '@/src/features/events/utils';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
@@ -103,9 +105,16 @@ export function useHome() {
 
             const freshness = getFreshness(response.meta);
 
+            const normalizedHistory = normalizePlayerTtrHistory(response);
+
             setMeApiHistoryData(getPlayerHistoryData(response));
-            setMeHistory(normalizePlayerTtrHistory(response));
+            setMeHistory(normalizedHistory);
             setMeFreshness(freshness);
+
+            // Gesehene Punkte sollen keine Nachricht mehr auslösen. Ein gespeicherter Stand zählt dafür nicht.
+            if (response.meta?.source !== 'stale') {
+              acknowledgeSeenTtr(normalizedHistory.ttr).catch(() => undefined);
+            }
 
             // Der Stand wird beim Abruf auf dem Gerät gespeichert (withMyttSession). Teilt der Nutzer ihn, geht er
             // jetzt, höchstens einmal pro Stunde, an den Server.
@@ -331,7 +340,12 @@ export function useHome() {
 
         if (!active) return;
 
-        setClubMatches(normalizeHomeClubSchedule(response));
+        const schedule = normalizeHomeClubSchedule(response);
+
+        setClubMatches(schedule);
+
+        // Erinnerungen mit dem frischen Spielplan neu planen (Verlegungen wandern so mit).
+        syncRemindersFromSchedule(schedule).catch(() => undefined);
       } catch (error) {
         if (!active) return;
 

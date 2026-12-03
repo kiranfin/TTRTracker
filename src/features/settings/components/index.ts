@@ -6,4 +6,5 @@ export { DebugSheet } from './DebugSheet';
 export { GrantsSheet } from './GrantsSheet';
 export { MeClubSheet } from './MeClubSheet';
 export { MyttConnectSheet } from './MyttConnectSheet';
+export { NotificationTeamsSheet } from './NotificationTeamsSheet';
 export { SettingSegment } from './SettingSegment';

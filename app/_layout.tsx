@@ -15,6 +15,8 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { I18nProvider } from '../src/i18n/I18nProvider';
+// Definiert den Hintergrundtask auf Modulebene, damit er auch beim Start durch das System bekannt ist.
+import '../src/features/notifications/backgroundTask';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 

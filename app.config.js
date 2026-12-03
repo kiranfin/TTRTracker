@@ -51,6 +51,14 @@ export default {
             ],
             "expo-secure-store",
             [
+                "expo-notifications",
+                {
+                    icon: "./assets/images/android-icon-monochrome.png",
+                    color: "#0041B6",
+                },
+            ],
+            "expo-background-task",
+            [
                 "expo-contacts",
                 {
                     contactsPermission:

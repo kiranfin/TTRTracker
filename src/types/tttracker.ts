@@ -457,6 +457,10 @@ export type ScheduleMatch = {
   complete?: boolean;
   live?: boolean;
   pdfUrl?: string;
+  // Ursprünglicher Termin (Datum), wenn myTischtennis ihn mitliefert.
+  originalDate?: string;
+  // Das Spiel wurde verlegt (Kennzeichen "V" bei myTischtennis oder anderer Termin als ursprünglich).
+  moved?: boolean;
   status: ScheduleMatchStatus;
 };
 

@@ -311,6 +311,9 @@ export function normalizeClubScheduleMeeting(value: unknown, index: number): Hom
     'number',
   ]);
 
+  // Ursprünglicher Termin, falls myTischtennis ihn liefert. Weicht er vom Termin ab, wurde das Spiel verlegt.
+  const originalDate = splitLocalDateTime(pickDeepString(raw, ['original_date', 'originalDate'])).date;
+
   const rawStatus = pickDeepString(raw, ['state', 'status', 'meeting_state', 'meetingState']);
   const status = mapScheduleStatus(rawStatus, raw.live, homeTeam, awayTeam, homeScore, awayScore);
 
@@ -331,7 +334,20 @@ export function normalizeClubScheduleMeeting(value: unknown, index: number): Hom
     homeClubId: pickDeepString(raw, ['team_home_club_id', 'homeClubId']),
     awayClubId: pickDeepString(raw, ['team_away_club_id', 'awayClubId']),
     association: pickDeepString(raw, ['league_org_short_name', 'association']),
+    venue: formatMeetingVenue(raw.location),
+    originalDate,
+    moved: raw.is_letter_v === true || (originalDate !== undefined && date !== undefined && originalDate !== date),
   } as HomeClubMatch;
+}
+
+// Halle als "Name, Straße, PLZ Ort" aus dem location Objekt der Begegnung.
+function formatMeetingVenue(location: unknown) {
+  if (!isRecord(location)) return undefined;
+
+  const place = [pickString(location, ['zip']), pickString(location, ['city'])].filter(Boolean).join(' ');
+  const venue = [pickString(location, ['label']), pickString(location, ['street']), place].filter(Boolean).join(', ');
+
+  return venue || undefined;
 }
 
 // Nur der Status zählt: geplante Spiele haben ebenfalls ein Ergebnis (0:0).

@@ -1,12 +1,17 @@
 import Constants from 'expo-constants';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Alert, Platform, Text, View } from 'react-native';
 import { resetDebugStats, useDebugStats } from '@/src/api/debugStats';
 import { getDevicePausedUntil } from '@/src/api/devicePause';
 import { getApiCacheStats, getApiPausedUntil } from '@/src/api/responseCache';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { SectionHeader } from '@/src/components/SectionHeader';
+import { triggerBackgroundTaskForTesting } from '@/src/features/notifications/backgroundTask';
+import { presentNow } from '@/src/features/notifications/notify';
+import { requestNotificationPermission } from '@/src/features/notifications/permissions';
+import { runChecks } from '@/src/features/notifications/runChecks';
+import { getMePlayerNuid } from '@/src/storage/mePlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { font, typography } from '@/src/theme/typography';
 import type { SettingsController } from '../hooks/useSettings';
@@ -38,6 +43,7 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
   const { t, language, apiTarget, apiBaseUrl, health, healthOk, checking, checkHealth } = settings;
   const stats = useDebugStats();
   const [cache, setCache] = useState<{ entries: number; oldestSavedAt: number | null } | null>(null);
+  const [notifBusy, setNotifBusy] = useState<'checks' | 'task' | 'test' | null>(null);
   // Erhöht sich beim Aktualisieren, damit die Pausen (kein Store) neu gelesen werden
   const [, setTick] = useState(0);
 
@@ -53,6 +59,39 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
   useEffect(() => {
     if (visible) refresh();
   }, [visible, refresh]);
+
+  async function runNotificationDebug(kind: 'checks' | 'task' | 'test') {
+    setNotifBusy(kind);
+
+    try {
+      if (kind === 'test') {
+        if ((await requestNotificationPermission()) !== 'granted') {
+          Alert.alert(t('settings.notifDebugNoPermission'));
+          return;
+        }
+
+        // Mit gesetztem Spielerprofil öffnet der Tipp das Profil, sonst die Einstellungen.
+        const nuid = await getMePlayerNuid();
+
+        await presentNow({
+          channel: 'ttr',
+          title: t('settings.notifDebugTestTitle'),
+          body: t('settings.notifDebugTestBody'),
+          target: nuid ? { type: 'player', nuid } : { type: 'settings' },
+        });
+      } else if (kind === 'checks') {
+        await runChecks({ force: true });
+        Alert.alert(t('settings.notifDebugDone'));
+      } else {
+        const triggered = await triggerBackgroundTaskForTesting();
+        Alert.alert(triggered ? t('settings.notifDebugTriggered') : t('settings.notifDebugFailed'));
+      }
+    } catch {
+      Alert.alert(t('settings.notifDebugFailed'));
+    } finally {
+      setNotifBusy(null);
+    }
+  }
 
   const now = Date.now();
   const devicePausedUntil = getDevicePausedUntil();
@@ -136,6 +175,42 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
           >
             {t('settings.debugRefresh')}
           </Button>
+
+          {__DEV__ ? (
+              <>
+                <SectionHeader variant="label" title={t('settings.groupNotifications')} />
+                <Button
+                    variant="outline"
+                    icon="paper-plane-outline"
+                    loading={notifBusy === 'test'}
+                    onPress={() => {
+                      runNotificationDebug('test').catch(() => undefined);
+                    }}
+                >
+                  {t('settings.notifDebugTest')}
+                </Button>
+                <Button
+                    variant="outline"
+                    icon="notifications-outline"
+                    loading={notifBusy === 'checks'}
+                    onPress={() => {
+                      runNotificationDebug('checks').catch(() => undefined);
+                    }}
+                >
+                  {t('settings.notifDebugRun')}
+                </Button>
+                <Button
+                    variant="outline"
+                    icon="play-outline"
+                    loading={notifBusy === 'task'}
+                    onPress={() => {
+                      runNotificationDebug('task').catch(() => undefined);
+                    }}
+                >
+                  {t('settings.notifDebugTrigger')}
+                </Button>
+              </>
+          ) : null}
 
           <Button
               variant="outline"

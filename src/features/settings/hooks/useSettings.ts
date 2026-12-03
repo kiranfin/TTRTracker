@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ensureApiTargetLoaded, getApiTarget, setApiTarget, type ApiTarget } from '@/src/api/apiTarget';
 import { clearApiCache, getApiBaseUrl, invalidateApiCache } from '@/src/api/client';
@@ -23,8 +23,26 @@ import type { MeClub } from '@/src/storage/meClub';
 import type { NormalizedClub } from '@/src/types/tttracker';
 import { clearMePlayerNuid, getMePlayerName, getMePlayerNuid, setMePlayerName, setMePlayerNuid } from '@/src/storage/mePlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { applyNotificationSettings } from '@/src/features/notifications/apply';
+import { requestNotificationPermission, showPermissionDeniedAlert } from '@/src/features/notifications/permissions';
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  getNotificationSettings,
+  updateNotificationSettings,
+  updateNotificationState,
+  type NotificationSettings,
+  type ReminderLead,
+} from '@/src/storage/notifications';
 import type { MyttGrant, MyttStatusView } from '../types';
 import { DEFAULT_ACCENT, formatClubId, getClubDisplayName, normalizeGrants, normalizeHexColor, normalizeMyttStatus, parseClubIdInput } from '../utils';
+
+// Beim Einschalten beginnt die Baseline neu, sonst käme eine Nachricht für alles, was seit dem Ausschalten passiert ist.
+const NOTIFICATION_BASELINE_RESET = {
+  ttr: { lastTtr: undefined, lastTtrCheckDay: undefined },
+  qttr: { lastQttr: undefined, lastQttrPeriod: undefined, lastQttrCheckDay: undefined },
+  matchMoved: { knownMeetings: null },
+  matchReminder: {},
+} as const;
 
 function getLocalStatusView(t: ReturnType<typeof useI18n>['t']): MyttStatusView {
   return {
@@ -115,6 +133,10 @@ export function useSettings() {
   const [eventsWidgetEnabled, setEventsWidgetEnabledState] = useState(false);
   // Ranglisten-Badges auf Spielerprofilen: standardmäßig an.
   const [rankBadgesEnabled, setRankBadgesEnabledState] = useState(true);
+
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
+  // Die Auswahl der Mannschaften wird erst beim Schließen des Sheets angewendet, nicht nach jedem Tipp.
+  const teamsDirty = useRef(false);
 
   const [draftAccent, setDraftAccent] = useState(() => normalizeHexColor(accent));
 
@@ -212,13 +234,15 @@ export function useSettings() {
 
         async function loadLocalProfileSettings() {
           try {
-            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges] = await Promise.all([
-              getMePlayerNuid(),
-              getMeClub(),
-              getMePlayerName(),
-              getEventsWidgetEnabled(),
-              getRankBadgesEnabled(),
-            ]);
+            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges, storedNotifications] =
+                await Promise.all([
+                  getMePlayerNuid(),
+                  getMeClub(),
+                  getMePlayerName(),
+                  getEventsWidgetEnabled(),
+                  getRankBadgesEnabled(),
+                  getNotificationSettings(),
+                ]);
 
             if (!active) return;
 
@@ -231,6 +255,7 @@ export function useSettings() {
 
             setEventsWidgetEnabledState(storedEventsWidget);
             setRankBadgesEnabledState(storedRankBadges);
+            setNotificationSettings(storedNotifications);
           } catch {
             if (!active) return;
 
@@ -264,6 +289,72 @@ export function useSettings() {
       await setRankBadgesEnabled(next);
     } catch {
       setRankBadgesEnabledState(!next);
+    }
+  }
+
+  // Gibt true zurück, wenn der Schalter umgestellt wurde. Ohne Berechtigung bleibt er aus und ein Hinweis erscheint.
+  async function handleToggleNotification(key: 'ttr' | 'matchReminder' | 'qttr' | 'matchMoved', next: boolean) {
+    const previous = notificationSettings;
+
+    if (next && (await requestNotificationPermission()) !== 'granted') {
+      showPermissionDeniedAlert(t);
+      return false;
+    }
+
+    setNotificationSettings({ ...previous, [key]: next });
+
+    try {
+      const saved = await updateNotificationSettings({ [key]: next });
+
+      if (next) await updateNotificationState({ ...NOTIFICATION_BASELINE_RESET[key] });
+
+      setNotificationSettings(saved);
+      applyNotificationSettings(saved).catch(() => undefined);
+
+      return true;
+    } catch {
+      setNotificationSettings(previous);
+      return false;
+    }
+  }
+
+  async function handleToggleNotificationTeam(teamId: string) {
+    const previous = notificationSettings;
+    const teamIds = previous.teamIds.includes(teamId)
+        ? previous.teamIds.filter((id) => id !== teamId)
+        : [...previous.teamIds, teamId];
+
+    setNotificationSettings({ ...previous, teamIds });
+
+    try {
+      setNotificationSettings(await updateNotificationSettings({ teamIds }));
+      // Für neu gewählte Mannschaften beginnt die Verlegungs Baseline neu.
+      await updateNotificationState({ knownMeetings: null });
+      teamsDirty.current = true;
+    } catch {
+      setNotificationSettings(previous);
+    }
+  }
+
+  function handleCloseNotificationTeams() {
+    if (!teamsDirty.current) return;
+
+    teamsDirty.current = false;
+    applyNotificationSettings().catch(() => undefined);
+  }
+
+  async function handleSelectReminderLead(reminderLead: ReminderLead) {
+    const previous = notificationSettings;
+
+    setNotificationSettings({ ...previous, reminderLead });
+
+    try {
+      const saved = await updateNotificationSettings({ reminderLead });
+
+      setNotificationSettings(saved);
+      applyNotificationSettings(saved).catch(() => undefined);
+    } catch {
+      setNotificationSettings(previous);
     }
   }
 
@@ -692,6 +783,11 @@ export function useSettings() {
     handleToggleEventsWidget,
     rankBadgesEnabled,
     handleToggleRankBadges,
+    notificationSettings,
+    handleToggleNotification,
+    handleToggleNotificationTeam,
+    handleCloseNotificationTeams,
+    handleSelectReminderLead,
     draftAccent,
     handlePreviewAccent,
     handleApplyAccent,

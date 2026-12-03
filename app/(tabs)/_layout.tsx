@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
 import { AppTabBar } from '../../src/components/AppTabBar';
+import { NotificationObserver } from '../../src/features/notifications/NotificationObserver';
 import { OnboardingScreen } from '../../src/features/onboarding/components/OnboardingScreen';
 import { useOnboardingGate } from '../../src/features/onboarding/useOnboarding';
 import { useTheme } from '../../src/theme/ThemeProvider';
@@ -37,6 +38,7 @@ export default function TabsLayout() {
                 <Stack.Screen name="favorites" options={{ animation: 'none' }} />
             </Stack>
             <AppTabBar />
+            <NotificationObserver />
         </View>
     );
 }

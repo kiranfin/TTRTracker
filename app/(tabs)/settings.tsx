@@ -26,12 +26,31 @@ import {
   GrantsSheet,
   MeClubSheet,
   MyttConnectSheet,
+  NotificationTeamsSheet,
 } from '../../src/features/settings/components';
 import { useSettings } from '../../src/features/settings/hooks/useSettings';
 import { styles } from '../../src/features/settings/styles';
 import { getClubDisplayName } from '../../src/features/settings/utils';
 
-type SheetId = 'mePlayer' | 'meClub' | 'account' | 'mytt' | 'grants' | 'accent' | 'background' | 'backend' | 'debug' | 'language';
+type SheetId =
+  | 'mePlayer'
+  | 'meClub'
+  | 'account'
+  | 'mytt'
+  | 'grants'
+  | 'accent'
+  | 'background'
+  | 'backend'
+  | 'debug'
+  | 'language'
+  | 'notificationTeams'
+  | 'notificationLead';
+
+const REMINDER_LEAD_OPTIONS = [
+  { value: 'dayBefore18', labelKey: 'settings.notifLeadDayBefore18' },
+  { value: 'hours3', labelKey: 'settings.notifLeadHours3' },
+  { value: 'hours1', labelKey: 'settings.notifLeadHours1' },
+] as const;
 
 // Gleiche Vorschläge wie im Design; eigene Farben gibt es weiter im Akzent-Sheet.
 const ACCENT_PRESETS = [
@@ -73,6 +92,38 @@ function RowValue({ children }: { children: string }) {
   );
 }
 
+type NotificationRowProps = {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  caption: string;
+  value: boolean;
+  // Aus und ohne Voraussetzung: der Schalter lässt sich nicht einschalten. Ein eingeschalteter bleibt bedienbar.
+  blocked: boolean;
+  onChange: (next: boolean) => void;
+};
+
+function NotificationRow({ icon, title, caption, value, blocked, onChange }: NotificationRowProps) {
+  const { colors } = useTheme();
+  const disabled = blocked && !value;
+
+  return (
+      <View style={[styles.inlineRow, disabled && { opacity: 0.6 }]}>
+        <IconTile icon={icon} />
+        <View style={styles.inlineTitle}>
+          <Text style={[typography.body, { color: colors.text }]}>{title}</Text>
+          <Text style={[typography.caption, { color: colors.mutedText }]}>{caption}</Text>
+        </View>
+        <Switch
+            value={value}
+            disabled={disabled}
+            onValueChange={onChange}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor="#ffffff"
+        />
+      </View>
+  );
+}
+
 export default function SettingsScreen() {
   const settings = useSettings();
   const { accent, setAccent } = useTheme();
@@ -100,6 +151,10 @@ export default function SettingsScreen() {
     handleToggleEventsWidget,
     rankBadgesEnabled,
     handleToggleRankBadges,
+    notificationSettings,
+    handleToggleNotification,
+    handleCloseNotificationTeams,
+    handleSelectReminderLead,
     authLoading,
     handleLogout,
     handleSelectMePlayer,
@@ -112,6 +167,26 @@ export default function SettingsScreen() {
   const clubName = savedMeClub ? getClubDisplayName(savedMeClub) : '';
   const languageLabel = t(languageOptions.find((option) => option.value === language)?.labelKey ?? 'settings.german');
   const myttConnected = Boolean(myttStatus?.hasSession && !myttStatus.expired);
+
+  // Was ein Schalter braucht, damit er etwas tun kann. Ist es nicht da, steht es statt der Beschreibung darunter.
+  const needsMytt = !myttConnected ? t('settings.notifNeedsMytt') : null;
+  const needsPlayer = !savedMeNuid ? t('settings.notifNeedsPlayer') : null;
+  const needsClub = !savedMeClub ? t('settings.notifNeedsClub') : null;
+  const ttrBlocker = needsMytt ?? needsPlayer;
+  const matchBlocker = needsClub;
+  const showTeamRows = notificationSettings.matchReminder || notificationSettings.matchMoved;
+  const selectedTeamCount = notificationSettings.teamIds.length;
+  const reminderLeadLabel = t(
+      REMINDER_LEAD_OPTIONS.find((option) => option.value === notificationSettings.reminderLead)?.labelKey ??
+      'settings.notifLeadDayBefore18',
+  );
+
+  // Wer Spielerinnerung oder Verlegung einschaltet, wählt gleich die Mannschaften.
+  async function toggleMatchNotification(key: 'matchReminder' | 'matchMoved', next: boolean) {
+    const switched = await handleToggleNotification(key, next);
+
+    if (switched && next && notificationSettings.teamIds.length === 0) setSheet('notificationTeams');
+  }
 
   const themeOptions: { value: ThemeMode; label: string }[] = [
     { value: 'light', label: t('settings.themeLight') },
@@ -317,6 +392,74 @@ export default function SettingsScreen() {
           </View>
 
           <View style={styles.group}>
+            <SectionHeader variant="label" title={t('settings.groupNotifications')} />
+            <ListGroup>
+              <NotificationRow
+                  icon="trending-up-outline"
+                  title={t('settings.notifTtr')}
+                  caption={ttrBlocker ?? t('settings.notifTtrDescription')}
+                  value={notificationSettings.ttr}
+                  blocked={Boolean(ttrBlocker)}
+                  onChange={(next) => {
+                    handleToggleNotification('ttr', next).catch(() => undefined);
+                  }}
+              />
+              <NotificationRow
+                  icon="alarm-outline"
+                  title={t('settings.notifMatchReminder')}
+                  caption={matchBlocker ?? t('settings.notifMatchReminderDescription')}
+                  value={notificationSettings.matchReminder}
+                  blocked={Boolean(matchBlocker)}
+                  onChange={(next) => {
+                    toggleMatchNotification('matchReminder', next).catch(() => undefined);
+                  }}
+              />
+              <NotificationRow
+                  icon="ribbon-outline"
+                  title={t('settings.notifQttr')}
+                  caption={needsPlayer ?? t('settings.notifQttrDescription')}
+                  value={notificationSettings.qttr}
+                  blocked={Boolean(needsPlayer)}
+                  onChange={(next) => {
+                    handleToggleNotification('qttr', next).catch(() => undefined);
+                  }}
+              />
+              <NotificationRow
+                  icon="swap-horizontal-outline"
+                  title={t('settings.notifMatchMoved')}
+                  caption={matchBlocker ?? t('settings.notifMatchMovedDescription')}
+                  value={notificationSettings.matchMoved}
+                  blocked={Boolean(matchBlocker)}
+                  onChange={(next) => {
+                    toggleMatchNotification('matchMoved', next).catch(() => undefined);
+                  }}
+              />
+              {showTeamRows ? (
+                  <ListRow
+                      leading={<IconTile icon="people-circle-outline" />}
+                      title={t('settings.notifTeamsRow')}
+                      trailing={
+                        <RowValue>
+                          {selectedTeamCount > 0
+                              ? t('settings.notifTeamsCount', { count: selectedTeamCount })
+                              : t('settings.notifTeamsNone')}
+                        </RowValue>
+                      }
+                      onPress={() => setSheet('notificationTeams')}
+                  />
+              ) : null}
+              {notificationSettings.matchReminder ? (
+                  <ListRow
+                      leading={<IconTile icon="time-outline" />}
+                      title={t('settings.notifLeadRow')}
+                      trailing={<RowValue>{reminderLeadLabel}</RowValue>}
+                      onPress={() => setSheet('notificationLead')}
+                  />
+              ) : null}
+            </ListGroup>
+          </View>
+
+          <View style={styles.group}>
             <SectionHeader variant="label" title={t('settings.groupSystem')} />
             <ListGroup>
               <ListRow
@@ -396,6 +539,36 @@ export default function SettingsScreen() {
             ))}
           </ListGroup>
         </BottomSheet>
+
+        <BottomSheet visible={sheet === 'notificationLead'} title={t('settings.notifLeadRow')} onClose={closeSheet}>
+          <ListGroup>
+            {REMINDER_LEAD_OPTIONS.map((option) => (
+                <ListRow
+                    key={option.value}
+                    title={t(option.labelKey)}
+                    chevron={false}
+                    trailing={
+                      notificationSettings.reminderLead === option.value ? (
+                          <Ionicons name="checkmark" size={20} color={colors.primary} />
+                      ) : undefined
+                    }
+                    onPress={() => {
+                      handleSelectReminderLead(option.value).catch(() => undefined);
+                      closeSheet();
+                    }}
+                />
+            ))}
+          </ListGroup>
+        </BottomSheet>
+
+        <NotificationTeamsSheet
+            settings={settings}
+            visible={sheet === 'notificationTeams'}
+            onClose={() => {
+              closeSheet();
+              handleCloseNotificationTeams();
+            }}
+        />
 
         <MeClubSheet settings={settings} visible={sheet === 'meClub'} onClose={closeSheet} />
         <AccountSheet settings={settings} visible={sheet === 'account'} onClose={closeSheet} />
