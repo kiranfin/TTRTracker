@@ -17,6 +17,7 @@ import {
 import { getLocalMyttCookie } from '@/src/storage/myttSession';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { getEventsWidgetEnabled, setEventsWidgetEnabled } from '@/src/storage/eventsWidget';
+import { getRankBadgesEnabled, setRankBadgesEnabled } from '@/src/storage/rankBadges';
 import { clearMeClub, getMeClub, setMeClub as saveMeClub } from '@/src/storage/meClub';
 import type { MeClub } from '@/src/storage/meClub';
 import type { NormalizedClub } from '@/src/types/tttracker';
@@ -112,6 +113,8 @@ export function useSettings() {
   const [backgroundLoading, setBackgroundLoading] = useState<'pick' | 'clear' | null>(null);
 
   const [eventsWidgetEnabled, setEventsWidgetEnabledState] = useState(false);
+  // Ranglisten-Badges auf Spielerprofilen: standardmäßig an.
+  const [rankBadgesEnabled, setRankBadgesEnabledState] = useState(true);
 
   const [draftAccent, setDraftAccent] = useState(() => normalizeHexColor(accent));
 
@@ -209,11 +212,12 @@ export function useSettings() {
 
         async function loadLocalProfileSettings() {
           try {
-            const [storedNuid, storedClub, storedName, storedEventsWidget] = await Promise.all([
+            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges] = await Promise.all([
               getMePlayerNuid(),
               getMeClub(),
               getMePlayerName(),
               getEventsWidgetEnabled(),
+              getRankBadgesEnabled(),
             ]);
 
             if (!active) return;
@@ -226,6 +230,7 @@ export function useSettings() {
             setClubNameInput(getClubDisplayName(storedClub));
 
             setEventsWidgetEnabledState(storedEventsWidget);
+            setRankBadgesEnabledState(storedRankBadges);
           } catch {
             if (!active) return;
 
@@ -249,6 +254,16 @@ export function useSettings() {
       await setEventsWidgetEnabled(next);
     } catch {
       setEventsWidgetEnabledState(!next);
+    }
+  }
+
+  async function handleToggleRankBadges(next: boolean) {
+    setRankBadgesEnabledState(next);
+
+    try {
+      await setRankBadgesEnabled(next);
+    } catch {
+      setRankBadgesEnabledState(!next);
     }
   }
 
@@ -675,6 +690,8 @@ export function useSettings() {
     backgroundLoading,
     eventsWidgetEnabled,
     handleToggleEventsWidget,
+    rankBadgesEnabled,
+    handleToggleRankBadges,
     draftAccent,
     handlePreviewAccent,
     handleApplyAccent,

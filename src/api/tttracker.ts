@@ -4,6 +4,9 @@ import { getLocalMyttCookie } from '../storage/myttSession';
 import { withMyttSession } from './myttData';
 import { myttDirect } from './myttDirect';
 import type {
+  AndroGender,
+  AndroPlacementResponse,
+  AndroRankingPageResponse,
   ClubSearchResult,
   HealthResponse,
   LeagueAssociation,
@@ -50,6 +53,27 @@ export type PlayerLookup = {
   clubName?: string;
   name?: string;
 };
+
+// Filter der Andro Rangliste. Leere Werte lässt das Backend weg (Standard: Deutschland, alle, alle Jahrgänge).
+export type AndroRankingFilter = {
+  country: 'DE' | 'all';
+  gender: AndroGender;
+  association: string;
+  birthFrom?: number;
+  birthTo?: number;
+  period: 'current' | 'previous';
+};
+
+function androFilterParams(filter: AndroRankingFilter) {
+  return {
+    country: filter.country,
+    gender: filter.gender,
+    association: filter.association,
+    birthFrom: filter.birthFrom,
+    birthTo: filter.birthTo,
+    period: filter.period,
+  };
+}
 
 function segment(value: string) {
   return encodeURIComponent(value);
@@ -178,6 +202,24 @@ export const ttApi = {
     return apiGet<PlayerRatingResponse>(`/api/players/${segment(nuid)}/rating`, lookup, {
       maxAgeMs: options?.maxAgeMs,
     });
+  },
+
+  // Andro Rangliste (Q-TTR): eine Seite zu 20 Zeilen, höchstens 15 Seiten. Die Filter gehören zum Cache Key.
+  getAndroRanking(filter: AndroRankingFilter, page: number, options?: { maxAgeMs?: number }) {
+    return apiGet<AndroRankingPageResponse>(
+        '/api/rankings/andro',
+        { ...androFilterParams(filter), page },
+        { maxAgeMs: options?.maxAgeMs }
+    );
+  },
+
+  // Ausschnitt um den eigenen Platz in der deutschen Rangliste, folgt nur dem Geschlechtsfilter.
+  getAndroPlacement(nuid: string, lookup: PlayerLookup, gender: AndroGender, options?: { maxAgeMs?: number }) {
+    return apiGet<AndroPlacementResponse>(
+        '/api/rankings/andro/placement',
+        { nuid, ...lookup, gender },
+        { maxAgeMs: options?.maxAgeMs }
+    );
   },
 
   // Geschätzter TTR und Verlauf aus öffentlichen Spielberichten, ohne myTischtennis Verbindung.

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Share } from 'react-native';
 
@@ -8,6 +8,7 @@ import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { hapticLight } from '@/src/utils/haptics';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { addFavorite, isFavorite, removeFavorite } from '@/src/storage/favorites';
+import { getRankBadgesEnabled } from '@/src/storage/rankBadges';
 import {
   clearMePlayerNuid,
   getMePlayerNuid,
@@ -18,6 +19,7 @@ import {
 import type {
   NormalizedPlayerTtrHistory,
   NormalizedTtrHistoryEvent,
+  PlayerRanks,
   PlayerRating,
   PlayerTtrEstimate,
   PlayerRatingSource,
@@ -71,6 +73,9 @@ export function usePlayerDetails() {
   const [ratingReloadKey, setRatingReloadKey] = useState(0);
   const keepRatingOnReload = useRef(false);
   const [publicRating, setPublicRating] = useState<PlayerRating | null>(null);
+  // Plätze aus derselben Antwort wie der öffentliche TTR, ohne eigenen Abruf.
+  const [publicRanks, setPublicRanks] = useState<PlayerRanks | null>(null);
+  const [rankBadgesEnabled, setRankBadgesEnabled] = useState(true);
   // Stand je Quelle, wenn sie aus einem älteren Stand kommt (sonst null).
   const [historyFreshness, setHistoryFreshness] = useState<Freshness | null>(null);
   // Von wem der angezeigte Verlauf geteilt wurde (Snapshot einer Freigabe), sonst null.
@@ -260,12 +265,30 @@ export function usePlayerDetails() {
     };
   }, [routeClubKey, clubName]);
 
+  // Die Einstellung kann in den Einstellungen wechseln, also bei jedem Anzeigen des Profils neu lesen.
+  useFocusEffect(
+      useCallback(() => {
+        let active = true;
+
+        getRankBadgesEnabled()
+            .then((enabled) => {
+              if (active) setRankBadgesEnabled(enabled);
+            })
+            .catch(() => undefined);
+
+        return () => {
+          active = false;
+        };
+      }, []),
+  );
+
   // Öffentlicher Wert aus der Vereinsliste. Schlägt das fehl, bleibt einfach der Wert aus den Route-Parametern.
   useEffect(() => {
     let active = true;
 
     if (!keepRatingOnReload.current) {
       setPublicRating(null);
+      setPublicRanks(null);
       setRatingFreshness(null);
     }
 
@@ -279,6 +302,7 @@ export function usePlayerDetails() {
           if (!active) return;
 
           setPublicRating(response.data.rating);
+          setPublicRanks(response.data.ranks ?? null);
           setRatingFreshness(getFreshness(response.meta, response.data.rating?.asOf));
         })
         .catch(() => undefined);
@@ -635,6 +659,8 @@ export function usePlayerDetails() {
     onRefresh,
     displayName,
     clubName,
+    // Nur mit eingeschaltetem Ranglisten-Badge (Einstellungen > Darstellung).
+    ranks: rankBadgesEnabled ? publicRanks : null,
     history,
     historyIsEstimated,
     estimatePending,

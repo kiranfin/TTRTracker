@@ -100,7 +100,7 @@ export default function MatchDetailsScreen() {
           ) : null}
 
           {!loading && !error && showLineup && doubles.length > 0 ? <MatchSection title={t('match.doublesMatches')} rows={doubles} homeClub={homeClub} awayClub={awayClub} /> : null}
-          {!loading && !error && showLineup && singles.length > 0 ? <MatchSection title={t('match.singlesMatches')} rows={singles} homeClub={homeClub} awayClub={awayClub} collapseAfter={6} /> : null}
+          {!loading && !error && showLineup && singles.length > 0 ? <MatchSection title={t('match.singlesMatches')} rows={singles} homeClub={homeClub} awayClub={awayClub} /> : null}
         </ScrollView>
 
         {contactSheet}

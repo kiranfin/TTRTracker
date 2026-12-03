@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { ScrollView, Text } from 'react-native';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
@@ -27,6 +28,7 @@ export default function PlayerDetailsScreen() {
     const details = usePlayerDetails();
 
     const {
+        nuid,
         sharePlayer,
         refreshing,
         onRefresh,
@@ -39,6 +41,7 @@ export default function PlayerDetailsScreen() {
         error,
         currentTtr,
         ttrSource,
+        ranks,
         freshness,
         sharedBy,
         unavailableReason,
@@ -109,6 +112,23 @@ export default function PlayerDetailsScreen() {
                     ttr={currentTtr}
                     ttrDate={history?.ttrDate}
                     ttrSource={ttrSource}
+                    ranks={ranks}
+                    onShowInRanking={() =>
+                        router.push({
+                            pathname: '/rankings',
+                            // Das eigene Profil braucht keinen Spieler, die Rangliste kennt es.
+                            params: isMeProfile || !nuid
+                                ? {}
+                                : {
+                                    nuid,
+                                    name: displayName,
+                                    organization: clubOrganization ?? '',
+                                    clubNumber: clubNumber ?? '',
+                                    clubName: clubName ?? '',
+                                    gender: ranks?.gender ?? '',
+                                },
+                        })
+                    }
                     monthlyDelta={monthlyDelta}
                     loading={loading}
                     claimLoading={mePlayerLoading}

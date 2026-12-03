@@ -98,6 +98,8 @@ export default function SettingsScreen() {
     backgroundImageUri,
     eventsWidgetEnabled,
     handleToggleEventsWidget,
+    rankBadgesEnabled,
+    handleToggleRankBadges,
     authLoading,
     handleLogout,
     handleSelectMePlayer,
@@ -296,8 +298,22 @@ export default function SettingsScreen() {
                     thumbColor="#ffffff"
                 />
               </View>
+
+              <View style={styles.inlineRow}>
+                <IconTile icon="podium-outline" />
+                <Text style={[typography.body, styles.inlineTitle, { color: colors.text }]}>{t('settings.rankBadges')}</Text>
+                <Switch
+                    value={rankBadgesEnabled}
+                    onValueChange={(next) => {
+                      handleToggleRankBadges(next).catch(() => undefined);
+                    }}
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    thumbColor="#ffffff"
+                />
+              </View>
             </ListGroup>
             <Text style={[typography.caption, { color: colors.mutedText }]}>{t('settings.eventsWidgetDescription')}</Text>
+            <Text style={[typography.caption, { color: colors.mutedText }]}>{t('settings.rankBadgesDescription')}</Text>
           </View>
 
           <View style={styles.group}>

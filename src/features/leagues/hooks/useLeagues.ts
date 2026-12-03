@@ -30,6 +30,7 @@ export function useLeagues(season: string) {
   const [associations, setAssociations] = useState<LeagueAssociation[]>([]);
   const [myLeagues, setMyLeagues] = useState<MyLeague[]>([]);
   const [standings, setStandings] = useState<Record<string, LeagueStanding>>({});
+  const [ownOrganization, setOwnOrganization] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -89,6 +90,9 @@ export function useLeagues(season: string) {
 
     try {
       const club = await getMeClub();
+
+      // Der Verband des gespeicherten Vereins steht in der Verbandsliste vorn.
+      setOwnOrganization(club?.organization ?? null);
 
       if (club) {
         const teams = normalizeTeams(await ttApi.getClubTeams(club.organization, club.clubNumber));
@@ -227,5 +231,5 @@ export function useLeagues(season: string) {
     return standings[leagueKey(league)];
   }
 
-  return { associations, myLeagues, getStanding, loading, error, loadAssociations, refreshing, onRefresh, openAssociation, openMyLeague };
+  return { associations, ownOrganization, myLeagues, getStanding, loading, error, loadAssociations, refreshing, onRefresh, openAssociation, openMyLeague };
 }
