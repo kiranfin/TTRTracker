@@ -38,3 +38,12 @@ export async function countPlacedWidgets() {
 
   return lists.reduce((sum, list) => sum + list.length, 0);
 }
+
+/** Die Widgets einer Art auf dem Homescreen (jedes mit seiner Nummer). Ohne Bibliothek oder bei einem Fehler leer. */
+export async function listPlacedWidgets(name: string) {
+  const library = loadLibrary();
+
+  if (!library) return [];
+
+  return library.getWidgetInfo(name).catch(() => []);
+}

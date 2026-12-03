@@ -4,4 +4,14 @@ export const NEXT_MATCH_WIDGET = 'NextMatchWidget';
 export const COMBO_WIDGET = 'ComboWidget';
 export const SEASON_WIDGET = 'SeasonWidget';
 export const GOAL_WIDGET = 'GoalWidget';
-export const WIDGET_NAMES = [TTR_WIDGET, NEXT_MATCH_WIDGET, COMBO_WIDGET, SEASON_WIDGET, GOAL_WIDGET] as const;
+export const TABLE_WIDGET = 'TableWidget';
+export const SHORTCUTS_WIDGET = 'ShortcutsWidget';
+export const WIDGET_NAMES = [
+  TTR_WIDGET,
+  NEXT_MATCH_WIDGET,
+  COMBO_WIDGET,
+  SEASON_WIDGET,
+  GOAL_WIDGET,
+  TABLE_WIDGET,
+  SHORTCUTS_WIDGET,
+] as const;

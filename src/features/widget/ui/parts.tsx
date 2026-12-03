@@ -76,12 +76,14 @@ type FrameProps = {
   // Höhe des Widgets und der gezeichneten Fassung: ist mehr Platz da, sitzt der Inhalt vertikal zentriert
   height?: number;
   designHeight?: number;
+  // Eigener Innenabstand (Kacheln des Schnellzugriffs liegen enger am Rand)
+  pad?: number;
 };
 
 /** Die Fläche des Widgets: Farbe, Ecken, Innenabstand, ganze Fläche tippbar. */
-export function Frame({ surface, children, click = 'app', oneRow, dir = 'column', align, justify, gap, height, designHeight }: FrameProps) {
-  const padV = oneRow ? PAD_V_ONE_ROW : PAD_V;
-  const padH = oneRow ? PAD_H_ONE_ROW : PAD_H;
+export function Frame({ surface, children, click = 'app', oneRow, dir = 'column', align, justify, gap, height, designHeight, pad }: FrameProps) {
+  const padV = pad ?? (oneRow ? PAD_V_ONE_ROW : PAD_V);
+  const padH = pad ?? (oneRow ? PAD_H_ONE_ROW : PAD_H);
   const centered = height !== undefined && designHeight !== undefined && height > designHeight + 12;
 
   return (

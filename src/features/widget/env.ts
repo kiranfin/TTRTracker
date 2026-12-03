@@ -3,9 +3,12 @@ import { SIM_WIDGET_KEEP_MS } from '@/src/features/live-follow/simulator';
 import { getFollows } from '@/src/features/live-follow/storage';
 import { formatDayMonth, getTranslator, localeFor, type Translate } from '@/src/features/notifications/texts';
 import type { AppLanguage } from '@/src/i18n';
+import { getMeClub } from '@/src/storage/meClub';
 import { getTtrGoal } from '@/src/storage/ttrGoal';
 import { getReadableTextColor } from '@/src/theme/colorUtils';
 import { FOLLOW_BEFORE_START_MS } from '@/src/utils/liveMeetings';
+import { DEFAULT_SHORTCUTS, getShortcutsConfig, getTableConfig, type ShortcutTarget, type TableTeamRef } from './config';
+import { readTable, type WidgetTable } from './tables';
 import { getNextMatchEndMs, getNextMatchStartMs, readWidgetSnapshot, type WidgetNextMatch, type WidgetSnapshot } from './snapshot';
 
 // Alles, was ein Widget beim Zeichnen braucht. Wird frisch aus den Speichern gelesen, denn gezeichnet wird auch,
@@ -27,16 +30,35 @@ export type WidgetEnv = {
   followedIds: string[];
   // Das TTR Ziel aus den Einstellungen, null ohne Ziel (das Widget liest es beim Zeichnen selbst)
   goal: number | null;
+  // Der Verein aus den Einstellungen (Ziel der Kachel "Verein"), null ohne Verein
+  club: { organization: string; clubNumber: string } | null;
+  // Tabelle: die gewählte Mannschaft des Widgets (null: noch keine gewählt) und ihre gespeicherte Tabelle
+  tableTeam: TableTeamRef | null;
+  table: WidgetTable | null;
+  // Schnellzugriff: die gewählten Ziele des Widgets
+  shortcuts: ShortcutTarget[];
   now: number;
 };
 
-export async function loadWidgetEnv(): Promise<WidgetEnv> {
-  const [snapshot, { t, language }, accent, follows, goal] = await Promise.all([
+/** Was zu einem einzelnen Widget gehört (Mannschaft, Tabelle, Ziele). Ohne Nummer die Voreinstellung. */
+async function loadWidgetConfig(widgetId: number | undefined) {
+  if (widgetId === undefined) return { tableTeam: null, table: null, shortcuts: DEFAULT_SHORTCUTS };
+
+  const [tableTeam, shortcuts] = await Promise.all([getTableConfig(widgetId), getShortcutsConfig(widgetId)]);
+
+  return { tableTeam, table: tableTeam ? await readTable(tableTeam.teamId) : null, shortcuts };
+}
+
+/** Das Umfeld zum Zeichnen. `widgetId` ist die Nummer des Widgets auf dem Homescreen, für seine eigenen Einstellungen. */
+export async function loadWidgetEnv(widgetId?: number): Promise<WidgetEnv> {
+  const [snapshot, { t, language }, accent, follows, goal, club, config] = await Promise.all([
     readWidgetSnapshot(),
     getTranslator(),
     getStoredAccent(),
     getFollows().catch(() => []),
     getTtrGoal(),
+    getMeClub().catch(() => null),
+    loadWidgetConfig(widgetId),
   ]);
 
   return {
@@ -47,6 +69,8 @@ export async function loadWidgetEnv(): Promise<WidgetEnv> {
     foreground: getReadableTextColor(accent),
     followedIds: follows.map((follow) => follow.meetingId),
     goal,
+    club: club ? { organization: club.organization, clubNumber: club.clubNumber } : null,
+    ...config,
     now: Date.now(),
   };
 }

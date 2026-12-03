@@ -10,9 +10,12 @@ AppRegistry.registerHeadlessTask('LiveFollowTask', () => require('./src/features
 // es nur auf Android, andere Systeme laden sie gar nicht.
 if (Platform.OS === 'android') {
   /* eslint-disable @typescript-eslint/no-require-imports */
-  const { registerWidgetTaskHandler } = require('react-native-android-widget');
+  const { registerWidgetTaskHandler, registerWidgetConfigurationScreen } = require('react-native-android-widget');
 
   registerWidgetTaskHandler((props: unknown) => require('./src/features/widget/taskHandler').widgetTaskHandler(props));
+
+  // Einstellungen der Widgets Tabelle (Mannschaft) und Schnellzugriff (Ziele), eigene Activity ohne expo-router.
+  registerWidgetConfigurationScreen(require('./src/features/widget/config/WidgetConfigScreen').WidgetConfigScreen);
 
   // Das Widget zeichnet sich neu, wenn ein Spiel verfolgt oder nicht mehr verfolgt wird (Knopf, Live Stand).
   require('./src/features/widget/followSync').startWidgetFollowSync();
