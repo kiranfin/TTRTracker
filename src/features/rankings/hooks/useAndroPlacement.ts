@@ -5,14 +5,17 @@ import { useApiUpdates } from '@/src/hooks/useApiUpdates';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import type { AndroGender, AndroPlacementResponse } from '@/src/types/tttracker';
 import { describeApiError } from '@/src/utils/apiErrors';
-import { getMePlayerLookup } from '../me';
+import { getMePlayerLookup, type MePlayerLookup } from '../me';
 import { getRankingFreshness } from '../utils';
 
 const PLACEMENT_PATH = '/api/rankings/andro/placement';
 
 // "Meine Platzierung": der Ausschnitt um den eigenen Platz in der deutschen Rangliste. Er folgt nur dem
 // Geschlechtsfilter. Der eigene Platz kommt aus der Vereinsliste, die meist schon im Cache liegt.
-export function useAndroPlacement(gender: AndroGender) {
+//
+// Mit `focus` (Profil eines anderen Spielers) gilt der Ausschnitt diesem Spieler. `hasMe` meint dann trotzdem das
+// Ich Profil, weil die Tabelle daran die eigene Zeile erkennt.
+export function useAndroPlacement(gender: AndroGender, focus?: MePlayerLookup | null) {
   const { t } = useI18n();
 
   const [response, setResponse] = useState<AndroPlacementResponse | null>(null);
@@ -33,12 +36,14 @@ export function useAndroPlacement(gender: AndroGender) {
           setHasMe(me !== null);
           setMeNuid(me?.nuid ?? null);
 
-          if (!me) {
+          const target = focus ?? me;
+
+          if (!target) {
             setResponse(null);
             return;
           }
 
-          setResponse(await ttApi.getAndroPlacement(me.nuid, me.lookup, gender));
+          setResponse(await ttApi.getAndroPlacement(target.nuid, target.lookup, gender));
         } catch (loadError) {
           if (!silent) setResponse(null);
           setError(describeApiError(loadError, t, 'rankings.placementLoadError'));
@@ -46,7 +51,8 @@ export function useAndroPlacement(gender: AndroGender) {
           setLoading(false);
         }
       },
-      [gender, t],
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [gender, t, focus?.nuid],
   );
 
   useEffect(() => {

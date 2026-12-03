@@ -23,6 +23,8 @@ type PlacementSectionProps = {
   freshness: Freshness | null;
   // Ein Verbands oder Altersfilter ist aktiv: die Platzierung zählt trotzdem in ganz Deutschland.
   narrowed: boolean;
+  // Name des Spielers, wenn es nicht der eigene ist (Rangliste aus einem fremden Profil).
+  subjectName?: string;
   onRetry: () => void;
   onPressEntry: (entry: AndroRankingEntry) => void;
 };
@@ -46,6 +48,7 @@ export function PlacementSection({
                                    error,
                                    freshness,
                                    narrowed,
+                                   subjectName,
                                    onRetry,
                                    onPressEntry,
                                  }: PlacementSectionProps) {
@@ -70,9 +73,19 @@ export function PlacementSection({
         </View>
     );
   } else if (!data || !data.found) {
-    body = <Note icon="help-circle-outline" text={t('rankings.placementNotFound')} />;
+    body = (
+        <Note
+            icon="help-circle-outline"
+            text={subjectName ? t('rankings.placementNotFoundOther', { name: subjectName }) : t('rankings.placementNotFound')}
+        />
+    );
   } else if (!data.in_filter) {
-    body = <Note icon="swap-horizontal-outline" text={t('rankings.placementNotInFilter')} />;
+    body = (
+        <Note
+            icon="swap-horizontal-outline"
+            text={subjectName ? t('rankings.placementNotInFilterOther', { name: subjectName }) : t('rankings.placementNotInFilter')}
+        />
+    );
   } else {
     body = (
         <>
@@ -97,7 +110,7 @@ export function PlacementSection({
 
   return (
       <View style={styles.section}>
-        <SectionHeader variant="label" title={t('rankings.placementTitle')} meta={meta} />
+        <SectionHeader variant="label" title={subjectName ? t('rankings.placementTitleOf', { name: subjectName }) : t('rankings.placementTitle')} meta={meta} />
 
         <View style={[styles.placementCard, { backgroundColor: colors.card, borderColor: colors.border }]}>{body}</View>
 

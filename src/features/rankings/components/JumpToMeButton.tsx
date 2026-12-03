@@ -7,7 +7,7 @@ import { hapticSelection } from '@/src/utils/haptics';
 import { styles } from '../styles';
 
 // "Zu mir springen": scrollt zur Sektion "Meine Platzierung", ohne die Tabelle zu verändern.
-export function JumpToMeButton({ onPress }: { onPress: () => void }) {
+export function JumpToMeButton({ onPress, label }: { onPress: () => void; label?: string }) {
   const { colors } = useTheme();
   const { t } = useI18n();
 
@@ -24,7 +24,7 @@ export function JumpToMeButton({ onPress }: { onPress: () => void }) {
           ]}
       >
         <Ionicons name="locate-outline" size={16} color={colors.primary} />
-        <Text style={[typography.metaStrong, { color: colors.primary }]}>{t('rankings.jumpToMe')}</Text>
+        <Text style={[typography.metaStrong, { color: colors.primary }]}>{label ?? t('rankings.jumpToMe')}</Text>
       </Pressable>
   );
 }

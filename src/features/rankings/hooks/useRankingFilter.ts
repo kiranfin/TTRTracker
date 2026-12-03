@@ -55,9 +55,10 @@ export function useRankingFilter() {
     };
   }, []);
 
-  const setFilter = useCallback((next: RankingFilter) => {
+  // persist: false für eine Ansicht, die nicht zum Standard werden soll (Rangliste zu einem fremden Profil).
+  const setFilter = useCallback((next: RankingFilter, persist = true) => {
     setFilterState(next);
-    setRankingFilter(next).catch(() => undefined);
+    if (persist) setRankingFilter(next).catch(() => undefined);
   }, []);
 
   const own = useMemo(
