@@ -28,8 +28,18 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: 'new', de: 'Neuigkeiten nach Updates', en: 'What\'s new after updates' },
       { type: 'design', de: 'Widgets überarbeitet', en: 'Widgets redesigned' },
       { type: 'design', de: 'Hinweisfenster im Design der App', en: 'Dialogs in the app design' },
+      {
+        type: 'design',
+        de: 'Live Benachrichtigung übersichtlicher: Vereine mit Stand, laufende Spiele',
+        en: 'Clearer live notification: clubs with the score, games in play',
+      },
       { type: 'design', de: 'Eigene Icons für Vereine, Mannschaften, Spiele, TTR und Live', en: 'Custom icons for clubs, teams, matches, TTR and live' },
       { type: 'improved', de: 'Live Stände schneller und sparsamer', en: 'Faster live scores with less data' },
+      {
+        type: 'improved',
+        de: 'Live Stand in Now Bar, Benachrichtigung, Spielseite und Spiellisten deutlich aktueller',
+        en: 'Live score in the Now Bar, notification, match page and match lists much more up to date',
+      },
       { type: 'improved', de: 'Verständlichere Fehlermeldungen', en: 'Clearer error messages' },
       {
         type: 'improved',
@@ -37,6 +47,7 @@ export const CHANGELOG: ChangelogRelease[] = [
         en: 'TTR calculator with several opponents and an automatic factor',
       },
       { type: 'fixed', de: 'Live Updates im Hintergrund', en: 'Live updates in the background' },
+      { type: 'fixed', de: 'Tipp auf die Live Benachrichtigung öffnet das Spiel', en: 'Tapping the live notification opens the match' },
       {
         type: 'fixed',
         de: 'Registrierung, Login und Passwort Reset mit klaren Fehlermeldungen statt Serverfehler',

@@ -217,3 +217,17 @@ export async function shouldShowNowBarHint() {
 export async function markNowBarHintShown() {
   await AsyncStorage.setItem(STORAGE_NOW_BAR_HINT, '1').catch(() => undefined);
 }
+
+/**
+ * Pfad der Seite, die der letzte Tipp auf eine Live Benachrichtigung öffnen soll ("/match/123?homeTeam=..."), null
+ * ohne. Nur einmal lesbar. Kommt aus dem deepLink des Zustands (buildFollowDeepLink), ohne das Schema der App.
+ */
+export function consumeFollowOpenPath() {
+  const link = LiveFollow.consumeOpenRequest();
+
+  if (!link) return null;
+
+  return `/${link.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')}`;
+}
+
+export const addFollowOpenListener = LiveFollow.addOpenListener;

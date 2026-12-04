@@ -23,6 +23,10 @@ object LiveFollowNotifications {
 
     private const val DEFAULT_ACCENT = 0xFF2563EB.toInt()
 
+    // Tipp auf die Benachrichtigung: Aktion und Extra mit dem Link der Spielseite (siehe openIntent)
+    const val ACTION_OPEN = "expo.modules.livefollow.OPEN"
+    const val EXTRA_OPEN_LINK = "expo.modules.livefollow.OPEN_LINK"
+
     // Unterschiedliche ID Bereiche für die laufende und die Endstand Benachrichtigung einer Begegnung.
     fun ongoingId(meetingId: String) = (meetingId.hashCode() and 0x3fffffff) * 2
 
@@ -76,10 +80,16 @@ object LiveFollowNotifications {
         manager.createNotificationChannel(channel)
     }
 
+    // Der Tipp startet die App direkt (ohne Link) und gibt das Ziel als Extra mit. JS navigiert dann selbst dorthin,
+    // wie bei den übrigen Benachrichtigungen der App (LiveFollowModule, Event onOpenRequested).
+    // Eigene Aktion statt MAIN: sonst holt Android bei laufender App nur die Aufgabe nach vorn, ohne onNewIntent.
     private fun openIntent(context: Context, data: FollowData): PendingIntent {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(data.deepLink))
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val intent = Intent(ACTION_OPEN)
             .setPackage(context.packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .apply { launch?.component?.let { component = it } }
+            .putExtra(EXTRA_OPEN_LINK, data.deepLink)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
         return PendingIntent.getActivity(
             context,
@@ -137,8 +147,8 @@ object LiveFollowNotifications {
         if (subText.isNotBlank()) builder.setSubText(subText)
         if (data.shortText.isNotBlank()) builder.setShortCriticalText(data.shortText)
 
-        // Keine Leiste: Stand und Mannschaften stehen als Text da. Aufgeklappt kommen Spiele und laufende Partien dazu.
-        // BigTextStyle ersetzt aufgeklappt die zweite Zeile, deshalb steht sie dort noch einmal vorn.
+        // Keine Leiste: Vereine und Stand stehen im Titel. Aufgeklappt kommen laufende und zuletzt entschiedene Spiele
+        // dazu. BigTextStyle ersetzt aufgeklappt die zweite Zeile, deshalb steht sie dort noch einmal vorn.
         if (data.detailText.isNotBlank()) {
             val bigText = listOf(data.scoreText, data.detailText).filter { it.isNotBlank() }.joinToString("\n")
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))

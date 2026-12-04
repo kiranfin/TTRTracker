@@ -1,5 +1,6 @@
 import { buildLocalComparison } from '../features/player-compare/localCompare';
 import { ApiError, apiGet, apiPeek } from './client';
+import { fetchMeetingLiveFromDevice } from './myttLive';
 import { getLocalMyttCookie } from '../storage/myttSession';
 import { withMyttSession } from './myttData';
 import { myttDirect } from './myttDirect';
@@ -25,6 +26,11 @@ import { liveToScore } from '../utils/liveMeetings';
 
 // Das Backend kennt /score noch nicht (alte Version, 404 ohne Fehlercode): bis zum Neustart gleich /live nehmen.
 let scoreEndpointMissing = false;
+
+function isMissingRoute(error: unknown) {
+  // Nur die unbekannte Route des Backends, nicht ein Fehler des Spielberichts (der hat einen Code).
+  return error instanceof ApiError && error.status === 404 && !error.code;
+}
 
 function findFirstArray(value: unknown, depth = 0): unknown[] | null {
   if (depth > 6) return null;
@@ -424,6 +430,11 @@ export const ttApi = {
     return apiGet<unknown>(`/api/meetings/${segment(meetingId)}/live`, undefined, options);
   },
 
+  // Laufende Begegnung frisch von myTischtennis, abgerufen vom Gerät selbst (siehe myttLive). Gleiche Form wie /live.
+  getMeetingLiveFromDevice(meetingId: string, options?: { signal?: AbortSignal }) {
+    return fetchMeetingLiveFromDevice(meetingId, options);
+  },
+
   // Schlanker Spielstand für Listen und Benachrichtigungen. Kennt das Backend den Endpunkt noch nicht, kommt der
   // volle Spielbericht und wird in dieselbe Form gebracht.
   async getMeetingScore(meetingId: string, options?: { maxAgeMs?: number }): Promise<MeetingScoreResponse> {
@@ -431,14 +442,23 @@ export const ttApi = {
       try {
         return await apiGet<MeetingScoreResponse>(`/api/meetings/${segment(meetingId)}/score`, undefined, options);
       } catch (error) {
-        // Nur die unbekannte Route des Backends, nicht ein Fehler des Spielberichts (der hat einen Code).
-        if (!(error instanceof ApiError && error.status === 404 && !error.code)) throw error;
+        if (!isMissingRoute(error)) throw error;
 
         scoreEndpointMissing = true;
       }
     }
 
     return liveToScore(await ttApi.getMeetingLive(meetingId, options));
+  },
+
+  /** Wie getMeetingLiveFromDevice, aber als schlanker Spielstand (Benachrichtigung, Now Bar, Widget). */
+  async getMeetingScoreFromDevice(
+    meetingId: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<MeetingScoreResponse & { quotaRemaining: number | null }> {
+    const response = await fetchMeetingLiveFromDevice(meetingId, options);
+
+    return { ...liveToScore(response), quotaRemaining: response.quotaRemaining };
   },
 
   async getLeagueAssociations() {

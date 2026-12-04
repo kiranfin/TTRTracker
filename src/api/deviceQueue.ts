@@ -50,7 +50,8 @@ export async function runOnDevice<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-function parseQuota(header: string | null) {
+/** Restkontingent aus dem ratelimit Header von myTischtennis, null ohne Header. */
+export function parseQuota(header: string | null) {
   const remaining = header?.match(/\br=(\d+)/)?.[1];
   const resetSeconds = header?.match(/\bt=(\d+)/)?.[1];
 

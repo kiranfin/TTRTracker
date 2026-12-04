@@ -17,14 +17,14 @@ export type FollowLabels = {
 /** Alles, was die Benachrichtigung einer Begegnung zeigt. Die Texte sind schon übersetzt. */
 export type FollowNotificationState = {
   meetingId: string;
-  // Erste Zeile, fett: der Stand, vor dem Beginn die Mannschaften
+  // Erste Zeile, fett: Vereine mit dem Stand in der Mitte, vor dem Beginn "A gegen B"
   title: string;
-  // Zweite Zeile: die Mannschaften, vor dem Beginn die Uhrzeit
+  // Zweite Zeile: laufende und entschiedene Spiele, vor dem Beginn die Uhrzeit, am Ende "Endstand"
   scoreText: string;
   // Chip in der Statusleiste, z. B. "5:3"
   shortText: string;
   subText: string;
-  // Weitere Zeilen, wenn die Benachrichtigung aufgeklappt ist (Spiele, laufende Partien)
+  // Weitere Zeilen, wenn die Benachrichtigung aufgeklappt ist (laufende und zuletzt entschiedene Spiele)
   detailText: string;
   // Ein Eintrag pro Spiel des Mannschaftskampfs (zeigt die Benachrichtigung derzeit nicht als Leiste)
   segments: FollowSegment[];
@@ -45,6 +45,7 @@ export type SamsungNowBarMode = 'none' | 'allApps' | 'needsSetting' | 'automatio
 
 type StopRequestedEvent = { meetingId: string };
 type ScheduledWakeEvent = Record<string, never>;
+type OpenRequestedEvent = { link: string };
 
 type Subscription = { remove: () => void };
 
@@ -62,8 +63,11 @@ type NativeLiveFollow = {
   moveToBackground?(): boolean;
   scheduleWake(delayMs: number): void;
   cancelScheduledWake(): void;
+  // Fehlt in Dev Clients, die vor dem Tipp zur Spielseite gebaut wurden
+  consumeOpenRequest?(): string | null;
   addListener(eventName: 'onStopRequested', listener: (event: StopRequestedEvent) => void): Subscription;
   addListener(eventName: 'onScheduledWake', listener: (event: ScheduledWakeEvent) => void): Subscription;
+  addListener(eventName: 'onOpenRequested', listener: (event: OpenRequestedEvent) => void): Subscription;
 };
 
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<NativeLiveFollow>('LiveFollow') : null;
@@ -139,6 +143,21 @@ export function cancelScheduledWake() {
 
 export function addScheduledWakeListener(listener: () => void): Subscription {
   const subscription = native?.addListener('onScheduledWake', () => listener());
+
+  return subscription ?? { remove: () => undefined };
+}
+
+/**
+ * Link der Seite, die ein Tipp auf die Benachrichtigung öffnen soll (deepLink des Zustands), null ohne. Nur einmal
+ * lesbar. Beim kalten Start einmal beim Start abholen, bei laufender App nach addOpenListener.
+ */
+export function consumeOpenRequest(): string | null {
+  return native?.consumeOpenRequest?.() ?? null;
+}
+
+/** Auf die Benachrichtigung wurde getippt, während die App lief. Das Ziel kommt aus consumeOpenRequest. */
+export function addOpenListener(listener: () => void): Subscription {
+  const subscription = native?.addListener('onOpenRequested', () => listener());
 
   return subscription ?? { remove: () => undefined };
 }
