@@ -47,6 +47,7 @@ export const CHANGELOG: ChangelogRelease[] = [
         en: 'TTR calculator with several opponents and an automatic factor',
       },
       { type: 'fixed', de: 'Live Updates im Hintergrund', en: 'Live updates in the background' },
+      { type: 'fixed', de: 'Freigabe erstellen hängt nicht mehr', en: 'Creating a grant no longer gets stuck' },
       { type: 'fixed', de: 'Tipp auf die Live Benachrichtigung öffnet das Spiel', en: 'Tapping the live notification opens the match' },
       {
         type: 'fixed',

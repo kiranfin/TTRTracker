@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { appAlert } from '@/src/components/AppDialog';
+import { Alert } from 'react-native';
 
 import { deleteMyttCookie, getMyttStatus, uploadMyttSnapshot } from '@/src/api/mytt';
 import { ApiError } from '@/src/api/client';
@@ -60,6 +60,8 @@ async function setSnapshotConsent(value: boolean) {
 }
 
 // Einwilligung "Snapshots teilen". Antwort true bei "Teilen", gemerkt wird sie auf dem Gerät.
+// Bewusst der native Dialog: er kommt aus dem Freigabe Sheet heraus und muss sicher darüber stehen. Der
+// App Dialog hängt im Root Layout und kann hinter einem offenen Sheet verschwinden, dann wartet die App endlos.
 export function confirmSnapshotSharing(t: Translate) {
   return new Promise<boolean>((resolve) => {
     const done = (value: boolean) => {
@@ -68,7 +70,7 @@ export function confirmSnapshotSharing(t: Translate) {
       resolve(value);
     };
 
-    appAlert(
+    Alert.alert(
         t('settings.shareConsentTitle'),
         t('settings.shareConsentBody'),
         [

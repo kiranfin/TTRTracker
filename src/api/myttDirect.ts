@@ -2,8 +2,11 @@ import type { PlayerTtrHistoryResponse, PlayerTtrResponse } from '../types/tttra
 import { ApiError } from './client';
 import { isDevicePaused, parseRetryAfterMs } from './devicePause';
 import { noteQuota, runOnDevice } from './deviceQueue';
+import { fetchWithTimeout } from './fetchTimeout';
 
 const MYTT_API_URL = 'https://www.mytischtennis.de';
+// Hängt myTischtennis, soll die App nach dieser Zeit aufgeben und den letzten Stand zeigen.
+const MYTT_TIMEOUT_MS = 20_000;
 
 export type HeadToHeadResult = {
     data: unknown[];
@@ -50,16 +53,20 @@ async function requestMytt(params: { method: 'GET' | 'POST'; path: string; cooki
 
     const { response, text } = await runOnDevice(async () => {
         const startedAt = Date.now();
-        const result = await fetch(url, {
-            method: params.method,
-            credentials: 'omit',
-            headers: {
-                Accept: 'application/json',
-                Cookie: params.cookie,
-                ...(params.body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+        const result = await fetchWithTimeout(
+            url,
+            {
+                method: params.method,
+                credentials: 'omit',
+                headers: {
+                    Accept: 'application/json',
+                    Cookie: params.cookie,
+                    ...(params.body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+                },
+                body: params.body?.toString(),
             },
-            body: params.body?.toString(),
-        });
+            MYTT_TIMEOUT_MS,
+        );
 
         noteQuota(result.headers.get('ratelimit'), { method: params.method, url, status: result.status, durationMs: Date.now() - startedAt });
 

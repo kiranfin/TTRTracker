@@ -1,10 +1,14 @@
 import { getAccessToken } from '../storage/authToken';
 import { recordBackendRequest } from './debugStats';
 import { ensureApiTargetLoaded, getApiBaseUrlForTarget, getApiTarget } from './apiTarget';
+import { fetchWithTimeout } from './fetchTimeout';
 import { relayGet } from './relay';
 import { cachedGet, peekCachedGet } from './responseCache';
 
 export { clearApiCache, invalidateApiCache } from './responseCache';
+
+// So lange wartet die App auf eine Antwort des Backends, bevor sie mit einem Fehler abbricht.
+const REQUEST_TIMEOUT_MS = 30_000;
 
 export class ApiError extends Error {
   status?: number;
@@ -141,11 +145,15 @@ export async function apiRequest<T>(
   let response: Response;
 
   try {
-    response = await fetch(buildUrl(path, options.params), {
-      method,
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    });
+    response = await fetchWithTimeout(
+        buildUrl(path, options.params),
+        {
+          method,
+          headers,
+          body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        },
+        REQUEST_TIMEOUT_MS
+    );
   } catch (networkError) {
     recordBackendRequest({ method, path, status: 'ERR', durationMs: Date.now() - startedAt });
     throw networkError;

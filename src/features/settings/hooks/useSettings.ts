@@ -669,18 +669,20 @@ export function useSettings() {
   }
 
   async function handleCreateGrant() {
-    setGrantLoading('create');
     setGrantMessage(null);
 
+    let meNuid: string | null;
+
+    // Geteilt wird der Stand, den das Gerät von myTischtennis holt: dafür braucht es die Verbindung auf
+    // dem Gerät, den eigenen Spieler und die Einwilligung. Das alles klärt sich vor dem Ladekreis, damit der
+    // Knopf nicht dreht, während die App auf eine Antwort im Dialog wartet.
     try {
-      // Geteilt wird der Stand, den das Gerät von myTischtennis holt: dafür braucht es die Verbindung auf
-      // dem Gerät, den eigenen Spieler und die Einwilligung.
       if (!(await getLocalMyttCookie())) {
         setGrantMessage(t('settings.shareNeedsConnect'));
         return;
       }
 
-      const meNuid = await getMePlayerNuid();
+      meNuid = await getMePlayerNuid();
 
       if (!meNuid) {
         setGrantMessage(t('settings.shareNeedsPlayer'));
@@ -688,7 +690,14 @@ export function useSettings() {
       }
 
       if (!(await hasSnapshotConsent()) && !(await confirmSnapshotSharing(t))) return;
+    } catch (error) {
+      setGrantMessage(messageOf(error, t, 'settings.grantCreateError'));
+      return;
+    }
 
+    setGrantLoading('create');
+
+    try {
       await createMyttGrant({
         granteeUsername: grantUsername.trim(),
         scopes: ['ttr:read', 'ttr_history:read'],
