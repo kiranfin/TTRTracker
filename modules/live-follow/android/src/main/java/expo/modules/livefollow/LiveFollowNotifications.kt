@@ -9,7 +9,6 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -142,38 +141,7 @@ object LiveFollowNotifications {
             }
         }
 
-        // Samsung One UI can filter third-party ongoing notifications from the Now Bar.
-        // These undocumented compatibility extras are only added on Samsung devices that
-        // expose Android 16+ promoted-notification support. Do not add Samsung's other
-        // undocumented style/decoration extras here: they can prevent promotion on some builds.
-        addSamsungNowBarCompatibility(context, builder)
-
         return builder.build()
-    }
-
-    /**
-     * Samsung-specific compatibility for third-party Android Live Updates.
-     * This is intentionally limited to Samsung + Android 16+ + the runtime
-     * promoted-notification capability. Other manufacturers use the standard
-     * Android Live Update implementation without vendor-specific extras.
-     */
-    private fun addSamsungNowBarCompatibility(
-        context: Context,
-        builder: NotificationCompat.Builder,
-    ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA ||
-            !Build.MANUFACTURER.equals("samsung", ignoreCase = true)
-        ) {
-            return
-        }
-
-        val notificationManager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (!notificationManager.canPostPromotedNotifications()) return
-
-        builder.addExtras(Bundle().apply {
-            putBoolean("android.ongoingActivityNoti.automation", true)
-            putString("android.ongoingActivityNoti.automationPackage", context.packageName)
-        })
     }
 
     /** Der Endstand: eine normale, wegwischbare Benachrichtigung. */

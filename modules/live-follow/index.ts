@@ -35,6 +35,7 @@ export type FollowNotificationState = {
 };
 
 type StopRequestedEvent = { meetingId: string };
+type ScheduledWakeEvent = Record<string, never>;
 
 type Subscription = { remove: () => void };
 
@@ -47,7 +48,10 @@ type NativeLiveFollow = {
   getActive(): string[];
   canPostPromoted(): boolean;
   openPromotionSettings(): void;
+  scheduleWake(delayMs: number): void;
+  cancelScheduledWake(): void;
   addListener(eventName: 'onStopRequested', listener: (event: StopRequestedEvent) => void): Subscription;
+  addListener(eventName: 'onScheduledWake', listener: (event: ScheduledWakeEvent) => void): Subscription;
 };
 
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<NativeLiveFollow>('LiveFollow') : null;
@@ -94,6 +98,21 @@ export function openPromotionSettings() {
 /** Beenden kam aus der Benachrichtigung (Knopf oder Wegwischen). */
 export function addStopListener(listener: (meetingId: string) => void): Subscription {
   const subscription = native?.addListener('onStopRequested', (event) => listener(event.meetingId));
+
+  return subscription ?? { remove: () => undefined };
+}
+
+/** Plant einen Hintergrund-Weckruf im nativen Foreground Service (unabhängig von RN-JS-Timern). */
+export function scheduleWake(delayMs: number) {
+  native?.scheduleWake(Math.max(0, delayMs));
+}
+
+export function cancelScheduledWake() {
+  native?.cancelScheduledWake();
+}
+
+export function addScheduledWakeListener(listener: () => void): Subscription {
+  const subscription = native?.addListener('onScheduledWake', () => listener());
 
   return subscription ?? { remove: () => undefined };
 }

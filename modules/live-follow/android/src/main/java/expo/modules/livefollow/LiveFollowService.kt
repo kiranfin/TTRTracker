@@ -3,7 +3,10 @@ package expo.modules.livefollow
 import android.app.Notification
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.util.Log
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import com.facebook.react.HeadlessJsTaskService
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.jstasks.HeadlessJsTaskConfig
@@ -21,6 +24,7 @@ class LiveFollowService : HeadlessJsTaskService() {
         const val ACTION_STOP = "expo.modules.livefollow.STOP"
         const val EXTRA_ID = "meetingId"
         const val TASK_KEY = "LiveFollowTask"
+        private const val TAG = "LiveFollowService"
 
         @Volatile
         var instance: LiveFollowService? = null
@@ -30,12 +34,18 @@ class LiveFollowService : HeadlessJsTaskService() {
     private var foregroundId: String? = null
     private var taskStarted = false
 
+    // Separater Android-Handler: React Native 0.81.5 plant setTimeout/setInterval über Choreographer-Frames.
+    // One UI kann diese Frames im Hintergrund stoppen, während Handler.postDelayed weiterläuft.
+    private val wakeHandler = Handler(Looper.getMainLooper())
+    private var scheduledWake: Runnable? = null
+
     override fun onCreate() {
         super.onCreate()
         instance = this
     }
 
     override fun onDestroy() {
+        cancelScheduledJsWake()
         instance = null
 
         // Laufende Benachrichtigungen lassen sich nicht wegwischen, sie dürfen ohne Dienst nicht stehen bleiben.
@@ -98,6 +108,28 @@ class LiveFollowService : HeadlessJsTaskService() {
             taskStarted = true
             super.onStartCommand(intent, flags, startId)
         }
+    }
+
+    /** Plant den nächsten JS-Schleifen-Wake-up unabhängig von React-Native-Timern. */
+    @Synchronized
+    fun scheduleJsWake(delayMs: Long) {
+        scheduledWake?.let(wakeHandler::removeCallbacks)
+
+        val runnable = Runnable {
+            synchronized(this) { scheduledWake = null }
+            Log.d(TAG, "Dispatch scheduled Headless-JS wake")
+            LiveFollowModule.emitScheduledWake()
+        }
+
+        scheduledWake = runnable
+        Log.d(TAG, "Schedule Headless-JS wake in ${delayMs.coerceAtLeast(0L)}ms")
+        wakeHandler.postDelayed(runnable, delayMs.coerceAtLeast(0L))
+    }
+
+    @Synchronized
+    fun cancelScheduledJsWake() {
+        scheduledWake?.let(wakeHandler::removeCallbacks)
+        scheduledWake = null
     }
 
     private fun startForegroundCompat(id: Int, notification: Notification) {

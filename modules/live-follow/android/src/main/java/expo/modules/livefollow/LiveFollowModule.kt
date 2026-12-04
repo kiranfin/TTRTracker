@@ -60,6 +60,11 @@ class LiveFollowModule : Module() {
         fun emitStopRequested(meetingId: String) {
             current?.sendEvent("onStopRequested", mapOf("meetingId" to meetingId))
         }
+
+        /** Weckt den Headless Task, wenn der native Handler seine Wartezeit erreicht hat. */
+        fun emitScheduledWake() {
+            current?.sendEvent("onScheduledWake", emptyMap<String, Any>())
+        }
     }
 
     private val context: Context
@@ -68,7 +73,7 @@ class LiveFollowModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("LiveFollow")
 
-        Events("onStopRequested")
+        Events("onStopRequested", "onScheduledWake")
 
         OnCreate {
             current = this@LiveFollowModule
@@ -101,6 +106,15 @@ class LiveFollowModule : Module() {
 
         Function("getActive") {
             LiveFollowRegistry.ids()
+        }
+
+        // Native Handler statt setTimeout: One UI kann React-Native-Timer im Hintergrund pausieren.
+        Function("scheduleWake") { delayMs: Double ->
+            LiveFollowService.instance?.scheduleJsWake(delayMs.toLong().coerceAtLeast(0L))
+        }
+
+        Function("cancelScheduledWake") {
+            LiveFollowService.instance?.cancelScheduledJsWake()
         }
 
         // Ab Android 16 darf der Nutzer Live Updates pro App abschalten.
