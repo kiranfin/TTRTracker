@@ -35,6 +35,10 @@ object SamsungNowBar {
 
     // Schlüssel der Entwickleroption "Live notifications for all apps" (Settings.Secure, 1 = an). Nicht dokumentiert.
     private const val KEY_ALL_APPS = "enable_notification_nowbar_test"
+
+    // Name des Eintrags in der Liste der Entwickleroptionen (aus sec_development_settings.xml der Samsung Einstellungen).
+    // Er ist nicht derselbe wie der gespeicherte Wert oben, nur dieser Name wird beim Sprung gefunden.
+    private const val PREFERENCE_KEY_ALL_APPS = "notification_nowbar_test"
     private const val EXTRA_AUTOMATION = "android.ongoingActivityNoti.automation"
     private const val EXTRA_AUTOMATION_PACKAGE = "android.ongoingActivityNoti.automationPackage"
 
@@ -90,8 +94,8 @@ object SamsungNowBar {
     fun openDeveloperOptions(context: Context) {
         val intent = if (developerOptionsEnabled(context)) {
             Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
-                .putExtra(EXTRA_FRAGMENT_ARG_KEY, KEY_ALL_APPS)
-                .putExtra(EXTRA_SHOW_FRAGMENT_ARGS, Bundle().apply { putString(EXTRA_FRAGMENT_ARG_KEY, KEY_ALL_APPS) })
+                .putExtra(EXTRA_FRAGMENT_ARG_KEY, PREFERENCE_KEY_ALL_APPS)
+                .putExtra(EXTRA_SHOW_FRAGMENT_ARGS, Bundle().apply { putString(EXTRA_FRAGMENT_ARG_KEY, PREFERENCE_KEY_ALL_APPS) })
         } else {
             Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
         }
