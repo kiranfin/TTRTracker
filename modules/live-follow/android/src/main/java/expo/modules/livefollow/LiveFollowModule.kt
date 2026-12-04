@@ -65,6 +65,20 @@ class LiveFollowModule : Module() {
         fun emitScheduledWake() {
             current?.sendEvent("onScheduledWake", emptyMap<String, Any>())
         }
+
+        // Ziel eines Tipps auf die Benachrichtigung, bis JS es mit consumeOpenRequest abholt.
+        @Volatile
+        private var pendingOpenLink: String? = null
+
+        /** Link der Spielseite aus dem Intent des Tipps (siehe LiveFollowNotifications.openIntent), nur einmal lesbar. */
+        private fun takeOpenLink(intent: Intent): String? {
+            if (intent.action != LiveFollowNotifications.ACTION_OPEN) return null
+
+            val link = intent.getStringExtra(LiveFollowNotifications.EXTRA_OPEN_LINK)?.takeIf { it.isNotBlank() }
+            intent.removeExtra(LiveFollowNotifications.EXTRA_OPEN_LINK)
+
+            return link
+        }
     }
 
     private val context: Context
@@ -73,7 +87,7 @@ class LiveFollowModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("LiveFollow")
 
-        Events("onStopRequested", "onScheduledWake")
+        Events("onStopRequested", "onScheduledWake", "onOpenRequested")
 
         OnCreate {
             current = this@LiveFollowModule
@@ -81,6 +95,22 @@ class LiveFollowModule : Module() {
 
         OnDestroy {
             if (current === this@LiveFollowModule) current = null
+        }
+
+        // Tipp auf die Benachrichtigung bei laufender App: JS holt das Ziel mit consumeOpenRequest ab.
+        OnNewIntent { intent ->
+            val link = takeOpenLink(intent) ?: return@OnNewIntent
+
+            pendingOpenLink = link
+            sendEvent("onOpenRequested", mapOf("link" to link))
+        }
+
+        // Ziel des letzten Tipps, null ohne. Beim kalten Start steht es im Intent, mit dem die App gestartet wurde.
+        Function("consumeOpenRequest") {
+            val link = pendingOpenLink ?: appContext.currentActivity?.intent?.let { takeOpenLink(it) }
+
+            pendingOpenLink = null
+            link
         }
 
         // Startet den Dienst für eine Begegnung. false, wenn das System den Start verweigert.

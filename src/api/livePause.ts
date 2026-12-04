@@ -2,13 +2,21 @@ import { ApiError } from './client';
 import { getDevicePausedUntil, DEFAULT_PAUSE_MS } from './devicePause';
 import { getApiPausedUntil } from './responseCache';
 
-// Gemeinsame Bremse für das Live Polling: solange das Backend (429) oder das Gerät selbst bei myTischtennis
-// pausiert, würden Abrufe nur den alten Stand aus dem Zwischenspeicher liefern. Dann lieber gar nicht erst fragen.
+// Gemeinsame Bremse für das Live Polling. Ein Live Stand kommt auf zwei Wegen: direkt vom Handy bei myTischtennis
+// (myttLive) oder über das Backend. Jeder Weg hat seine eigene Pause. Erst wenn beide pausieren, lohnt kein Abruf.
+// Das Backend kann für Stunden gesperrt sein (Verifizierung bei myTischtennis), das Handy fragt dann trotzdem selbst.
 
-/** Ende der längeren der beiden Pausen für Spielberichte, 0 ohne Pause. */
-export function getSharedPausedUntil() {
-  // Auch die Pause nur für Spielberichte (Backend kappt Live Stände) bremst das Live Polling.
-  return Math.max(getApiPausedUntil('/api/meetings/'), getDevicePausedUntil());
+/** Ende der Pause des Backends für Spielberichte (geteilt oder die eigene einer Liste), 0 ohne Pause. */
+export function getBackendPausedUntil(ownPausedUntil = 0) {
+  // Auch die Pause nur für Spielberichte (Backend kappt Live Stände) zählt.
+  return Math.max(ownPausedUntil, getApiPausedUntil('/api/meetings/'));
+}
+
+/** Ab wann wieder einer der beiden Wege offen ist, 0 wenn schon jetzt. */
+export function getLiveResumeAt(ownPausedUntil = 0) {
+  const resumeAt = Math.min(getDevicePausedUntil(), getBackendPausedUntil(ownPausedUntil));
+
+  return resumeAt > Date.now() ? resumeAt : 0;
 }
 
 /** Bei einem 429 das Ende der eigenen Pause (nach Retry-After, sonst fünf Minuten), sonst null. */
@@ -20,7 +28,12 @@ export function getPauseUntilFromError(error: unknown): number | null {
   return Date.now() + ms;
 }
 
-/** Ist eine der Pausen (oder die übergebene eigene) noch nicht vorbei? */
+/** Pausieren gerade beide Wege (Handy und Backend, mit der übergebenen eigenen Pause des Backends)? */
 export function isLivePaused(ownPausedUntil = 0) {
-  return Date.now() < Math.max(ownPausedUntil, getSharedPausedUntil());
+  return getLiveResumeAt(ownPausedUntil) > 0;
+}
+
+/** Pausiert nur das Backend? Dann fragt nur noch das Handy. */
+export function isBackendPaused(ownPausedUntil = 0) {
+  return Date.now() < getBackendPausedUntil(ownPausedUntil);
 }

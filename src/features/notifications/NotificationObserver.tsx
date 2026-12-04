@@ -1,9 +1,9 @@
 import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
-import { resumeFollows } from '@/src/features/live-follow/api';
+import { addFollowOpenListener, consumeFollowOpenPath, resumeFollows } from '@/src/features/live-follow/api';
 import { openMatch } from '@/src/features/match-details/navigation';
 import { openPlayerProfile } from '@/src/navigation/openPlayer';
 import { getMeClub } from '@/src/storage/meClub';
@@ -81,6 +81,35 @@ async function openTarget(target: NotificationTarget, options: { follow?: boolea
 export function NotificationObserver() {
     const response = Notifications.useLastNotificationResponse();
     const handled = useRef<string | null>(null);
+    const pathname = usePathname();
+    const pathnameRef = useRef(pathname);
+
+    useEffect(() => {
+        pathnameRef.current = pathname;
+    }, [pathname]);
+
+    // Tipp auf eine Live Benachrichtigung (Now Bar): zur Spielseite dieser Begegnung. Das Ziel gibt der native Teil
+    // mit, beim kalten Start im Startintent, bei laufender App per Event.
+    useEffect(() => {
+        const openFollow = () => {
+            const path = consumeFollowOpenPath();
+
+            if (!path) return;
+
+            // Steht die Spielseite schon vorn, bleibt sie einfach stehen.
+            if (path.split('?')[0] === pathnameRef.current) return;
+
+            router.push(path as Href);
+        };
+
+        const timer = setTimeout(openFollow, OPEN_DELAY_MS);
+        const subscription = addFollowOpenListener(openFollow);
+
+        return () => {
+            clearTimeout(timer);
+            subscription.remove();
+        };
+    }, []);
 
     useEffect(() => {
         if (!isNotificationsSupported) return;

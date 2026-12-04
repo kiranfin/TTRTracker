@@ -19,15 +19,16 @@ import { addRunningScore, formatDateTime, formatLabeledPair, formatLocation, for
 import { getCurrentSeason, splitLocalDateTime } from '@/src/utils/dates';
 import { addMatchToCalendar } from '@/src/features/calendar/addSingle';
 import { buildMatchEvent } from '@/src/features/calendar/event';
-import { FOLLOW_BEFORE_START_MS, getPollWindowEnd } from '@/src/utils/liveMeetings';
+import { deviceLivePollDelay, FOLLOW_BEFORE_START_MS, getPollWindowEnd } from '@/src/utils/liveMeetings';
 import type { StartFollowInput } from '@/src/features/live-follow/api';
 import { buildMatchRouteParams } from '../navigation';
 import { devOr } from '@/src/utils/errorText';
 import { buildShareUrl, withShareLink } from '@/src/utils/shareLinks';
 
-// Alle 30 Sekunden nachsehen, solange die Begegnung läuft oder gleich beginnt (das Backend hält laufende Spiele eine
-// Minute). Der Stand auf dem Gerät darf dabei höchstens 25 Sekunden alt sein, sonst käme nur der Zwischenspeicher zurück.
-const POLL_MS = 30 * 1000;
+// Solange die Begegnung läuft oder gleich beginnt, holt die Seite den Stand selbst bei myTischtennis (wie die
+// Benachrichtigung, siehe myttLive), im Takt von deviceLivePollDelay. Geht das nicht, kommt er vom Backend.
+const POLL_MS = deviceLivePollDelay(1, null);
+// Rückfall aufs Backend: der Stand auf dem Gerät darf höchstens so alt sein.
 const POLL_MAX_AGE_MS = 25 * 1000;
 // Ab wann vor dem Beginn nachgesehen wird. Wie lange danach (ohne gemeldetes Ende), bestimmt getPollWindowEnd:
 // mit Stand lange, ohne Stand nur etwa 90 Minuten.
@@ -47,6 +48,8 @@ export function useMatchDetails() {
   const mounted = useRef(true);
   // Nach einem 429 bis dahin nicht mehr still nachfragen
   const pausedUntilRef = useRef(0);
+  // Abstand bis zum nächsten Abruf (wird bei knappem Kontingent größer)
+  const nextPollRef = useRef(POLL_MS);
 
   useEffect(() => {
     mounted.current = true;
@@ -56,11 +59,30 @@ export function useMatchDetails() {
     };
   }, []);
 
+  // Laufende Begegnung direkt von myTischtennis. Klappt das nicht (Kontingent, Netz, Web), kommt der Stand vom
+  // Backend. Eine Pause des Geräts gilt dabei nicht als Fehler der Seite.
+  const fetchLive = useCallback(
+      async (id: string) => {
+        try {
+          const response = await ttApi.getMeetingLiveFromDevice(id);
+
+          nextPollRef.current = deviceLivePollDelay(1, response.quotaRemaining);
+
+          return response;
+        } catch {
+          nextPollRef.current = POLL_MS;
+
+          return ttApi.getMeetingLive(id, { maxAgeMs: POLL_MAX_AGE_MS });
+        }
+      },
+      [],
+  );
+
   // silent: Der bisherige Stand bleibt stehen, es gibt weder Ladeanzeige noch Fehlermeldung (Polling, Pull to Refresh).
-  // Schlägt das still fehl, zeigt die Seite einfach weiter den letzten Stand.
+  // Schlägt das still fehl, zeigt die Seite einfach weiter den letzten Stand. live: direkt von myTischtennis.
   const loadMeeting = useCallback(
-      async (options: { silent?: boolean; maxAgeMs?: number } = {}) => {
-        const { silent = false, maxAgeMs } = options;
+      async (options: { silent?: boolean; maxAgeMs?: number; live?: boolean } = {}) => {
+        const { silent = false, maxAgeMs, live = false } = options;
 
         if (!meetingId) {
           setLoading(false);
@@ -74,7 +96,9 @@ export function useMatchDetails() {
         }
 
         try {
-          const response = await ttApi.getMeetingLive(meetingId, maxAgeMs ? { maxAgeMs } : undefined);
+          const response = live
+              ? await fetchLive(meetingId)
+              : await ttApi.getMeetingLive(meetingId, maxAgeMs ? { maxAgeMs } : undefined);
           const nextMeeting = unwrapMeetingResponse(response);
 
           if (!nextMeeting) {
@@ -101,21 +125,23 @@ export function useMatchDetails() {
           }
         }
       },
-      [meetingId, t],
+      [meetingId, t, fetchLive],
   );
 
   useEffect(() => {
     loadMeeting().catch(() => undefined);
   }, [loadMeeting]);
 
-  // Ziehen zum Aktualisieren: nicht aus dem Zwischenspeicher, sondern wirklich neu (das Backend hält laufende Spiele
-  // höchstens eine Minute).
+  // Ziehen zum Aktualisieren: wirklich neu. Kann die Begegnung laufen, direkt von myTischtennis, sonst vom Backend
+  // (nicht aus dem Zwischenspeicher).
+  const mayBeLiveRef = useRef(false);
+
   const refresh = useCallback(async () => {
     setRefreshing(true);
 
     try {
       await invalidateApiCache('/api/meetings');
-      await loadMeeting({ silent: true });
+      await loadMeeting({ silent: true, live: mayBeLiveRef.current });
     } finally {
       if (mounted.current) {
         setRefreshing(false);
@@ -158,22 +184,36 @@ export function useMatchDetails() {
   // (ohne Stand nur 90 Minuten, Pull to Refresh geht weiter). Wann es wirklich nachfragt, entscheidet pollMeeting
   // (erst kurz vor dem Beginn), damit nicht jede Minute neu gerendert werden muss, um den Beginn zu bemerken.
   const shouldPoll = Boolean(meeting) && !isCompleted && (startMs === null || Date.now() <= getPollWindowEnd(startMs, hasStarted));
+  // Läuft die Begegnung oder beginnt sie gleich? Dann lohnt sich der direkte Abruf bei myTischtennis.
+  const isLiveWindow =
+      shouldPoll && (Boolean(meeting?.live) || hasStarted || startMs === null || Date.now() >= startMs - POLL_BEFORE_START_MS);
 
-  const pollMeeting = () => {
-    // Bei einer Pause würde nur der alte Stand aus dem Zwischenspeicher zurückkommen.
-    if (isLivePaused(pausedUntilRef.current)) return;
+  useEffect(() => {
+    mayBeLiveRef.current = isLiveWindow;
+  }, [isLiveWindow]);
 
-    const live = Boolean(meeting?.live);
-
-    if (!live && startMs !== null && Date.now() < startMs - POLL_BEFORE_START_MS) return;
+  const pollMeeting = async () => {
+    // Bei einer Pause des Backends nur noch vom Gerät, bei einer Pause des Geräts fällt fetchLive aufs Backend zurück.
+    if (!isLiveWindow || isLivePaused(pausedUntilRef.current)) return;
 
     setLiveActivity('match', 1);
-    loadMeeting({ silent: true, maxAgeMs: POLL_MAX_AGE_MS }).catch(() => undefined);
+    await loadMeeting({ silent: true, live: true }).catch(() => undefined);
   };
 
   useEffect(() => () => setLiveActivity('match', 0), []);
 
-  useLivePolling(pollMeeting, { enabled: shouldPoll, intervalMs: POLL_MS });
+  useLivePolling(pollMeeting, { enabled: shouldPoll, intervalMs: POLL_MS, getDelayMs: () => nextPollRef.current });
+
+  // Beim Öffnen einer laufenden Begegnung gleich den frischen Stand holen, nicht erst nach dem ersten Abstand. Der
+  // erste Stand kommt aus dem Zwischenspeicher oder vom Backend und kann ein paar Minuten alt sein.
+  const openedLive = useRef(false);
+
+  useEffect(() => {
+    if (!isLiveWindow || openedLive.current) return;
+
+    openedLive.current = true;
+    loadMeeting({ silent: true, live: true }).catch(() => undefined);
+  }, [isLiveWindow, loadMeeting]);
 
   const mainScore =
       hasStarted && homeMatches !== undefined && guestMatches !== undefined

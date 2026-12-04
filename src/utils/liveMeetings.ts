@@ -259,6 +259,21 @@ const POLL_BUFFER_MS = 3 * 1000;
 // Der Zeitpunkt ist schon nach dem Ablauf berechnet, das Alter auf dem Gerät (ab dem Speichern) ist ein anderes.
 export const LIVE_REFETCH_AGE_MS = 5 * 1000;
 
+// Laufende Begegnungen, die jemand verfolgt oder offen hat, fragt das Handy selbst bei myTischtennis (myttLive). Das
+// Kontingent gilt pro IP (360 pro 30 Minuten) und wird mit der übrigen App geteilt: eine Begegnung alle 20 Sekunden
+// (90 Abrufe), mehrere zusammen höchstens etwa 120. Wird das Kontingent knapp, nur noch jede Minute.
+const DEVICE_LIVE_POLL_MS = 20 * 1000;
+const DEVICE_LIVE_POLL_PER_MEETING_MS = 15 * 1000;
+const LOW_QUOTA = 120;
+const LOW_QUOTA_POLL_MS = 60 * 1000;
+
+/** Abstand zwischen zwei direkten Abrufen einer Begegnung, bei `meetings` gleichzeitig abgefragten Begegnungen. */
+export function deviceLivePollDelay(meetings: number, quotaRemaining: number | null) {
+  if (quotaRemaining !== null && quotaRemaining < LOW_QUOTA) return LOW_QUOTA_POLL_MS;
+
+  return Math.max(DEVICE_LIVE_POLL_MS, Math.max(1, meetings) * DEVICE_LIVE_POLL_PER_MEETING_MS);
+}
+
 function toMs(value: unknown) {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null;
   if (typeof value !== 'string') return null;

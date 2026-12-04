@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { setLiveActivity } from '@/src/api/debugStats';
-import { getPauseUntilFromError, getSharedPausedUntil, isLivePaused } from '@/src/api/livePause';
+import { getLiveResumeAt, getPauseUntilFromError, isBackendPaused, isLivePaused } from '@/src/api/livePause';
 import { ttApi } from '@/src/api/tttracker';
 import {
   applyOverlay,
   DEFAULT_LIVE_POLL_MS,
+  deviceLivePollDelay,
   isSameOverlay,
   LIVE_REFETCH_AGE_MS,
   MAX_LIVE_POLL_MS,
@@ -19,8 +20,9 @@ import {
 } from '@/src/utils/liveMeetings';
 import { useLivePolling } from './useLivePolling';
 
-// Der nächste Abruf richtet sich nach dem Ablauf des Backend Caches (nextLivePollDelay): vorher käme nur derselbe
-// Stand zurück. Dafür darf der Stand auf dem Gerät kaum alt sein, sonst käme beim Nachfragen der Zwischenspeicher.
+// Laufende Begegnungen fragt das Handy direkt bei myTischtennis ab (wie Benachrichtigung und Spielseite), im Takt von
+// deviceLivePollDelay. Klappt das nicht, kommt der Stand vom Backend, dann richtet sich der nächste Abruf nach dem
+// Ablauf des Backend Caches (nextLivePollDelay): vorher käme nur derselbe Stand zurück.
 // Mehr als so viele Begegnungen gleichzeitig abzufragen belastet das Kontingent von myTischtennis zu stark.
 const MAX_MEETINGS = 3;
 
@@ -80,9 +82,9 @@ export function useLiveMatches<T extends LiveMatchLike>(matches: T[], options: U
   });
 
   const poll = useCallback(async () => {
-    // Bei einer Pause (429 vom Backend oder vom Gerät bei myTischtennis) kämen nur alte Stände zurück.
+    // Pausieren Handy und Backend (429, Verifizierung), kämen nur alte Stände zurück. Pausiert nur einer, fragt der andere.
     if (isLivePaused(pausedUntilRef.current)) {
-      nextDelayRef.current = clampDelay(Math.max(pausedUntilRef.current, getSharedPausedUntil()) - Date.now() + 1000);
+      nextDelayRef.current = clampDelay(getLiveResumeAt(pausedUntilRef.current) - Date.now() + 1000);
       rescheduleRef.current();
 
       return;
@@ -106,6 +108,23 @@ export function useLiveMatches<T extends LiveMatchLike>(matches: T[], options: U
     const results = await Promise.all(
         candidates.map(async (match) => {
           try {
+            const device = await ttApi.getMeetingScoreFromDevice(match.id!).catch(() => null);
+
+            if (device) {
+              delays.push(deviceLivePollDelay(candidates.length, device.quotaRemaining));
+
+              return [match.id!, scoreToOverlay(device.data)] as const;
+            }
+
+            // Das Backend nur fragen, wenn es nicht selbst pausiert (sonst käme sofort wieder ein 429).
+            if (isBackendPaused(pausedUntilRef.current)) {
+              const resumeAt = getLiveResumeAt(pausedUntilRef.current);
+
+              delays.push(resumeAt > 0 ? clampDelay(resumeAt - Date.now() + 1000) : DEFAULT_LIVE_POLL_MS);
+
+              return null;
+            }
+
             const response = await ttApi.getMeetingScore(match.id!, { maxAgeMs: LIVE_REFETCH_AGE_MS });
 
             delays.push(nextLivePollDelay(response.meta, Date.now()));
@@ -114,12 +133,12 @@ export function useLiveMatches<T extends LiveMatchLike>(matches: T[], options: U
           } catch (error) {
             const pauseUntil = getPauseUntilFromError(error);
 
-            if (pauseUntil) {
-              pausedUntilRef.current = Math.max(pausedUntilRef.current, pauseUntil);
-              delays.push(clampDelay(pauseUntil - Date.now() + 1000));
-            } else {
-              delays.push(DEFAULT_LIVE_POLL_MS);
-            }
+            // Nur das Backend pausiert hier, das Handy versucht es im nächsten Durchlauf wieder selbst.
+            if (pauseUntil) pausedUntilRef.current = Math.max(pausedUntilRef.current, pauseUntil);
+
+            const resumeAt = getLiveResumeAt(pausedUntilRef.current);
+
+            delays.push(resumeAt > 0 ? clampDelay(resumeAt - Date.now() + 1000) : DEFAULT_LIVE_POLL_MS);
 
             // Ein Fehler lässt den bisherigen Stand stehen, der nächste Durchlauf versucht es erneut.
             return null;
