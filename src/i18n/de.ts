@@ -717,9 +717,9 @@ export const de = {
     typeImproved: 'Verbessert',
     typeFixed: 'Behoben',
     typeDesign: 'Design',
-    whatsNewTitle: 'Was ist neu',
-    whatsNewSubtitle: 'Das hat sich mit dem Update geändert.',
-    whatsNewContinue: 'Los gehts',
+    whatsNewTitle: 'Neu in {{version}}',
+    whatsNewAll: 'Alle Änderungen',
+    whatsNewContinue: 'Alles klar',
   },
   settings: {
     groupProfile: 'Profil',

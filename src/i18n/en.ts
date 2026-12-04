@@ -725,9 +725,9 @@ export const en: TranslationResource = {
     typeImproved: 'Improved',
     typeFixed: 'Fixed',
     typeDesign: 'Design',
-    whatsNewTitle: "What's new",
-    whatsNewSubtitle: 'Here is what changed with this update.',
-    whatsNewContinue: "Let's go",
+    whatsNewTitle: 'New in {{version}}',
+    whatsNewAll: 'All changes',
+    whatsNewContinue: 'Got it',
   },
   settings: {
     groupProfile: 'Profile',
