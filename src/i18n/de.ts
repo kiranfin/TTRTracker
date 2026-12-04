@@ -825,6 +825,7 @@ export const de = {
     offline: 'Offline',
     versionLabel: 'Version',
     debugWhatsNew: '"Was ist neu" anzeigen',
+    debugWhatsNewReset: 'Erster Start nach Update simulieren',
     meTitle: 'Das bin ich',
     notSet: 'Nicht festgelegt',
     nuidValue: 'NUID {{nuid}}',

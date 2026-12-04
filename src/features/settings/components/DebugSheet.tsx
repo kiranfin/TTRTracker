@@ -8,7 +8,7 @@ import { getApiCacheStats, getApiPausedUntil } from '@/src/api/responseCache';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { SectionHeader } from '@/src/components/SectionHeader';
-import { showWhatsNewNow } from '@/src/features/changelog/useWhatsNew';
+import { resetWhatsNew, showWhatsNewNow } from '@/src/features/changelog/useWhatsNew';
 import { triggerBackgroundTaskForTesting } from '@/src/features/notifications/backgroundTask';
 import { presentNow } from '@/src/features/notifications/notify';
 import { requestNotificationPermission } from '@/src/features/notifications/permissions';
@@ -191,6 +191,18 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
               }}
           >
             {t('settings.debugWhatsNew')}
+          </Button>
+          <Button
+              variant="outline"
+              icon="refresh-circle-outline"
+              onPress={() => {
+                onClose();
+                setTimeout(() => {
+                  resetWhatsNew().catch(() => undefined);
+                }, 350);
+              }}
+          >
+            {t('settings.debugWhatsNewReset')}
           </Button>
 
           {__DEV__ ? (

@@ -833,6 +833,7 @@ export const en: TranslationResource = {
     offline: 'Offline',
     versionLabel: 'Version',
     debugWhatsNew: 'Show the update overview',
+    debugWhatsNewReset: 'Simulate first start after update',
     meTitle: 'This is me',
     notSet: 'Not set',
     nuidValue: 'NUID {{nuid}}',
