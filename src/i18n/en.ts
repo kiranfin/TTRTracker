@@ -569,7 +569,6 @@ export const en: TranslationResource = {
     notifOpen: 'Open',
     notifStop: 'Stop',
     title: '{{home}} vs {{away}}',
-    gameRunning: 'Game {{n}} in progress',
     gamesProgress: '{{played}} of {{total}} games',
     gameLine: 'Game {{n}}: {{home}} vs {{away}} ({{sets}})',
     gameLineShort: 'Game {{n}} ({{sets}})',

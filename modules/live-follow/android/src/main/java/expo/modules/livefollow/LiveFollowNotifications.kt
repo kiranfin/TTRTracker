@@ -22,8 +22,6 @@ object LiveFollowNotifications {
     const val CHANNEL_FINISHED = "matches"
 
     private const val DEFAULT_ACCENT = 0xFF2563EB.toInt()
-    private const val LOST_COLOR = 0xFFD64545.toInt()
-    private const val OPEN_COLOR = 0xFF9AA3B2.toInt()
 
     // Unterschiedliche ID Bereiche für die laufende und die Endstand Benachrichtigung einer Begegnung.
     fun ongoingId(meetingId: String) = (meetingId.hashCode() and 0x3fffffff) * 2
@@ -125,10 +123,11 @@ object LiveFollowNotifications {
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            // Tippen öffnet die Begegnung, deshalb kein eigener Knopf "Öffnen". Symbole an Knöpfen zeigt Android seit
+            // Version 7 im Telefon nicht mehr (nur z. B. auf der Uhr), es bleibt also ein Textknopf, erst aufgeklappt sichtbar.
             .setContentIntent(open)
             .setDeleteIntent(stopIntent(context, data.meetingId, 2))
-            .addAction(0, data.openLabel.ifBlank { "Open" }, open)
-            .addAction(0, data.stopLabel.ifBlank { "Stop" }, stopIntent(context, data.meetingId, 1))
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, data.stopLabel.ifBlank { "Stop" }, stopIntent(context, data.meetingId, 1))
             .setRequestPromotedOngoing(true)
 
         // Über den Samsung Automation Weg steht im Kopf "Gemini Intelligence", deshalb der App Name direkt dahinter.
@@ -138,33 +137,11 @@ object LiveFollowNotifications {
         if (subText.isNotBlank()) builder.setSubText(subText)
         if (data.shortText.isNotBlank()) builder.setShortCriticalText(data.shortText)
 
-        val total = data.total
-        val played = data.played.coerceIn(0, total.coerceAtLeast(0))
-
-        if (Build.VERSION.SDK_INT >= 36 && total > 0 && data.segments.size == total) {
-            // Ein Segment pro Spiel: gewonnen in der Akzentfarbe, verloren in Rot, offen in Grau.
-            val segments = data.segments.map { state ->
-                NotificationCompat.ProgressStyle.Segment(1).setColor(
-                    when (state) {
-                        "won" -> accent
-                        "lost" -> LOST_COLOR
-                        else -> OPEN_COLOR
-                    },
-                )
-            }
-
-            builder.setStyle(
-                NotificationCompat.ProgressStyle()
-                    .setStyledByProgress(false)
-                    .setProgressSegments(segments)
-                    .setProgress(played),
-            )
-        } else {
-            if (total > 0) builder.setProgress(total, played, false)
-
-            if (data.detailText.isNotBlank()) {
-                builder.setStyle(NotificationCompat.BigTextStyle().bigText(data.detailText))
-            }
+        // Keine Leiste: Stand und Mannschaften stehen als Text da. Aufgeklappt kommen Spiele und laufende Partien dazu.
+        // BigTextStyle ersetzt aufgeklappt die zweite Zeile, deshalb steht sie dort noch einmal vorn.
+        if (data.detailText.isNotBlank()) {
+            val bigText = listOf(data.scoreText, data.detailText).filter { it.isNotBlank() }.joinToString("\n")
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
         }
 
         if (automation) {

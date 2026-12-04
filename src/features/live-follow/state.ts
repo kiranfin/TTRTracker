@@ -212,15 +212,21 @@ export function buildFollowState(follow: Follow, score: MeetingScore | null, ctx
       : t('liveFollow.gameLineShort', { n: index + 1, sets: setsText });
   });
 
-  let scoreText: string;
+  const teams = t('liveFollow.title', { home, away });
+
+  // Der Stand steht im Titel, dem größten Text der Benachrichtigung (eigene Schriftgrößen erlaubt Android für Live
+  // Updates nicht). Vor dem Beginn stehen dort die Mannschaften und darunter die Uhrzeit.
+  let headline = teams;
+  let scoreText = teams;
 
   if (!score) {
     scoreText = t('liveFollow.connecting');
   } else if (finished) {
-    scoreText = t('liveFollow.finalScore', { score: pair });
-  } else if (started) {
-    scoreText = current[0] ? `${pair} · ${t('liveFollow.gameRunning', { n: current[0].index + 1 })}` : pair;
-  } else {
+    headline = t('liveFollow.finalScore', { score: pair });
+  } else if (started && pair) {
+    // Nur der Stand, damit er groß und auf einen Blick lesbar ist. Die laufenden Spiele stehen aufgeklappt darunter.
+    headline = pair;
+  } else if (!started) {
     scoreText = startMs !== null ? t('liveFollow.startsAt', { time: formatClock(startMs) }) : t('liveFollow.notStarted');
   }
 
@@ -244,12 +250,10 @@ export function buildFollowState(follow: Follow, score: MeetingScore | null, ctx
 
   const detail = [total > 0 && !finished ? t('liveFollow.gamesProgress', { played, total }) : '', ...currentLines].filter(Boolean);
 
-  const title = t('liveFollow.title', { home, away });
-
   return {
     meetingId: follow.meetingId,
     // Die Simulation ist in der Benachrichtigung als Test markiert
-    title: isSimId(follow.meetingId) ? `${t('liveFollow.testPrefix')}${title}` : title,
+    title: isSimId(follow.meetingId) ? `${t('liveFollow.testPrefix')}${headline}` : headline,
     scoreText,
     shortText,
     subText,

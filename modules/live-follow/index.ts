@@ -17,14 +17,16 @@ export type FollowLabels = {
 /** Alles, was die Benachrichtigung einer Begegnung zeigt. Die Texte sind schon übersetzt. */
 export type FollowNotificationState = {
   meetingId: string;
+  // Erste Zeile, fett: der Stand, vor dem Beginn die Mannschaften
   title: string;
+  // Zweite Zeile: die Mannschaften, vor dem Beginn die Uhrzeit
   scoreText: string;
   // Chip in der Statusleiste, z. B. "5:3"
   shortText: string;
   subText: string;
-  // Längerer Text für Geräte unter Android 16
+  // Weitere Zeilen, wenn die Benachrichtigung aufgeklappt ist (Spiele, laufende Partien)
   detailText: string;
-  // Ein Eintrag pro Spiel des Mannschaftskampfs
+  // Ein Eintrag pro Spiel des Mannschaftskampfs (zeigt die Benachrichtigung derzeit nicht als Leiste)
   segments: FollowSegment[];
   played: number;
   total: number;

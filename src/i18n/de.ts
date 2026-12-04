@@ -561,7 +561,6 @@ export const de = {
     notifOpen: 'Öffnen',
     notifStop: 'Beenden',
     title: '{{home}} gegen {{away}}',
-    gameRunning: 'Spiel {{n}} läuft',
     gamesProgress: '{{played}} von {{total}} Spielen',
     gameLine: 'Spiel {{n}}: {{home}} gegen {{away}} ({{sets}})',
     gameLineShort: 'Spiel {{n}} ({{sets}})',
