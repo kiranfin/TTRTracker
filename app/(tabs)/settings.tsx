@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { useDebugStats } from '@/src/api/debugStats';
 import { Avatar } from '@/src/components/Avatar';
@@ -14,8 +14,8 @@ import { Screen } from '@/src/components/Screen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
-import { isLiveFollowSupported, openPromotionSettings } from '@/src/features/live-follow/api';
-import { useLiveUpdatesAllowed } from '@/src/features/live-follow/useFollowState';
+import { isLiveFollowSupported, openDeveloperOptions, openPromotionSettings } from '@/src/features/live-follow/api';
+import { useLiveUpdatesAllowed, useSamsungNowBarMode } from '@/src/features/live-follow/useFollowState';
 import { languageOptions } from '@/src/i18n';
 import { ThemeMode, useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
@@ -133,6 +133,7 @@ export default function SettingsScreen() {
   const { accent, setAccent } = useTheme();
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const liveUpdatesAllowed = useLiveUpdatesAllowed();
+  const nowBarMode = useSamsungNowBarMode();
   const { quota } = useDebugStats();
 
   const {
@@ -475,6 +476,27 @@ export default function SettingsScreen() {
                       subtitle={t('settings.liveUpdatesCaption')}
                       trailing={<RowValue>{liveUpdatesAllowed ? t('settings.liveUpdatesOn') : t('settings.liveUpdatesOff')}</RowValue>}
                       onPress={() => openPromotionSettings()}
+                  />
+              ) : null}
+              {isLiveFollowSupported && nowBarMode !== 'none' ? (
+                  <ListRow
+                      leading={<IconTile icon="phone-portrait-outline" />}
+                      title={t('settings.nowBarRow')}
+                      subtitle={t('settings.nowBarCaption')}
+                      trailing={<RowValue>{t(`settings.nowBar_${nowBarMode}`)}</RowValue>}
+                      onPress={() => {
+                        if (nowBarMode !== 'automation') {
+                          openDeveloperOptions();
+
+                          return;
+                        }
+
+                        // Ohne Entwickleroptionen läuft die Now Bar über Samsungs Gemini Weg. Kurz sagen, wie es ohne geht.
+                        Alert.alert(t('settings.nowBarRow'), t('settings.nowBarGeminiHint'), [
+                          { text: t('liveFollow.promotionLater'), style: 'cancel' },
+                          { text: t('liveFollow.promotionOpen'), onPress: () => openDeveloperOptions() },
+                        ]);
+                      }}
                   />
               ) : null}
               {isLiveFollowSupported ? (

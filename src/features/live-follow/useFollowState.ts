@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { getLiveUpdatesAllowed } from './api';
+import { getLiveUpdatesAllowed, getSamsungNowBarMode, type SamsungNowBarMode } from './api';
 import { getFollows, subscribeFollows } from './storage';
 
 /** Welche Begegnungen gerade verfolgt werden (Liste der App, aktualisiert sich bei jeder Änderung). */
@@ -55,4 +55,19 @@ export function useLiveUpdatesAllowed() {
   }, []);
 
   return allowed;
+}
+
+/** Wie die Now Bar auf Samsung zustande kommt. Neu gelesen, wenn der Nutzer aus den Einstellungen zurückkommt. */
+export function useSamsungNowBarMode() {
+  const [mode, setMode] = useState<SamsungNowBarMode>(getSamsungNowBarMode);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setMode(getSamsungNowBarMode());
+    });
+
+    return () => subscription.remove();
+  }, []);
+
+  return mode;
 }

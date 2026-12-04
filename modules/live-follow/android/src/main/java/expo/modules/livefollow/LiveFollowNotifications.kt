@@ -6,10 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -42,6 +43,26 @@ object LiveFollowNotifications {
 
         return if (icon != 0) icon else context.applicationInfo.icon
     }
+
+    private fun appName(context: Context): String =
+        context.applicationInfo.loadLabel(context.packageManager).toString()
+
+    // Das App Symbol als großes Bild, für den Samsung Automation Weg (dort fehlt sonst jedes Zeichen der App).
+    // Einmal gezeichnet reicht, die Benachrichtigung wird alle paar Sekunden neu gebaut.
+    @Volatile
+    private var cachedAppIcon: Bitmap? = null
+
+    private fun appIcon(context: Context): Bitmap? =
+        cachedAppIcon ?: try {
+            val drawable = context.packageManager.getApplicationIcon(context.packageName)
+            val size = (64 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(Canvas(bitmap))
+            bitmap.also { cachedAppIcon = it }
+        } catch (error: Exception) {
+            null
+        }
 
     private fun ensureChannel(context: Context, id: String, name: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -110,7 +131,11 @@ object LiveFollowNotifications {
             .addAction(0, data.stopLabel.ifBlank { "Stop" }, stopIntent(context, data.meetingId, 1))
             .setRequestPromotedOngoing(true)
 
-        if (data.subText.isNotBlank()) builder.setSubText(data.subText)
+        // Über den Samsung Automation Weg steht im Kopf "Gemini Intelligence", deshalb der App Name direkt dahinter.
+        val automation = SamsungNowBar.usesAutomation(context)
+        val subText = if (automation) listOf(appName(context), data.subText).filter { it.isNotBlank() }.joinToString(" · ") else data.subText
+
+        if (subText.isNotBlank()) builder.setSubText(subText)
         if (data.shortText.isNotBlank()) builder.setShortCriticalText(data.shortText)
 
         val total = data.total
@@ -142,18 +167,10 @@ object LiveFollowNotifications {
             }
         }
 
-        // Isolierter Samsung-A/B-Test: nur das Automation-Flag setzen.
-        // automationPackage bleibt absichtlich weg, um zu pruefen, ob gerade
-        // dieses zweite Extra die falsche "Gemini Intelligence"-Zuordnung ausloest.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
-            Build.MANUFACTURER.equals("samsung", ignoreCase = true)
-        ) {
-            val notificationManager = context.getSystemService(NotificationManager::class.java)
-            if (notificationManager?.canPostPromotedNotifications() == true) {
-                builder.addExtras(Bundle().apply {
-                    putBoolean("android.ongoingActivityNoti.automation", true)
-                })
-            }
+        if (automation) {
+            // Samsung zeigt hier Gemini als Absender. Name und Logo der App wenigstens im Inhalt, damit klar ist, woher sie kommt.
+            builder.addExtras(SamsungNowBar.automationExtras(context))
+            appIcon(context)?.let { builder.setLargeIcon(it) }
         }
 
         return builder.build()

@@ -6,9 +6,12 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import { showPermissionDeniedAlert } from '@/src/features/notifications/permissions';
 import {
   isLiveFollowSupported,
+  markNowBarHintShown,
   markPromotionHintShown,
   MAX_FOLLOWS,
+  openDeveloperOptions,
   openPromotionSettings,
+  shouldShowNowBarHint,
   shouldShowPromotionHint,
   startFollow,
   stopFollow,
@@ -55,6 +58,14 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
         Alert.alert(t('liveFollow.promotionTitle'), t('liveFollow.promotionHint'), [
           { text: t('liveFollow.promotionLater'), style: 'cancel' },
           { text: t('liveFollow.promotionOpen'), onPress: () => openPromotionSettings() },
+        ]);
+      } else if (result === 'started' && (await shouldShowNowBarHint())) {
+        // Einmalig auf Samsung: Entwickleroptionen sind an, die Now Bar Option dort aber nicht.
+        await markNowBarHintShown();
+
+        Alert.alert(t('liveFollow.nowBarTitle'), t('liveFollow.nowBarHint'), [
+          { text: t('liveFollow.promotionLater'), style: 'cancel' },
+          { text: t('liveFollow.promotionOpen'), onPress: () => openDeveloperOptions() },
         ]);
       }
     } catch {

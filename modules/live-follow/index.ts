@@ -34,6 +34,13 @@ export type FollowNotificationState = {
   labels: FollowLabels;
 };
 
+/**
+ * Samsung zeigt Live Updates fremder Apps nur mit der Entwickleroption "Live notifications for all apps" in der Now Bar.
+ * none: kein Samsung oder unter Android 16. allApps: Option ist an. needsSetting: Entwickleroptionen an, Option aus
+ * (oder nicht lesbar). automation: Entwickleroptionen aus, die Now Bar läuft über den Weg, den Samsung als Gemini zeigt.
+ */
+export type SamsungNowBarMode = 'none' | 'allApps' | 'needsSetting' | 'automation';
+
 type StopRequestedEvent = { meetingId: string };
 type ScheduledWakeEvent = Record<string, never>;
 
@@ -48,6 +55,8 @@ type NativeLiveFollow = {
   getActive(): string[];
   canPostPromoted(): boolean;
   openPromotionSettings(): void;
+  getSamsungNowBarMode(): SamsungNowBarMode;
+  openDeveloperOptions(): void;
   scheduleWake(delayMs: number): void;
   cancelScheduledWake(): void;
   addListener(eventName: 'onStopRequested', listener: (event: StopRequestedEvent) => void): Subscription;
@@ -93,6 +102,15 @@ export function canPostPromoted() {
 
 export function openPromotionSettings() {
   native?.openPromotionSettings();
+}
+
+export function getSamsungNowBarMode(): SamsungNowBarMode {
+  return native?.getSamsungNowBarMode() ?? 'none';
+}
+
+/** Entwickleroptionen öffnen, möglichst beim Eintrag für die Now Bar. Sind sie aus, die Telefoninfo. */
+export function openDeveloperOptions() {
+  native?.openDeveloperOptions();
 }
 
 /** Beenden kam aus der Benachrichtigung (Knopf oder Wegwischen). */
