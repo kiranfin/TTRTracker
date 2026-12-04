@@ -27,6 +27,7 @@ import {
   AccountSheet,
   BackendSheet,
   BackgroundSheet,
+  BirthYearSheet,
   DebugSheet,
   GrantsSheet,
   MeClubSheet,
@@ -42,6 +43,7 @@ type SheetId =
   | 'mePlayer'
   | 'meClub'
   | 'ttrGoal'
+  | 'birthYear'
   | 'account'
   | 'mytt'
   | 'grants'
@@ -164,6 +166,8 @@ export default function SettingsScreen() {
     rankBadgesEnabled,
     handleToggleRankBadges,
     ttrGoal,
+    birthYear,
+    handleSaveBirthYear,
     notificationSettings,
     favoriteTeams,
     handleToggleNotification,
@@ -289,6 +293,12 @@ export default function SettingsScreen() {
                 title={t('settings.ttrGoal')}
                 trailing={<RowValue>{ttrGoal === null ? t('settings.notSet') : String(ttrGoal)}</RowValue>}
                 onPress={() => setSheet('ttrGoal')}
+            />
+            <ListRow
+                leading={<IconTile icon="calendar-number-outline" />}
+                title={t('settings.birthYear')}
+                trailing={<RowValue>{birthYear === null ? t('settings.notSet') : String(birthYear)}</RowValue>}
+                onPress={() => setSheet('birthYear')}
             />
           </ListGroup>
 
@@ -688,6 +698,7 @@ export default function SettingsScreen() {
 
         <MeClubSheet settings={settings} visible={sheet === 'meClub'} onClose={closeSheet} />
         <TtrGoalSheet settings={settings} visible={sheet === 'ttrGoal'} onClose={closeSheet} />
+        <BirthYearSheet visible={sheet === 'birthYear'} onClose={closeSheet} birthYear={birthYear} onSave={handleSaveBirthYear} />
         <AccountSheet settings={settings} visible={sheet === 'account'} onClose={closeSheet} />
         <MyttConnectSheet settings={settings} visible={sheet === 'mytt'} onClose={closeSheet} />
         <GrantsSheet settings={settings} visible={sheet === 'grants'} onClose={closeSheet} />

@@ -29,6 +29,11 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: 'design', de: 'Widgets überarbeitet', en: 'Widgets redesigned' },
       { type: 'improved', de: 'Live Stände schneller und sparsamer', en: 'Faster live scores with less data' },
       { type: 'improved', de: 'Verständlichere Fehlermeldungen', en: 'Clearer error messages' },
+      {
+        type: 'improved',
+        de: 'TTR Rechner mit mehreren Gegnern und automatischem Faktor',
+        en: 'TTR calculator with several opponents and an automatic factor',
+      },
       { type: 'fixed', de: 'Live Updates im Hintergrund', en: 'Live updates in the background' },
     ],
   },

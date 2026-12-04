@@ -46,3 +46,31 @@ export async function setMePlayerName(name?: string | null) {
         await AsyncStorage.removeItem(ME_PLAYER_NAME_KEY);
     }
 }
+
+const ME_BIRTH_YEAR_KEY = 'tttracker.mePlayerBirthYear';
+
+export const BIRTH_YEAR_MIN = 1920;
+
+/** Eingabe als Jahrgang, null wenn sie keine Jahreszahl zwischen 1920 und dem aktuellen Jahr ist. */
+export function parseBirthYear(input: string | number | null | undefined) {
+    const value = Number(String(input ?? '').trim());
+
+    return Number.isInteger(value) && value >= BIRTH_YEAR_MIN && value <= new Date().getFullYear() ? value : null;
+}
+
+// Jahrgang für den Änderungsfaktor im TTR Rechner (Jugend Zuschlag). Bleibt nur auf dem Gerät.
+export async function getMeBirthYear() {
+    try {
+        return parseBirthYear(await AsyncStorage.getItem(ME_BIRTH_YEAR_KEY));
+    } catch {
+        return null;
+    }
+}
+
+export async function setMeBirthYear(year: number | null) {
+    if (year === null) {
+        await AsyncStorage.removeItem(ME_BIRTH_YEAR_KEY);
+    } else {
+        await AsyncStorage.setItem(ME_BIRTH_YEAR_KEY, String(year));
+    }
+}

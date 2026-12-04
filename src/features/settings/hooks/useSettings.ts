@@ -26,7 +26,15 @@ import { getFavorites, type FavoriteItem } from '@/src/storage/favorites';
 import { clearMeClub, getMeClub, setMeClub as saveMeClub } from '@/src/storage/meClub';
 import type { MeClub } from '@/src/storage/meClub';
 import type { NormalizedClub } from '@/src/types/tttracker';
-import { clearMePlayerNuid, getMePlayerName, getMePlayerNuid, setMePlayerName, setMePlayerNuid } from '@/src/storage/mePlayer';
+import {
+  clearMePlayerNuid,
+  getMeBirthYear,
+  getMePlayerName,
+  getMePlayerNuid,
+  setMeBirthYear,
+  setMePlayerName,
+  setMePlayerNuid,
+} from '@/src/storage/mePlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { applyNotificationSettings } from '@/src/features/notifications/apply';
 import { requestNotificationPermission, showPermissionDeniedAlert } from '@/src/features/notifications/permissions';
@@ -143,6 +151,7 @@ export function useSettings() {
   const [rankBadgesEnabled, setRankBadgesEnabledState] = useState(true);
   // TTR Ziel für das Widget, null ohne Ziel
   const [ttrGoal, setTtrGoalState] = useState<number | null>(null);
+  const [birthYear, setBirthYearState] = useState<number | null>(null);
 
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
   // Die Auswahl der Mannschaften wird erst beim Schließen des Sheets angewendet, nicht nach jedem Tipp.
@@ -242,7 +251,7 @@ export function useSettings() {
 
         async function loadLocalProfileSettings() {
           try {
-            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges, storedNotifications, storedGoal, storedFavorites] =
+            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges, storedNotifications, storedGoal, storedFavorites, storedBirthYear] =
                 await Promise.all([
                   getMePlayerNuid(),
                   getMeClub(),
@@ -252,6 +261,7 @@ export function useSettings() {
                   getNotificationSettings(),
                   getTtrGoal(),
                   getFavorites(),
+                  getMeBirthYear(),
                 ]);
 
             if (!active) return;
@@ -268,6 +278,7 @@ export function useSettings() {
             setRankBadgesEnabledState(storedRankBadges);
             setNotificationSettings(storedNotifications);
             setTtrGoalState(storedGoal);
+            setBirthYearState(storedBirthYear);
           } catch {
             if (!active) return;
 
@@ -323,6 +334,18 @@ export function useSettings() {
 
   function handleClearTtrGoal() {
     return saveTtrGoal(null);
+  }
+
+  // Jahrgang für den Änderungsfaktor im TTR Rechner (null löscht ihn). Gibt false zurück, wenn es nicht geklappt hat.
+  async function handleSaveBirthYear(year: number | null) {
+    try {
+      await setMeBirthYear(year);
+      setBirthYearState(year);
+
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function handleToggleRankBadges(next: boolean) {
@@ -876,6 +899,8 @@ export function useSettings() {
     rankBadgesEnabled,
     handleToggleRankBadges,
     ttrGoal,
+    birthYear,
+    handleSaveBirthYear,
     handleSaveTtrGoal,
     handleClearTtrGoal,
     notificationSettings,
