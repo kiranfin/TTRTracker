@@ -1,4 +1,5 @@
 import { ApiError } from '../api/client';
+import { isDebugMode } from '../debug/debugMode';
 import type { TranslationKey, TranslationParams } from '../i18n';
 import { formatAge } from './staleness';
 
@@ -16,9 +17,24 @@ export function describeApiError(
     fallbackKey: TranslationKey,
     since?: number | null,
 ): string {
-  const message = baseMessage(error, t, fallbackKey);
+  const message = withDebugTag(baseMessage(error, t, fallbackKey), error);
 
   return typeof since === 'number' ? t('apiErrors.withAge', { message, age: formatAge(t, since) }) : message;
+}
+
+// Im Debug Modus steht Code und Status hinter dem Text, bei einem Netzfehler "network".
+function withDebugTag(message: string, error: unknown): string {
+  if (!isDebugMode()) return message;
+
+  if (error instanceof ApiError) {
+    const parts = [error.code, error.status !== undefined ? String(error.status) : undefined].filter(Boolean);
+
+    return parts.length > 0 ? `${message} [${parts.join(' · ')}]` : message;
+  }
+
+  if (error instanceof TypeError) return `${message} [network]`;
+
+  return message;
 }
 
 function baseMessage(error: unknown, t: Translate, fallbackKey: TranslationKey): string {

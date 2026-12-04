@@ -27,6 +27,7 @@ import {
   parseMatchDate,
 } from '../utils';
 import { getCurrentSeason } from '@/src/utils/dates';
+import { devOr } from '@/src/utils/errorText';
 
 function normalizeName(value?: string | null) {
   return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -171,7 +172,7 @@ export function useLeagueDetails() {
     async function loadLeague() {
       if (!league.association || !league.groupId) {
         setLoading(false);
-        setError(t('league.missingLeagueData'));
+        setError(devOr(t, 'league.missingLeagueData', 'errors.notAvailable'));
         return;
       }
 

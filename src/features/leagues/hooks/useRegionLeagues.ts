@@ -9,6 +9,7 @@ import { addFavorite, favoriteKey, getFavorites, removeFavorite } from '@/src/st
 import type { LeagueClassReference, LeagueRegion } from '@/src/types/tttracker';
 import { getCurrentSeason } from '@/src/utils/dates';
 import { describeApiError } from '@/src/utils/apiErrors';
+import { devOr } from '@/src/utils/errorText';
 
 // Aktuelle Saison (Juli bis Juni), z. B. "26/27".
 export const DEFAULT_SEASON = getCurrentSeason();
@@ -81,7 +82,7 @@ export function useRegionLeagues() {
   const loadRegions = useCallback(async (silent = false) => {
     if (!association) {
       setLoadingRegions(false);
-      setError(t('region.associationCodeMissing'));
+      setError(devOr(t, 'region.associationCodeMissing', 'errors.notAvailable'));
       return;
     }
 

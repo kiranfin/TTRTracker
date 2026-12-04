@@ -30,6 +30,7 @@ import { styles } from '../../../src/features/team-details/styles';
 import { slugifyMyttPathSegment, normalizeSeasonForApi, normalizeLineup, enrichLineupWithTtr, applyTtrToPlayers, normalizeTeamInfo, normalizeTeamSchedule, normalizeBalances, filterScheduleByRound, buildScheduleSummary, buildBalanceSummary } from '../../../src/features/team-details/utils';
 import type { DetailTab, RoundFilter, TeamInfo, TeamPlayer, TeamScheduleMatch, TeamBalance, TeamContext, TeamApiClient } from '../../../src/features/team-details/types';
 import { SkeletonList } from '@/src/components/SkeletonRow';
+import { devOr } from '@/src/utils/errorText';
 
 export default function TeamDetailsScreen() {
     const params = useLocalSearchParams<Record<string, string>>();
@@ -144,7 +145,7 @@ export default function TeamDetailsScreen() {
 
             if (!api.getTeamPlayers) {
                 setLoading(false);
-                setError(t('team.teamPlayersApiMissing'));
+                setError(devOr(t, 'team.teamPlayersApiMissing', 'errors.loadFailed'));
                 finishRefresh();
                 return;
             }
@@ -259,7 +260,7 @@ export default function TeamDetailsScreen() {
 
                 if (!hasLeagueContext) {
                     warnings.push(
-                        t('team.missingLeagueContext'),
+                        devOr(t, 'team.missingLeagueContext', 'errors.notAvailable'),
                     );
                 }
 

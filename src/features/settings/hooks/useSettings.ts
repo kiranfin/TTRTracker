@@ -39,6 +39,7 @@ import {
 } from '@/src/storage/notifications';
 import type { MyttGrant, MyttStatusView } from '../types';
 import { DEFAULT_ACCENT, formatClubId, getClubDisplayName, normalizeGrants, normalizeHexColor, normalizeMyttStatus, parseClubIdInput } from '../utils';
+import { devOr, messageOf } from '@/src/utils/errorText';
 
 // Beim Einschalten beginnt die Baseline neu, sonst käme eine Nachricht für alles, was seit dem Ausschalten passiert ist.
 const NOTIFICATION_BASELINE_RESET = {
@@ -207,9 +208,7 @@ export function useSettings() {
       setBackgroundMessage(t('settings.backgroundSaved'));
     } catch (error) {
       setBackgroundMessage(
-          error instanceof Error
-              ? error.message
-              : t('settings.backgroundSaveError'),
+          messageOf(error, t, 'settings.backgroundSaveError'),
       );
     } finally {
       setBackgroundLoading(null);
@@ -225,9 +224,7 @@ export function useSettings() {
       setBackgroundMessage(t('settings.backgroundRestored'));
     } catch (error) {
       setBackgroundMessage(
-          error instanceof Error
-              ? error.message
-              : t('settings.backgroundRemoveError'),
+          messageOf(error, t, 'settings.backgroundRemoveError'),
       );
     } finally {
       setBackgroundLoading(null);
@@ -411,10 +408,10 @@ export function useSettings() {
 
     try {
       const response = await ttApi.health();
-      setHealth(response.ok ? t('settings.backendReachable') : t('settings.backendOkFalse'));
+      setHealth(response.ok ? t('settings.backendReachable') : devOr(t, 'settings.backendOkFalse', 'settings.backendUnreachable'));
       setHealthOk(Boolean(response.ok));
     } catch (error) {
-      setHealth(error instanceof Error ? error.message : t('settings.backendUnreachable'));
+      setHealth(messageOf(error, t, 'settings.backendUnreachable'));
       setHealthOk(false);
     } finally {
       setChecking(false);
@@ -461,7 +458,7 @@ export function useSettings() {
       setPassword('');
       setAuthMessage(t('settings.loggedInAs', { username: loggedInUser.username }));
     } catch (error) {
-      setAuthMessage(error instanceof Error ? error.message : t('settings.loginFailed'));
+      setAuthMessage(messageOf(error, t, 'settings.loginFailed'));
     } finally {
       setAuthLoading(null);
     }
@@ -481,7 +478,7 @@ export function useSettings() {
       setPassword('');
       setAuthMessage(t('settings.registeredAs', { username: registeredUser.username }));
     } catch (error) {
-      setAuthMessage(error instanceof Error ? error.message : t('settings.registerFailed'));
+      setAuthMessage(messageOf(error, t, 'settings.registerFailed'));
     } finally {
       setAuthLoading(null);
     }
@@ -496,7 +493,7 @@ export function useSettings() {
       setEmailInput(updatedUser.email ?? '');
       setEmailMessage(t('settings.emailSaved'));
     } catch (error) {
-      setEmailMessage(error instanceof Error ? error.message : t('settings.emailSaveError'));
+      setEmailMessage(messageOf(error, t, 'settings.emailSaveError'));
     } finally {
       setAuthLoading(null);
     }
@@ -523,7 +520,7 @@ export function useSettings() {
       setPassword('');
       setAuthMessage(t('settings.logoutSuccess'));
     } catch (error) {
-      setAuthMessage(error instanceof Error ? error.message : t('settings.logoutFailed'));
+      setAuthMessage(messageOf(error, t, 'settings.logoutFailed'));
     } finally {
       setAuthLoading(null);
     }
@@ -554,7 +551,7 @@ export function useSettings() {
       }
     } catch (error) {
       setMyttStatus(null);
-      setMyttMessage(error instanceof Error ? error.message : t('settings.statusLoadError'));
+      setMyttMessage(messageOf(error, t, 'settings.statusLoadError'));
     } finally {
       setMyttLoading(null);
     }
@@ -568,7 +565,7 @@ export function useSettings() {
       const response = await getMyttGrants();
       setGrants(normalizeGrants(response));
     } catch (error) {
-      setGrantMessage(error instanceof Error ? error.message : t('settings.grantsLoadError'));
+      setGrantMessage(messageOf(error, t, 'settings.grantsLoadError'));
     } finally {
       setGrantLoading(null);
     }
@@ -618,7 +615,7 @@ export function useSettings() {
         setGrantMessage(t('settings.shareUploadFailed'));
       }
     } catch (error) {
-      setGrantMessage(error instanceof Error ? error.message : t('settings.grantCreateError'));
+      setGrantMessage(messageOf(error, t, 'settings.grantCreateError'));
     } finally {
       setGrantLoading(null);
     }
@@ -634,7 +631,7 @@ export function useSettings() {
       setGrants((current) => current.filter((grant) => grant.id !== grantId));
       setGrantMessage(t('settings.grantRemoved'));
     } catch (error) {
-      setGrantMessage(error instanceof Error ? error.message : t('settings.grantRemoveError'));
+      setGrantMessage(messageOf(error, t, 'settings.grantRemoveError'));
     } finally {
       setDeletingGrantId(null);
     }
@@ -700,7 +697,7 @@ export function useSettings() {
       setClubNameInput(getClubDisplayName(saved));
       setMeClubMessage(t('settings.clubSaved'));
     } catch (error) {
-      setMeClubMessage(error instanceof Error ? error.message : t('settings.clubSaveError'));
+      setMeClubMessage(messageOf(error, t, 'settings.clubSaveError'));
     } finally {
       setMeClubLoading(null);
     }
@@ -737,7 +734,7 @@ export function useSettings() {
       setClubNameInput('');
       setMeClubMessage(t('settings.clubRemoved'));
     } catch (error) {
-      setMeClubMessage(error instanceof Error ? error.message : t('settings.clubRemoveError'));
+      setMeClubMessage(messageOf(error, t, 'settings.clubRemoveError'));
     } finally {
       setMeClubLoading(null);
     }

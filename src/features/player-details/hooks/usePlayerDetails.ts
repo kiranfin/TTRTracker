@@ -48,6 +48,7 @@ import {
   parseOptionalNumber,
   subtractMonths,
 } from '../utils';
+import { devOr } from '@/src/utils/errorText';
 
 export function usePlayerDetails() {
   const params = useLocalSearchParams<Record<string, string>>();
@@ -139,7 +140,7 @@ export function usePlayerDetails() {
   async function loadHistory(silent: boolean) {
     if (!nuid) {
       setLoading(false);
-      setError(t('player.missingNuid'));
+      setError(devOr(t, 'player.missingNuid', 'errors.notAvailable'));
       setApiHistoryData(null);
       return;
     }
@@ -488,7 +489,7 @@ export function usePlayerDetails() {
   // Ohne "Ich" wird erst der Gegner gewählt, statt eine Fehlermeldung zu zeigen.
   function openCompare() {
     if (!normalizedCurrentNuid) {
-      setError(t('player.missingNuid'));
+      setError(devOr(t, 'player.missingNuid', 'errors.notAvailable'));
       return;
     }
 

@@ -11,6 +11,7 @@ import { normalizeClub, normalizePlayer } from '@/src/utils/normalizers';
 import type { SearchFilter } from '../types';
 import { uniqueById } from '../utils';
 import { describeApiError } from '@/src/utils/apiErrors';
+import { devOr } from '@/src/utils/errorText';
 
 export const SEARCH_DEBOUNCE_MS = 400;
 export const SEARCH_MIN_CHARACTERS = 2;
@@ -189,7 +190,7 @@ export function useSearch() {
 
   function openPlayerDetails(player: NormalizedPlayer) {
     if (!player.internalId) {
-      setError(t('search.playerMissingNuid'));
+      setError(devOr(t, 'search.playerMissingNuid', 'errors.notAvailable'));
       return;
     }
 

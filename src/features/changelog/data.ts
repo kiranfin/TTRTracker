@@ -20,6 +20,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: 'new', de: 'TTR Ziel', en: 'TTR goal' },
       { type: 'new', de: 'Neuigkeiten nach Updates', en: 'What\'s new after updates' },
       { type: 'improved', de: 'Live Stände schneller und sparsamer', en: 'Faster live scores with less data' },
+      { type: 'improved', de: 'Verständlichere Fehlermeldungen', en: 'Clearer error messages' },
       { type: 'fixed', de: 'Live Updates im Hintergrund', en: 'Live updates in the background' },
     ],
   },

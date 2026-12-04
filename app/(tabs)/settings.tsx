@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { useDebugStats } from '@/src/api/debugStats';
@@ -17,9 +17,11 @@ import { SectionHeader } from '@/src/components/SectionHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
 import { isLiveFollowSupported, openDeveloperOptions, openPromotionSettings } from '@/src/features/live-follow/api';
 import { useLiveUpdatesAllowed, useSamsungNowBarMode } from '@/src/features/live-follow/useFollowState';
+import { setDebugMode, useDebugMode } from '@/src/debug/debugMode';
 import { languageOptions } from '@/src/i18n';
 import { ThemeMode, useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
+import { hapticSuccess } from '@/src/utils/haptics';
 import {
   AccentSheet,
   AccountSheet,
@@ -137,6 +139,8 @@ export default function SettingsScreen() {
   const liveUpdatesAllowed = useLiveUpdatesAllowed();
   const nowBarMode = useSamsungNowBarMode();
   const { quota } = useDebugStats();
+  const debugMode = useDebugMode();
+  const versionTaps = useRef<number[]>([]);
 
   const {
     colors,
@@ -173,6 +177,20 @@ export default function SettingsScreen() {
 
   const closeSheet = () => setSheet(null);
   const version = Constants.expoConfig?.version ?? '';
+
+  // Drei schnelle Taps auf die Version blenden den Debug Bereich ein oder aus.
+  const handleVersionTap = () => {
+    const now = Date.now();
+
+    versionTaps.current = [...versionTaps.current.filter((at) => now - at <= 1500), now];
+
+    if (versionTaps.current.length < 3) return;
+
+    versionTaps.current = [];
+    setDebugMode(!debugMode);
+    hapticSuccess();
+    Alert.alert(debugMode ? t('settings.debugHidden') : t('settings.debugShown'));
+  };
   const clubName = savedMeClub ? getClubDisplayName(savedMeClub) : '';
   const languageLabel = t(languageOptions.find((option) => option.value === language)?.labelKey ?? 'settings.german');
   const myttConnected = Boolean(myttStatus?.hasSession && !myttStatus.expired);
@@ -538,10 +556,13 @@ export default function SettingsScreen() {
                   leading={<IconTile icon="information-circle-outline" />}
                   title={t('settings.versionLabel')}
                   trailing={<RowValue>{version}</RowValue>}
+                  chevron={false}
+                  onPress={handleVersionTap}
               />
             </ListGroup>
           </View>
 
+          {debugMode ? (
           <View style={styles.group}>
             <SectionHeader variant="label" title={t('settings.groupDebug')} />
             <ListGroup>
@@ -555,8 +576,14 @@ export default function SettingsScreen() {
                   title={t('settings.debugInfo')}
                   onPress={() => setSheet('debug')}
               />
+              <ListRow
+                  leading={<IconTile icon="eye-off-outline" />}
+                  title={t('settings.debugHide')}
+                  onPress={() => setDebugMode(false)}
+              />
             </ListGroup>
           </View>
+          ) : null}
 
           {isAuthenticated ? (
               <Pressable

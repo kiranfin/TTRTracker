@@ -12,6 +12,7 @@ import { InfoPill, MatchHero, MatchSection, TeamStrengthCard } from '../../../sr
 import { styles } from '../../../src/features/match-details/styles';
 import { useMatchDetails } from '../../../src/features/match-details/hooks/useMatchDetails';
 import { SkeletonList } from '@/src/components/SkeletonRow';
+import { devOr } from '@/src/utils/errorText';
 
 export default function MatchDetailsScreen() {
   const { colors } = useTheme();
@@ -115,7 +116,7 @@ export default function MatchDetailsScreen() {
           ) : null}
 
           {!loading && !error && showLineup && lines.length === 0 ? (
-              <EmptyState icon="analytics-outline" title={t('match.noLines')} subtitle={t('match.noLinesSubtitle')} />
+              <EmptyState icon="analytics-outline" title={t('match.noLines')} subtitle={devOr(t, 'match.noLinesSubtitle', 'errors.noDetails')} />
           ) : null}
 
           {!loading && !error && showLineup && doubles.length > 0 ? <MatchSection title={t('match.doublesMatches')} rows={doubles} homeClub={homeClub} awayClub={awayClub} /> : null}

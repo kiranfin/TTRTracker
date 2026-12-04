@@ -19,6 +19,7 @@ import { getCurrentSeason } from '@/src/utils/dates';
 import { FOLLOW_BEFORE_START_MS, getPollWindowEnd } from '@/src/utils/liveMeetings';
 import type { StartFollowInput } from '@/src/features/live-follow/api';
 import { buildMatchRouteParams } from '../navigation';
+import { devOr } from '@/src/utils/errorText';
 
 // Alle 30 Sekunden nachsehen, solange die Begegnung läuft oder gleich beginnt (das Backend hält laufende Spiele eine
 // Minute). Der Stand auf dem Gerät darf dabei höchstens 25 Sekunden alt sein, sonst käme nur der Zwischenspeicher zurück.
@@ -73,7 +74,7 @@ export function useMatchDetails() {
           const nextMeeting = unwrapMeetingResponse(response);
 
           if (!nextMeeting) {
-            throw new Error(t('match.unexpectedFormat'));
+            throw new Error(devOr(t, 'match.unexpectedFormat', 'errors.loadFailed'));
           }
 
           if (mounted.current) {

@@ -11,6 +11,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
 import type { LeagueAssociation } from '@/src/types/tttracker';
 import { styles } from '../styles';
+import { devOr } from '@/src/utils/errorText';
 
 type AssociationsSectionProps = {
   associations: LeagueAssociation[];
@@ -58,7 +59,7 @@ export function AssociationsSection({ associations, ownOrganization, loading, er
         ) : null}
 
         {!loading && !error && associations.length === 0 ? (
-            <EmptyState icon="map-outline" title={t('leagues.emptyTitle')} subtitle={t('leagues.emptySubtitle')} />
+            <EmptyState icon="map-outline" title={t('leagues.emptyTitle')} subtitle={devOr(t, 'leagues.emptySubtitle', 'errors.noData')} />
         ) : null}
 
         {!loading && !error && own ? (

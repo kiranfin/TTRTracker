@@ -12,6 +12,7 @@ import { getMePlayerNuid } from '@/src/storage/mePlayer';
 import { notifyMyttConnected } from '../utils/connectionEvents';
 import { cleanupServerSession } from '../utils/sharing';
 import { MYTT_BASE_URL, cookiesToHeader, getMyttPath, hasUnauthenticatedStatus, isAuthPath } from '../utils/login';
+import { messageOf } from '@/src/utils/errorText';
 
 export type MyttConnectStatus = 'preparing' | 'login' | 'saving' | 'error';
 
@@ -98,7 +99,7 @@ export function useMyttConnect(returnTo?: string) {
       notifyMyttConnected();
       finish();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : t('mytt.saveError'));
+      setMessage(messageOf(error, t, 'mytt.saveError'));
       setStatus('error');
     }
   }

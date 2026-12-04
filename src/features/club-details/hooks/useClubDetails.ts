@@ -33,6 +33,7 @@ import {
   startOfDay,
   summarizeClub,
 } from '../utils';
+import { devOr } from '@/src/utils/errorText';
 
 // all: ganze Saison, upcoming/past: relativ zu heute, custom: frei gewählter Zeitraum
 export type ScheduleFilter = 'all' | 'upcoming' | 'past' | 'custom';
@@ -127,7 +128,7 @@ export function useClubDetails() {
     if (!organization || !clubNumber) {
       setLoading(false);
       setTeamsLoaded(false);
-      setError(t('club.missingClubData'));
+      setError(devOr(t, 'club.missingClubData', 'errors.notAvailable'));
       return;
     }
 

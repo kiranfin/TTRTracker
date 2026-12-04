@@ -10,6 +10,7 @@ import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { getEventMeetingId, getEventTtr, getEventWinLoss } from '../utils';
 import { styles } from '../styles';
 import { HistoryMatchCard } from './HistoryMatchCard';
+import { devOr } from '@/src/utils/errorText';
 
 type HistoryEventRowProps = {
   event: NormalizedTtrHistoryEvent;
@@ -65,7 +66,7 @@ export function HistoryEventRow({ event, expanded, onPress }: HistoryEventRowPro
               {event.matches.length > 0 ? (
                   event.matches.map((match) => <HistoryMatchCard key={match.id} match={match} />)
               ) : (
-                  <Text style={[typography.meta, { color: colors.mutedText }]}>{t('player.noMatchDetails')}</Text>
+                  <Text style={[typography.meta, { color: colors.mutedText }]}>{devOr(t, 'player.noMatchDetails', 'errors.noDetails')}</Text>
               )}
 
               {meetingId ? (
