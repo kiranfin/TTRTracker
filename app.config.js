@@ -44,6 +44,14 @@ export default {
         plugins: [
             "expo-router",
             [
+                "expo-calendar",
+                {
+                    calendarPermission: "Die App trägt die Spiele deiner Mannschaft in deinen Kalender ein.",
+                    // Erinnerungen nutzt die App nicht
+                    remindersPermission: false,
+                },
+            ],
+            [
                 "expo-splash-screen",
                 {
                     image: "./assets/images/android-icon-foreground.png",

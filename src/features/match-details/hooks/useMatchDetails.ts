@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Share } from 'react-native';
+import { Alert, Share } from 'react-native';
 
 import { invalidateApiCache } from '@/src/api/client';
 import { setLiveActivity } from '@/src/api/debugStats';
@@ -15,7 +15,9 @@ import { openClub } from '../../club-details/navigation';
 import type { MatchSideLink, MeetingDetails, TeamLinkContext } from '../types';
 import { useMatchPreview } from './useMatchPreview';
 import { addRunningScore, formatDateTime, formatLabeledPair, formatLocation, formatStatus, getMeetingClub, getMeetingLeague, getParam, normalizeMeetingRows, toIdString, toNumber, unwrapMeetingResponse } from '../utils';
-import { getCurrentSeason } from '@/src/utils/dates';
+import { getCurrentSeason, splitLocalDateTime } from '@/src/utils/dates';
+import { addMatchToCalendar } from '@/src/features/calendar/addSingle';
+import { buildMatchEvent } from '@/src/features/calendar/event';
 import { FOLLOW_BEFORE_START_MS, getPollWindowEnd } from '@/src/utils/liveMeetings';
 import type { StartFollowInput } from '@/src/features/live-follow/api';
 import { buildMatchRouteParams } from '../navigation';
@@ -388,6 +390,28 @@ export function useMatchDetails() {
   }
 
   const location = formatLocation(meeting);
+
+  // Termin für den Kalender, nur für ein Spiel, das noch bevorsteht
+  const startParts = splitLocalDateTime(startRaw);
+  const calendarEvent =
+      meeting && !isCompleted && !hasStarted && startMs !== null && startMs > Date.now()
+          ? buildMatchEvent(
+              {
+                meetingId,
+                homeTeam,
+                awayTeam,
+                date: startParts.date,
+                time: startParts.time,
+                location: location?.text,
+                league: meeting.group_name ?? undefined,
+              },
+              t,
+          )
+          : null;
+
+  async function addToCalendar() {
+    if (calendarEvent && (await addMatchToCalendar(calendarEvent)) === 'failed') Alert.alert(t('calendar.unavailable'));
+  }
   const statusText = formatStatus(meeting, t);
 
   return {
@@ -415,6 +439,8 @@ export function useMatchDetails() {
     openTeam,
     summaryParts,
     shareMatch,
+    calendarEvent,
+    addToCalendar,
     startText,
     location,
     statusText,

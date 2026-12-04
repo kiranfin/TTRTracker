@@ -42,6 +42,8 @@ export default function MatchDetailsScreen() {
     openTeam,
     summaryParts,
     shareMatch,
+    calendarEvent,
+    addToCalendar,
     startText,
     location,
     statusText,
@@ -92,6 +94,12 @@ export default function MatchDetailsScreen() {
                   }}
               >
                 {follow.following ? t('liveFollow.stop') : t('liveFollow.start')}
+              </Button>
+          ) : null}
+
+          {!loading && !error && calendarEvent ? (
+              <Button variant="outline" icon="calendar-outline" onPress={() => void addToCalendar()}>
+                {t('calendar.addMatch')}
               </Button>
           ) : null}
 

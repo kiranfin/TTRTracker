@@ -25,6 +25,7 @@ import { FOLLOW_BEFORE_START_MS } from '@/src/utils/liveMeetings';
 import { ensureChannels, ensureReminderCategory, isNotificationsSupported, presentNow, REMINDER_CATEGORY } from '../notify';
 import { hasNotificationPermission } from '../permissions';
 import { formatDayMonth, formatWhen, getTranslator, type Translate } from '../texts';
+import { updateCalendarEventIfTracked } from '@/src/features/calendar/syncTeam';
 import type { CheckContext } from './context';
 
 // So lange darf der Vereinsspielplan alt sein. Das Backend hält ihn ohnehin bis zu 12 Stunden.
@@ -399,6 +400,13 @@ async function detectMovedMatches(matches: HomeClubMatch[], ctx: CheckContext) {
 
     // Erster Lauf: nur die Baseline anlegen.
     if (state.knownMeetings === null) return;
+
+    // Eingetragene Termine ziehen bei jeder Verlegung nach, auch über die Grenze der Nachrichten je Lauf hinaus
+    for (const match of tracked) {
+        const known = state.knownMeetings[match.id as string];
+
+        if (known !== undefined && known !== current[match.id as string]) await updateCalendarEventIfTracked(match);
+    }
 
     let sent = 0;
 

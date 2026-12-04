@@ -1,5 +1,7 @@
 import { openMatch } from '@/src/features/match-details/navigation';
 import { View } from 'react-native';
+import { Button } from '@/src/components/Button';
+import { useTeamCalendar } from '@/src/features/calendar/useTeamCalendar';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { MatchRow } from '@/src/components/MatchRow';
@@ -57,6 +59,7 @@ export function ScheduleTab({
   summary: ScheduleSummary;
 }) {
   const { t } = useI18n();
+  const calendar = useTeamCalendar({ teamId: team.teamId, teamName: team.teamName }, matches);
 
   const upcoming = matches.filter((match) => match.status !== 'completed');
   const completed = matches.filter((match) => match.status === 'completed');
@@ -67,6 +70,19 @@ export function ScheduleTab({
 
   return (
       <View style={styles.stack}>
+        {calendar.available || calendar.tracked ? (
+            <View style={styles.section}>
+              <Button variant="outline" icon={calendar.tracked ? 'refresh-outline' : 'calendar-outline'} loading={calendar.busy} onPress={() => void calendar.sync()}>
+                {calendar.tracked ? t('calendar.update') : t('calendar.addAll')}
+              </Button>
+              {calendar.tracked ? (
+                  <Button variant="ghost" icon="trash-outline" disabled={calendar.busy} onPress={() => void calendar.remove()}>
+                    {t('calendar.remove')}
+                  </Button>
+              ) : null}
+            </View>
+        ) : null}
+
         {upcoming.length > 0 ? (
             <View style={styles.section}>
               <SectionHeader variant="label" title={`${t('team.openGames')} (${upcoming.length})`} />
