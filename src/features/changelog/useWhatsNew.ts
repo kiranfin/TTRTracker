@@ -5,7 +5,7 @@ import { CHANGELOG } from './data';
 import type { ChangelogRelease } from './types';
 import { compareVersions, getAppVersion, getUnseenReleases } from './utils';
 
-// Aus dem Debug Sheet lässt sich das Fenster von Hand öffnen, ohne die Version zu ändern.
+// Das Debug Sheet stößt das Fenster über resetWhatsNew an.
 type Listener = (releases: ChangelogRelease[]) => void;
 const listeners = new Set<Listener>();
 
@@ -25,14 +25,6 @@ async function loadUnseen(appVersion: string) {
   if (unseen.length === 0) await setLastSeenVersion(appVersion);
 
   return unseen;
-}
-
-export function showWhatsNewNow() {
-  const latest = CHANGELOG[0];
-
-  if (!latest) return;
-
-  emit([latest]);
 }
 
 // Debug: tut so, als käme man gerade von der vorigen Version. Das Fenster läuft dann über den echten Startweg und
