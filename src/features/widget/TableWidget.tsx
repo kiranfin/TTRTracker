@@ -1,5 +1,6 @@
 'use no memo';
 
+import { getTeamShortName } from '@/src/utils/initials';
 import type { TableTeamRef } from './config';
 import { formatAsOf, type WidgetEnv } from './env';
 import type { WidgetTable, WidgetTableRow } from './tables';
@@ -120,7 +121,7 @@ function PlaceView({ env, s, table, team }: { env: WidgetEnv; s: Surface; table:
           <Txt text={own ? t('widget.tablePlaceNumber', { n: own.position }) : '-'} size={FONT.num1} weight="700" color={s.text} />
           <Meta s={s} text={t('widget.tablePlace')} />
         </Row>
-        <Title s={s} text={own?.teamName ?? team.teamName} />
+        <Title s={s} text={getTeamShortName(own?.teamName ?? team.teamName)} />
       </Col>
       <Row width="match_parent" justify="space-between">
         <BigNumber s={s} text={own?.points ?? ''} size={FONT.num5} />

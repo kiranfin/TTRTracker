@@ -1,10 +1,11 @@
 import { createTranslator } from '@/src/features/notifications/texts';
 import type { AppLanguage } from '@/src/i18n';
 import { getReadableTextColor } from '@/src/theme/colorUtils';
-import { DEFAULT_SHORTCUTS } from '../config';
+import { DEFAULT_SHORTCUTS, type ShortcutTarget, type TableTeamRef } from '../config';
 import type { WidgetEnv } from '../env';
 import type { WidgetFavoritePlayer } from '../favorites';
-import { COMBO_WIDGET, FAVORITES_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, TTR_WIDGET } from '../names';
+import type { WidgetTable, WidgetTableRow } from '../tables';
+import { COMBO_WIDGET, FAVORITES_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, SHORTCUTS_WIDGET, TABLE_WIDGET, TTR_WIDGET } from '../names';
 import type { WidgetGameState, WidgetNextMatch, WidgetRecentMatch, WidgetSeason, WidgetSnapshot } from '../snapshot';
 
 // Beispieldaten für die Vorschau der Widgets (Entwicklung): jeder Zustand, den die Boards im Design Canvas zeigen.
@@ -33,6 +34,10 @@ export const SEASON_STATES = ['normal', 'streak', 'noStreak', 'empty', 'public',
 export const GOAL_STATES = ['normal', 'reached', 'noGoal', 'noPace', 'public', 'noPlayer'] as const;
 // Favoriten: fünf Spieler, mehr als in das große Widget passen, ohne eigenen Wert, ohne Favoriten
 export const FAVORITES_STATES = ['normal', 'many', 'noMe', 'empty'] as const;
+// Tabelle: eigene Mannschaft in der Mitte, an der Spitze, kurze Liga, keine Mannschaft gewählt, noch nicht geladen
+export const TABLE_STATES = ['normal', 'top', 'short', 'none', 'notLoaded'] as const;
+// Schnellzugriff: die Voreinstellung (vier Ziele) und eine andere Auswahl
+export const SHORTCUTS_STATES = ['normal', 'other'] as const;
 
 export type PreviewState =
   | (typeof TTR_STATES)[number]
@@ -40,7 +45,9 @@ export type PreviewState =
   | (typeof COMBO_STATES)[number]
   | (typeof SEASON_STATES)[number]
   | (typeof GOAL_STATES)[number]
-  | (typeof FAVORITES_STATES)[number];
+  | (typeof FAVORITES_STATES)[number]
+  | (typeof TABLE_STATES)[number]
+  | (typeof SHORTCUTS_STATES)[number];
 
 export function getStatesFor(widget: string): readonly PreviewState[] {
   if (widget === NEXT_MATCH_WIDGET) return NEXT_MATCH_STATES;
@@ -48,6 +55,8 @@ export function getStatesFor(widget: string): readonly PreviewState[] {
   if (widget === SEASON_WIDGET) return SEASON_STATES;
   if (widget === GOAL_WIDGET) return GOAL_STATES;
   if (widget === FAVORITES_WIDGET) return FAVORITES_STATES;
+  if (widget === TABLE_WIDGET) return TABLE_STATES;
+  if (widget === SHORTCUTS_WIDGET) return SHORTCUTS_STATES;
 
   return TTR_STATES;
 }
@@ -285,6 +294,47 @@ function sampleFavorites(state: PreviewState): WidgetFavoritePlayer[] {
   return SAMPLE_FAVORITES.slice(0, count).map(([name, ttr, delta], index) => ({ nuid: `fav${index}`, name, clubName: 'SV Musterstadt', ttr, delta }));
 }
 
+const SAMPLE_TABLE_TEAM: TableTeamRef = {
+  teamId: 'team1',
+  teamName: 'TTV Pleidelsheim II',
+  leagueName: 'Bezirksliga Nord',
+  association: 'TTBW',
+  season: '2026/27',
+  groupId: '12345',
+  leagueSlug: 'bezirksliga-nord',
+};
+
+const SAMPLE_TABLE_ROWS: [string, string, string][] = [
+  ['SV Musterstadt', '10', '18:2'],
+  ['TSV Beispiel', '10', '15:5'],
+  ['TTC Vorbild', '10', '14:6'],
+  ['TTV Pleidelsheim II', '10', '12:8'],
+  ['TG Irgendwo', '10', '11:9'],
+  ['SC Probe', '10', '10:10'],
+  ['SV Entwurf', '10', '8:12'],
+  ['TSV Modell', '10', '7:13'],
+  ['TTC Vorlage', '10', '4:16'],
+  ['SG Test', '10', '1:19'],
+];
+
+function sampleTable(state: PreviewState, now: number): WidgetTable {
+  const own = state === 'top' ? 0 : 3;
+  const rows: WidgetTableRow[] = SAMPLE_TABLE_ROWS.map(([teamName, matches, points], index) => ({
+    position: String(index + 1),
+    teamName: index === own ? 'TTV Pleidelsheim II' : teamName === 'TTV Pleidelsheim II' ? 'SV Musterstadt' : teamName,
+    matches,
+    points,
+    state: index < 2 ? 'promotion' : index >= SAMPLE_TABLE_ROWS.length - 2 ? 'relegation' : 'none',
+  }));
+  const shown = state === 'short' ? rows.slice(0, 4) : rows;
+
+  return { leagueName: 'Bezirksliga Nord', rows: shown, ownIndex: own, fetchedAt: now - 2 * HOUR_MS };
+}
+
+function sampleShortcuts(state: PreviewState): ShortcutTarget[] {
+  return state === 'other' ? ['favorites', 'leagues', 'rankings', 'search'] : DEFAULT_SHORTCUTS;
+}
+
 /** Das Umfeld, mit dem ein Widget in der Vorschau gezeichnet wird. */
 export function buildSampleEnv(widget: string, state: PreviewState, options: { accent: string; language: AppLanguage }): WidgetEnv {
   const now = Date.now();
@@ -302,11 +352,11 @@ export function buildSampleEnv(widget: string, state: PreviewState, options: { a
     followedIds: state === 'live' ? ['m1'] : state === 'test' ? ['sim-1'] : [],
     // Ohne Ziel zeigt das Widget die Aufforderung, das "erreicht" Ziel liegt unter dem Wert
     goal: widget === GOAL_WIDGET ? (state === 'noGoal' ? null : state === 'reached' ? 1540 : 1600) : 1600,
-    club: null,
-    // Tabelle und Schnellzugriff bekommen ihre Beispieldaten in Phase F
-    tableTeam: null,
-    table: null,
-    shortcuts: DEFAULT_SHORTCUTS,
+    club: { organization: 'TTBW', clubNumber: '123' },
+    // Tabelle: noch keine Mannschaft gewählt, oder gewählt aber noch nicht geladen
+    tableTeam: widget === TABLE_WIDGET && state === 'none' ? null : SAMPLE_TABLE_TEAM,
+    table: widget === TABLE_WIDGET && state !== 'none' && state !== 'notLoaded' ? sampleTable(state, now) : null,
+    shortcuts: sampleShortcuts(state),
     favorites: { players: sampleFavorites(state), asOf: now - 20 * MINUTE_MS },
     now,
   };

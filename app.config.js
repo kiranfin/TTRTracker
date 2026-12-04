@@ -98,7 +98,9 @@ export default {
                             previewImage: "./assets/widgets/next-match-preview.png",
                             updatePeriodMillis: 0,
                         },
-                        // Kombi, Saisonbilanz und TTR Ziel: Vorschaubilder für die Auswahl kommen in Phase F.
+                        // Noch ohne Vorschaubild für die Auswahl: Kombi, Saisonbilanz, TTR Ziel, Tabelle, Schnellzugriff, Favoriten.
+                        // Die Bilder entstehen als Screenshot der Vorschau (Route /widget-preview, Größe 4x2, hell) auf dem Gerät,
+                        // als PNG 600x300 nach assets/widgets/<name>-preview.png, dann hier `previewImage` setzen.
                         {
                             name: "ComboWidget",
                             label: "TTR und Spiel",
@@ -138,7 +140,6 @@ export default {
                             resizeMode: "horizontal|vertical",
                             updatePeriodMillis: 0,
                         },
-                        // Tabelle und Schnellzugriff: Vorschaubilder kommen in Phase F.
                         {
                             name: "TableWidget",
                             label: "Tabelle",
@@ -169,7 +170,6 @@ export default {
                             widgetFeatures: "reconfigurable|configuration_optional",
                             updatePeriodMillis: 0,
                         },
-                        // Favoriten: Vorschaubild kommt in Phase F.
                         {
                             name: "FavoritesWidget",
                             label: "Favoriten",
