@@ -60,6 +60,8 @@ export const de = {
     league: 'Liga',
     leagues: 'Ligen',
     players: 'Spieler',
+    team: 'Mannschaft',
+    teams: 'Mannschaften',
   },
   status: {
     completed: 'Beendet',
@@ -447,6 +449,8 @@ export const de = {
     scheduleTab: 'Spielplan',
     balancesTab: 'Bilanzen',
     defaultTitle: 'Mannschaft',
+    addFavorite: 'Mannschaft zu Favoriten hinzufügen',
+    removeFavorite: 'Mannschaft aus Favoriten entfernen',
     totalRound: 'Gesamt',
     firstHalf: 'Hinrunde',
     secondHalf: 'Rückrunde',

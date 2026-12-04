@@ -19,7 +19,7 @@ type FavoritesFilter = 'all' | FavoriteType;
 export default function FavoritesScreen() {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const { favorites, players, clubs, leagues, refreshing, onRefresh, openFavorite, removeItem } = useFavorites();
+  const { favorites, players, clubs, teams, leagues, refreshing, onRefresh, openFavorite, removeItem } = useFavorites();
   const [filter, setFilter] = useState<FavoritesFilter>('all');
   const [editRequested, setEditRequested] = useState(false);
   const editing = editRequested && favorites.length > 0;
@@ -27,6 +27,7 @@ export default function FavoritesScreen() {
   const groups: { type: FavoriteType; title: string; items: FavoriteItem[] }[] = [
     { type: 'player', title: t('entities.players'), items: players },
     { type: 'club', title: t('entities.clubs'), items: clubs },
+    { type: 'team', title: t('entities.teams'), items: teams },
     { type: 'league', title: t('entities.leagues'), items: leagues },
   ];
 

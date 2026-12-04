@@ -18,6 +18,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       },
       { type: 'new', de: 'Erinnerungen zu mehreren Zeitpunkten', en: 'Reminders at several times' },
       { type: 'new', de: 'TTR Ziel', en: 'TTR goal' },
+      { type: 'new', de: 'Mannschaften als Favorit', en: 'Teams as favorites' },
       { type: 'new', de: 'Konto löschen', en: 'Delete account' },
       { type: 'new', de: 'Impressum und Datenschutz', en: 'Imprint and privacy' },
       { type: 'new', de: 'Neuigkeiten nach Updates', en: 'What\'s new after updates' },

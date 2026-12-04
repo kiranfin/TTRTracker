@@ -12,7 +12,7 @@ import { DataFreshness } from '@/src/components/DataFreshness';
 import { ClubLogo } from '@/src/components/ClubLogo';
 import { Chip, ChipRow } from '@/src/components/Chip';
 import { Screen } from '@/src/components/Screen';
-import { ScreenHeader } from '@/src/components/ScreenHeader';
+import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
 import { StatStrip } from '@/src/components/StatStrip';
 import { typography } from '@/src/theme/typography';
@@ -31,6 +31,7 @@ import { slugifyMyttPathSegment, normalizeSeasonForApi, normalizeLineup, enrichL
 import type { DetailTab, RoundFilter, TeamInfo, TeamPlayer, TeamScheduleMatch, TeamBalance, TeamContext, TeamApiClient } from '../../../src/features/team-details/types';
 import { SkeletonList } from '@/src/components/SkeletonRow';
 import { devOr } from '@/src/utils/errorText';
+import { useTeamFavorite } from '../../../src/features/team-details/hooks/useTeamFavorite';
 
 export default function TeamDetailsScreen() {
     const params = useLocalSearchParams<Record<string, string>>();
@@ -117,6 +118,20 @@ export default function TeamDetailsScreen() {
         () => Boolean(team.association && team.groupId && team.leagueSlug && team.teamNameSlug && team.apiSeason),
         [team.apiSeason, team.association, team.groupId, team.leagueSlug, team.teamNameSlug],
     );
+
+    const { isFavorite: isFavoriteTeam, toggle: toggleFavoriteTeam, canFavorite } = useTeamFavorite({
+        teamId: team.teamId,
+        teamName: team.teamName,
+        teamNameSlug: team.teamNameSlug,
+        leagueTitle: team.leagueTitle,
+        association: team.association,
+        groupId: team.groupId,
+        season: team.season,
+        leagueSlug: team.leagueSlug,
+        clubOrganization: params.clubOrganization,
+        clubNumber: params.clubNumber,
+        clubLogoUrl: params.clubLogoUrl,
+    });
 
     // Beim Wechsel der Mannschaft gehört nichts von der vorigen mehr dazu.
     useEffect(() => {
@@ -496,7 +511,18 @@ export default function TeamDetailsScreen() {
                 showsVerticalScrollIndicator={false}
                 refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
-                <ScreenHeader />
+                <ScreenHeader
+                    right={
+                        canFavorite ? (
+                            <HeaderIconButton
+                                icon={isFavoriteTeam ? 'star' : 'star-outline'}
+                                color={isFavoriteTeam ? colors.warning : colors.text}
+                                accessibilityLabel={isFavoriteTeam ? t('team.removeFavorite') : t('team.addFavorite')}
+                                onPress={() => { toggleFavoriteTeam().catch(() => undefined); }}
+                            />
+                        ) : undefined
+                    }
+                />
 
                 <Pressable
                     accessibilityRole={canOpenClub ? 'link' : undefined}

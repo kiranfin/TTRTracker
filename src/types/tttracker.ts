@@ -1,6 +1,6 @@
 import type { ResponseMeta } from '../utils/staleness';
 
-export type FavoriteType = 'player' | 'club' | 'league';
+export type FavoriteType = 'player' | 'club' | 'league' | 'team';
 
 export type FavoriteItem = {
   id: string;

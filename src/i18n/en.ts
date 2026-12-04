@@ -68,6 +68,8 @@ export const en: TranslationResource = {
     league: 'League',
     leagues: 'Leagues',
     players: 'Players',
+    team: 'Team',
+    teams: 'Teams',
   },
   status: {
     completed: 'Completed',
@@ -455,6 +457,8 @@ export const en: TranslationResource = {
     scheduleTab: 'Schedule',
     balancesTab: 'Balances',
     defaultTitle: 'Team',
+    addFavorite: 'Add team to favorites',
+    removeFavorite: 'Remove team from favorites',
     totalRound: 'Total',
     firstHalf: 'First half',
     secondHalf: 'Second half',

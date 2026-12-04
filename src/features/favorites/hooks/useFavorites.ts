@@ -80,6 +80,12 @@ export function useFavorites() {
       return;
     }
 
+    if (item.type === 'team') {
+      router.push({ pathname: '/team/[teamId]', params: { ...item.params, teamId: item.params?.teamId || item.id } });
+
+      return;
+    }
+
     if (item.type === 'league') {
       router.push({
         pathname: '/league/[leagueKey]',
@@ -103,6 +109,10 @@ export function useFavorites() {
       () => favorites.filter((item) => item.type === 'club'),
       [favorites],
   );
+  const teams = useMemo(
+      () => favorites.filter((item) => item.type === 'team'),
+      [favorites],
+  );
   const leagues = useMemo(
       () => favorites.filter((item) => item.type === 'league'),
       [favorites],
@@ -114,6 +124,7 @@ export function useFavorites() {
     favorites,
     players,
     clubs,
+    teams,
     leagues,
     openFavorite,
     removeItem,

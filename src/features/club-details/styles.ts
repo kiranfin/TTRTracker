@@ -233,6 +233,11 @@ export const styles = StyleSheet.create({
         alignItems: 'flex-end',
         gap: 1,
     },
+    teamTrailing: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+    },
     rankTile: {
         width: 40,
         height: 40,
