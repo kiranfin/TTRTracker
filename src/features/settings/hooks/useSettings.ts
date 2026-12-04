@@ -12,6 +12,7 @@ import {
   confirmSnapshotSharing,
   forgetSharingStatus,
   hasSnapshotConsent,
+  resetSharingState,
   uploadOwnSnapshot,
 } from '@/src/features/mytt/utils/sharing';
 import { getLocalMyttCookie } from '@/src/storage/myttSession';
@@ -71,7 +72,7 @@ export function useSettings() {
   } = useTheme();
 
   const { language, setLanguage, t } = useI18n();
-  const { user, isAuthenticated, login, register, setEmail, logout } = useAuth();
+  const { user, isAuthenticated, login, register, setEmail, logout, deleteAccount } = useAuth();
 
   const [health, setHealth] = useState<string | null>(null);
   const [healthOk, setHealthOk] = useState<boolean | null>(null);
@@ -103,7 +104,7 @@ export function useSettings() {
   const [email, setEmailField] = useState('');
   const [authMessage, setAuthMessage] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState<
-      'login' | 'register' | 'logout' | 'setEmail' | null
+      'login' | 'register' | 'logout' | 'setEmail' | 'delete' | null
   >(null);
 
   const [emailInput, setEmailInput] = useState(user?.email ?? '');
@@ -526,6 +527,30 @@ export function useSettings() {
     }
   }
 
+  /** Löscht das Konto. Die myTischtennis Anmeldung auf dem Gerät bleibt, sie gehört nicht zum Konto. */
+  async function handleDeleteAccount(deletePassword: string): Promise<boolean> {
+    setAuthLoading('delete');
+    setAuthMessage(null);
+
+    try {
+      await deleteAccount(deletePassword);
+      setMyttMessage(null);
+      setMyttStatus(null);
+      setGrantMessage(null);
+      setGrants([]);
+      setPassword('');
+      await resetSharingState();
+
+      return true;
+    } catch (error) {
+      setAuthMessage(messageOf(error, t, 'settings.deleteAccountFailed'));
+
+      return false;
+    } finally {
+      setAuthLoading(null);
+    }
+  }
+
   async function handleCheckMyttStatus() {
     setMyttLoading('status');
     setMyttMessage(null);
@@ -849,6 +874,7 @@ export function useSettings() {
     openForgotPassword,
     openEnterResetCode,
     handleLogout,
+    handleDeleteAccount,
     handleCheckMyttStatus,
     handleLoadGrants,
     handleCreateGrant,

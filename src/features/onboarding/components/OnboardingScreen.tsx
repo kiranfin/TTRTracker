@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +9,7 @@ import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
 import { Screen } from '@/src/components/Screen';
+import { LegalSheet } from '@/src/features/legal/components';
 import { styles } from '@/src/features/onboarding/styles';
 import { onboardingAccentSwatches, useOnboarding } from '@/src/features/onboarding/useOnboarding';
 import { getReadableTextColor, normalizeHexColor } from '@/src/features/settings/utils';
@@ -29,6 +31,7 @@ export function OnboardingScreen({ onFinished }: OnboardingScreenProps) {
     const { t } = useI18n();
     const insets = useSafeAreaInsets();
     const onboarding = useOnboarding(onFinished);
+    const [legalOpen, setLegalOpen] = useState(false);
     const selectedAccent = normalizeHexColor(onboarding.accent);
     const hasSelection = onboarding.hasPlayer || Boolean(onboarding.clubName);
 
@@ -165,7 +168,20 @@ export function OnboardingScreen({ onFinished }: OnboardingScreenProps) {
                         {t('onboarding.skip')}
                     </Button>
                 )}
+
+                <Text style={[typography.caption, { color: colors.mutedText, textAlign: 'center' }]}>
+                    {t('onboarding.disclaimer')}{' '}
+                    <Text
+                        accessibilityRole="link"
+                        onPress={() => setLegalOpen(true)}
+                        style={{ color: colors.primary }}
+                    >
+                        {t('onboarding.privacyLink')}
+                    </Text>
+                </Text>
             </View>
+
+            <LegalSheet visible={legalOpen} initialPage="privacy" onClose={() => setLegalOpen(false)} />
 
             <PlayerPickerSheet
                 visible={onboarding.playerPickerOpen}

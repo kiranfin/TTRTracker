@@ -31,6 +31,18 @@ export function forgetSharingStatus() {
   activeGrantsCache = null;
 }
 
+/** Nach dem Löschen des Kontos: Einwilligung und Upload Zeitpunkt vergessen, damit nichts erneut hochgeladen wird. */
+export async function resetSharingState() {
+  activeGrantsCache = null;
+  consentAsked = false;
+
+  try {
+    await AsyncStorage.multiRemove([CONSENT_KEY, UPLOADED_AT_KEY]);
+  } catch {
+    // Ohne Zugriff auf den Speicher bleibt der Marker, ohne Konto lädt die App ohnehin nichts hoch.
+  }
+}
+
 export async function hasSnapshotConsent() {
   try {
     return (await AsyncStorage.getItem(CONSENT_KEY)) === 'true';

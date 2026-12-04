@@ -247,11 +247,12 @@ export async function apiPut<T>(
 
 export async function apiDelete<T>(
     path: string,
-    options?: { authenticated?: boolean }
+    options?: { authenticated?: boolean; body?: unknown }
 ): Promise<T> {
   return apiRequest<T>(path, {
     method: 'DELETE',
     authenticated: options?.authenticated,
+    body: options?.body,
   });
 }
 

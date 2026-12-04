@@ -12,7 +12,7 @@ import {
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '@/src/theme/typography';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
 
 type ButtonProps = {
     children: ReactNode;
@@ -39,23 +39,27 @@ export function Button({
     const backgroundColor =
         variant === 'primary'
             ? colors.primary
-            : variant === 'secondary'
-                ? colors.soft
-                : variant === 'outline'
-                    ? colors.card
-                    : 'transparent';
+            : variant === 'destructive'
+                ? colors.destructive
+                : variant === 'secondary'
+                    ? colors.soft
+                    : variant === 'outline'
+                        ? colors.card
+                        : 'transparent';
 
     const borderColor =
         variant === 'primary'
             ? colors.primary
-            : variant === 'secondary'
-                ? colors.soft
-                : variant === 'outline'
-                    ? colors.border
-                    : 'transparent';
+            : variant === 'destructive'
+                ? colors.destructive
+                : variant === 'secondary'
+                    ? colors.soft
+                    : variant === 'outline'
+                        ? colors.border
+                        : 'transparent';
 
     const textColor =
-        variant === 'primary'
+        variant === 'primary' || variant === 'destructive'
             ? colors.primaryForeground
             : variant === 'secondary'
                 ? colors.text

@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from './client';
+import { apiDelete, apiGet, apiPost } from './client';
 import { clearAccessToken, saveAccessToken } from '../storage/authToken';
 
 export type AppUser = {
@@ -54,6 +54,12 @@ export async function getCurrentAppUser() {
 }
 
 export async function logoutAppUser() {
+    await clearAccessToken();
+}
+
+/** Löscht das Konto auf dem Server (mit Passwort) und danach den Token auf dem Gerät. */
+export async function deleteAppUser(password: string) {
+    await apiDelete('/api/auth/me', { authenticated: true, body: { password } });
     await clearAccessToken();
 }
 

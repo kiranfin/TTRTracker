@@ -547,6 +547,17 @@ export default function SettingsScreen() {
                   }
                   onPress={() => setSheet('backend')}
               />
+            </ListGroup>
+          </View>
+
+          <View style={styles.group}>
+            <SectionHeader variant="label" title={t('settings.groupAbout')} />
+            <ListGroup>
+              <ListRow
+                  leading={<IconTile icon="document-text-outline" />}
+                  title={t('settings.legalRow')}
+                  onPress={() => router.push('/legal' as Href)}
+              />
               <ListRow
                   leading={<IconTile icon="sparkles-outline" />}
                   title={t('changelog.title')}
