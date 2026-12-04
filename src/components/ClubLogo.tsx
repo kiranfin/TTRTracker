@@ -14,7 +14,7 @@ type ClubLogoProps = {
   // uri stammt sicher aus den Infos genau dieses Vereins (Vereinsseite) und darf gemerkt werden
   trustUri?: boolean;
   size?: number;
-  // icon: Gebäude-Icon wie bisher (Listen, Kopf), blank: leere Kachel, damit Tabellenzeilen bündig bleiben,
+  // icon: Vereinswappen (Listen, Kopf), blank: leere Kachel, damit Tabellenzeilen bündig bleiben,
   // none: gar nichts (Logo neben einem Textlink), oder ein eigenes Element (Kürzel-Kachel im Spielbericht)
   fallback?: 'icon' | 'blank' | 'none' | ReactElement;
 };
@@ -43,7 +43,7 @@ function ClubLogoInner({ organization, clubNumber, uri, trustUri, size = 40, fal
     return fallback === 'blank' ? (
         <View style={{ width: size, height: size, borderRadius, backgroundColor: colors.soft }} />
     ) : (
-        <Avatar icon="business-outline" shape="square" size={size} tone="accent" />
+        <Avatar icon="club" shape="square" size={size} tone="accent" />
     );
   }
 

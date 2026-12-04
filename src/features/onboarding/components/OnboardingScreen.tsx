@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type AppIconName } from '@/src/components/AppIcon';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,10 +36,10 @@ export function OnboardingScreen({ onFinished }: OnboardingScreenProps) {
     const selectedAccent = normalizeHexColor(onboarding.accent);
     const hasSelection = onboarding.hasPlayer || Boolean(onboarding.clubName);
 
-    function renderIcon(name: keyof typeof Ionicons.glyphMap) {
+    function renderIcon(name: AppIconName) {
         return (
             <View style={[styles.iconBox, { backgroundColor: colors.primarySoft }]}>
-                <Ionicons name={name} size={20} color={colors.primary} />
+                <AppIcon name={name} size={20} color={colors.primary} />
             </View>
         );
     }
@@ -75,7 +76,7 @@ export function OnboardingScreen({ onFinished }: OnboardingScreenProps) {
                             onPress={() => onboarding.setPlayerPickerOpen(true)}
                         />
                         <ListRow
-                            leading={renderIcon('business-outline')}
+                            leading={renderIcon('club')}
                             title={t('onboarding.club')}
                             subtitle={onboarding.clubName ?? t('onboarding.clubHint')}
                             trailing={renderDone(Boolean(onboarding.clubName))}

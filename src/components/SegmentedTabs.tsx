@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { AppIconName } from './AppIcon';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '../theme/typography';
@@ -8,7 +8,7 @@ export type SegmentOption<T extends string> = {
   value: T;
   label: string;
   // Wird bewusst nicht mehr angezeigt (nur Text, wie im Design), bleibt für bestehende Aufrufer erhalten.
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: AppIconName;
 };
 
 export function SegmentedTabs<T extends string>({

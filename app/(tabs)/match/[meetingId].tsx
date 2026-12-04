@@ -124,7 +124,7 @@ export default function MatchDetailsScreen() {
           ) : null}
 
           {!loading && !error && showLineup && lines.length === 0 ? (
-              <EmptyState icon="analytics-outline" title={t('match.noLines')} subtitle={devOr(t, 'match.noLinesSubtitle', 'errors.noDetails')} />
+              <EmptyState icon="match" title={t('match.noLines')} subtitle={devOr(t, 'match.noLinesSubtitle', 'errors.noDetails')} />
           ) : null}
 
           {!loading && !error && showLineup && doubles.length > 0 ? <MatchSection title={t('match.doublesMatches')} rows={doubles} homeClub={homeClub} awayClub={awayClub} /> : null}

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type AppIconName } from './AppIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '../theme/typography';
@@ -9,7 +9,7 @@ export { getInitials };
 
 type AvatarProps = {
   name?: string | null;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: AppIconName;
   size?: number;
   shape?: 'round' | 'square';
   // neutral: grau (Personen in Listen), accent: Akzent getönt (Vereine, eigenes Profil), primary: voll
@@ -40,7 +40,7 @@ export function Avatar({ name, icon, size = 44, shape = 'round', tone }: AvatarP
           ]}
       >
         {showIcon ? (
-            <Ionicons name={icon ?? 'person-outline'} size={Math.round(size * 0.48)} color={foreground} />
+            <AppIcon name={icon ?? 'person-outline'} size={Math.round(size * 0.48)} color={foreground} />
         ) : (
             <Text style={[styles.initials, { color: foreground, fontSize: Math.round(size * 0.35) }]}>
               {initials}

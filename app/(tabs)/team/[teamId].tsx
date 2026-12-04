@@ -557,7 +557,7 @@ export default function TeamDetailsScreen() {
                         clubNumber={clubNumber}
                         uri={params.clubLogoUrl || undefined}
                         size={60}
-                        fallback={<Avatar icon="people-outline" shape="square" size={60} tone="accent" />}
+                        fallback={<Avatar icon="team" shape="square" size={60} tone="accent" />}
                     />
 
                     <View style={styles.teamHeadText}>
@@ -598,7 +598,7 @@ export default function TeamDetailsScreen() {
                     />
 
                     {canOpenClub ? (
-                        <ActionButton layout="inline" icon="business-outline" label={t('team.openClub')} onPress={openOwnClub} />
+                        <ActionButton layout="inline" icon="club" label={t('team.openClub')} onPress={openOwnClub} />
                     ) : null}
                 </View>
 

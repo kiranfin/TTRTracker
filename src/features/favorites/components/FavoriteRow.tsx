@@ -58,7 +58,7 @@ export function FavoriteRow({ item, editing, onPress, onRemove }: FavoriteRowPro
               clubNumber={item.params?.clubNumber}
               uri={item.params?.clubLogoUrl || undefined}
               size={40}
-              fallback={<Avatar icon="people-outline" shape="square" size={40} tone="neutral" />}
+              fallback={<Avatar icon="team" shape="square" size={40} tone="neutral" />}
           />
       ) : (
           <Avatar icon="trophy-outline" shape="square" size={40} tone="neutral" />

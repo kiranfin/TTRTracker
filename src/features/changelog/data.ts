@@ -28,6 +28,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: 'new', de: 'Neuigkeiten nach Updates', en: 'What\'s new after updates' },
       { type: 'design', de: 'Widgets überarbeitet', en: 'Widgets redesigned' },
       { type: 'design', de: 'Hinweisfenster im Design der App', en: 'Dialogs in the app design' },
+      { type: 'design', de: 'Eigene Icons für Vereine, Mannschaften, Spiele, TTR und Live', en: 'Custom icons for clubs, teams, matches, TTR and live' },
       { type: 'improved', de: 'Live Stände schneller und sparsamer', en: 'Faster live scores with less data' },
       { type: 'improved', de: 'Verständlichere Fehlermeldungen', en: 'Clearer error messages' },
       {

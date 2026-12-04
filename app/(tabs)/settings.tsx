@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type AppIconName } from '@/src/components/AppIcon';
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -71,12 +72,12 @@ const ACCENT_PRESETS = [
   { hex: '#ea580c', labelKey: 'settings.accentOrange' },
 ] as const;
 
-function IconTile({ icon }: { icon: keyof typeof Ionicons.glyphMap }) {
+function IconTile({ icon }: { icon: AppIconName }) {
   const { colors } = useTheme();
 
   return (
       <View style={[styles.iconTile, { backgroundColor: colors.soft }]}>
-        <Ionicons name={icon} size={18} color={colors.text} />
+        <AppIcon name={icon} size={18} color={colors.text} />
       </View>
   );
 }
@@ -104,7 +105,7 @@ function RowValue({ children }: { children: string }) {
 }
 
 type NotificationRowProps = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   title: string;
   caption: string;
   value: boolean;
@@ -282,7 +283,7 @@ export default function SettingsScreen() {
                   savedMeClub ? (
                       <ClubLogo organization={savedMeClub.organization} clubNumber={savedMeClub.clubNumber} size={32} />
                   ) : (
-                      <IconTile icon="business-outline" />
+                      <IconTile icon="club" />
                   )
                 }
                 title={t('settings.myClub')}
@@ -446,7 +447,7 @@ export default function SettingsScreen() {
             <SectionHeader variant="label" title={t('settings.groupNotifications')} />
             <ListGroup>
               <NotificationRow
-                  icon="trending-up-outline"
+                  icon="ttr"
                   title={t('settings.notifTtr')}
                   caption={ttrBlocker ?? t('settings.notifTtrDescription')}
                   value={notificationSettings.ttr}
@@ -497,7 +498,7 @@ export default function SettingsScreen() {
               />
               {showTeamRows ? (
                   <ListRow
-                      leading={<IconTile icon="people-circle-outline" />}
+                      leading={<IconTile icon="team" />}
                       title={t('settings.notifTeamsRow')}
                       trailing={
                         <RowValue>
@@ -519,7 +520,7 @@ export default function SettingsScreen() {
               ) : null}
               {isLiveFollowSupported && liveUpdatesAllowed !== null ? (
                   <ListRow
-                      leading={<IconTile icon="radio-outline" />}
+                      leading={<IconTile icon="live" />}
                       title={t('settings.liveUpdatesRow')}
                       subtitle={t('settings.liveUpdatesCaption')}
                       trailing={<RowValue>{liveUpdatesAllowed ? t('settings.liveUpdatesOn') : t('settings.liveUpdatesOff')}</RowValue>}

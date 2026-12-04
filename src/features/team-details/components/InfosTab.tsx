@@ -105,7 +105,7 @@ export function InfosTab({
               { icon: 'calendar-outline', label: t('common.season'), value: headInfos?.season ?? team.season },
               { icon: 'git-branch-outline', label: t('team.association'), value: headInfos?.organization_short ?? team.association },
               { icon: 'map-outline', label: t('team.region'), value: headInfos?.region },
-              { icon: 'business-outline', label: t('team.club'), value: headInfos?.club_name },
+              { icon: 'club', label: t('team.club'), value: headInfos?.club_name },
               { icon: 'albums-outline', label: t('team.playMode'), value: headInfos?.play_mode },
               { icon: 'person-outline', label: t('team.ageGroup'), value: headInfos?.gender_age_group },
               {

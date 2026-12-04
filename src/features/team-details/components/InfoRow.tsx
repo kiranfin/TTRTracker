@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { AppIcon } from '@/src/components/AppIcon';
 import { Pressable, Text, View } from 'react-native';
 import type { ContactTarget } from '@/src/components/ContactActionSheet';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -37,7 +38,7 @@ export function InfoRow({ item, openContact }: { item: InfoItem & { value: strin
   const content = (
       <>
         <View style={[styles.infoIcon, { backgroundColor: colors.soft }]}>
-          <Ionicons name={item.icon} size={17} color={colors.text} />
+          <AppIcon name={item.icon} size={17} color={colors.text} />
         </View>
 
         <View style={styles.infoContent}>

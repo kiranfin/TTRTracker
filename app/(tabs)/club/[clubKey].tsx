@@ -145,7 +145,7 @@ export default function ClubDetailsScreen() {
                             value={activeTab}
                             onChange={setActiveTab}
                             options={[
-                                { value: 'teams', label: t('club.teamsTab'), icon: 'people-outline' },
+                                { value: 'teams', label: t('club.teamsTab'), icon: 'team' },
                                 { value: 'players', label: t('club.playersTab'), icon: 'person-outline' },
                                 { value: 'schedule', label: t('club.scheduleTab'), icon: 'calendar-outline' },
                             ]}
@@ -153,7 +153,7 @@ export default function ClubDetailsScreen() {
 
                         {activeTab === 'teams' ? (
                             teams.length === 0 ? (
-                                <EmptyState icon="people-outline" title={t('club.noTeams')} />
+                                <EmptyState icon="team" title={t('club.noTeams')} />
                             ) : (
                                 <ListGroup>
                                     {teams.map((team, index) => (
