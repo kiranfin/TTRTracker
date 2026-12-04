@@ -50,6 +50,13 @@ function baseMessage(error: unknown, t: Translate, fallbackKey: TranslationKey):
         return t('apiErrors.disabled');
       case 'FEATURE_DISABLED':
         return t('apiErrors.featureDisabled');
+      case 'MAIL_UNAVAILABLE':
+        return t('apiErrors.mailUnavailable');
+      // Fehler des eigenen Servers, nicht von myTischtennis.
+      case 'INTERNAL_ERROR':
+      case 'ACCOUNT_STORE_UNAVAILABLE':
+      case 'STORE_UNAVAILABLE':
+        return t('apiErrors.serverError');
       case 'RATE_LIMITED':
         return rateLimitMessage(error, t);
       default:
@@ -57,7 +64,10 @@ function baseMessage(error: unknown, t: Translate, fallbackKey: TranslationKey):
     }
 
     if (error.status === 429) return rateLimitMessage(error, t);
-    if (error.status !== undefined && error.status >= 500) return t('apiErrors.unavailable');
+    // Ohne Fehlercode kommt die Antwort nicht vom Backend selbst (z.B. Reverse Proxy mit 502), sonst von myTischtennis.
+    if (error.status !== undefined && error.status >= 500) {
+      return error.code ? t('apiErrors.unavailable') : t('apiErrors.serverError');
+    }
 
     return t(fallbackKey);
   }

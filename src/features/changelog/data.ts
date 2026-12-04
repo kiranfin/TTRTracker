@@ -35,6 +35,12 @@ export const CHANGELOG: ChangelogRelease[] = [
         en: 'TTR calculator with several opponents and an automatic factor',
       },
       { type: 'fixed', de: 'Live Updates im Hintergrund', en: 'Live updates in the background' },
+      {
+        type: 'fixed',
+        de: 'Registrierung, Login und Passwort Reset mit klaren Fehlermeldungen statt Serverfehler',
+        en: 'Registration, login and password reset with clear error messages instead of a server error',
+      },
+      { type: 'fixed', de: 'Passwort Reset zeigt jetzt, wenn die Mail nicht angefordert werden konnte', en: 'Password reset now shows when the email could not be requested' },
     ],
   },
   {

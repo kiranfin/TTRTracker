@@ -513,8 +513,33 @@ export function useSettings() {
   }
 
   async function handleRegister() {
-    setAuthLoading('register');
     setAuthMessage(null);
+
+    // Dieselben Regeln wie im Backend, damit ein Tippfehler keine Anfrage kostet und sofort erklärt wird.
+    const trimmedUsername = username.trim();
+    const trimmedEmail = email.trim();
+
+    if (trimmedUsername.length < 2 || trimmedUsername.length > 32) {
+      setAuthMessage(t('errors.invalidUsernameLength'));
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9._-]+$/.test(trimmedUsername)) {
+      setAuthMessage(t('errors.invalidUsernameChars'));
+      return;
+    }
+
+    if (password.length < 8) {
+      setAuthMessage(t('errors.passwordTooShort'));
+      return;
+    }
+
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setAuthMessage(t('errors.invalidEmail'));
+      return;
+    }
+
+    setAuthLoading('register');
 
     try {
       const registeredUser = await register({

@@ -26,6 +26,8 @@ const KNOWN_CODES: Record<string, TranslationKey> = {
   USER_NOT_FOUND: 'errors.userNotFound',
   SELF_GRANT_NOT_ALLOWED: 'errors.selfGrant',
   INVALID_RESET_TOKEN: 'resetPassword.invalidToken',
+  PASSWORD_TOO_SHORT: 'errors.passwordTooShort',
+  INVALID_EMAIL: 'errors.invalidEmail',
 };
 
 /**
@@ -35,6 +37,10 @@ const KNOWN_CODES: Record<string, TranslationKey> = {
 export function messageOf(error: unknown, t: Translate, fallbackKey: TranslationKey): string {
   if (isDebugMode() && error instanceof Error && error.message) {
     return error.message;
+  }
+
+  if (error instanceof ApiError && error.code === 'INVALID_USERNAME') {
+    return t(error.reason === 'length' ? 'errors.invalidUsernameLength' : 'errors.invalidUsernameChars');
   }
 
   if (error instanceof ApiError && error.code && KNOWN_CODES[error.code]) {
