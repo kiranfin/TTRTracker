@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { getTranslator } from './texts';
 
-export type NotificationChannel = 'ttr' | 'matches' | 'qttr';
+export type NotificationChannel = 'ttr' | 'matches' | 'qttr' | 'results';
 
 // Was ein Tipp auf eine Nachricht öffnet. Steht in den Daten der Nachricht, damit es auch aus dem kalten Start geht.
 export type NotificationTarget =
@@ -15,6 +15,7 @@ const CHANNEL_NAME_KEYS = {
     ttr: 'notifications.channelTtr',
     matches: 'notifications.channelMatches',
     qttr: 'notifications.channelQttr',
+    results: 'notifications.channelResults',
 } as const;
 
 // Spielerinnerung mit der Aktion "Live verfolgen". Der Tipp auf die Aktion öffnet die App (Spielseite mit follow=1).

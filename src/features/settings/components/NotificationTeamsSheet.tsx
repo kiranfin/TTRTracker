@@ -20,11 +20,18 @@ type SheetProps = {
   onClose: () => void;
 };
 
-// Mehrfachauswahl der Mannschaften des eigenen Vereins, für die Spielerinnerung und Verlegungen gelten.
-// Der Abgleich mit dem Spielplan läuft über die teamId.
+// Mehrfachauswahl der Mannschaften des eigenen Vereins und der Favoriten Mannschaften, für die Spielerinnerung,
+// Verlegungen und Endergebnisse gelten. Der Abgleich mit dem Spielplan läuft über die teamId.
 export function NotificationTeamsSheet({ settings, visible, onClose }: SheetProps) {
   const { colors } = useTheme();
-  const { t, savedMeClub, notificationSettings, handleToggleNotificationTeam } = settings;
+  const {
+    t,
+    savedMeClub,
+    notificationSettings,
+    handleToggleNotificationTeam,
+    favoriteTeams,
+    handleToggleNotificationFavoriteTeam,
+  } = settings;
   const [teams, setTeams] = useState<ClubTeam[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -76,26 +83,58 @@ export function NotificationTeamsSheet({ settings, visible, onClose }: SheetProp
         <View style={styles.sheetBody}>
           <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.notifTeamsHint')}</Text>
 
-          {loading ? (
-              <SkeletonList count={3} />
-          ) : failed ? (
-              <MessageText message={t('settings.notifTeamsError')} tone="negative" />
-          ) : teams.length === 0 ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.notifTeamsEmpty')}</Text>
+          {organization && clubNumber ? (
+              <>
+                <Text style={[typography.metaStrong, { color: colors.text }]}>{t('settings.notifTeamsClubSection')}</Text>
+
+                {loading ? (
+                    <SkeletonList count={3} />
+                ) : failed ? (
+                    <MessageText message={t('settings.notifTeamsError')} tone="negative" />
+                ) : teams.length === 0 ? (
+                    <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.notifTeamsEmpty')}</Text>
+                ) : (
+                    <ListGroup>
+                      {teams.map((team) => {
+                        const selected = notificationSettings.teamIds.includes(team.teamId as string);
+
+                        return (
+                            <ListRow
+                                key={team.teamId}
+                                title={team.teamName}
+                                subtitle={team.leagueName}
+                                chevron={false}
+                                trailing={selected ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : undefined}
+                                onPress={() => {
+                                  handleToggleNotificationTeam(team.teamId as string).catch(() => undefined);
+                                }}
+                            />
+                        );
+                      })}
+                    </ListGroup>
+                )}
+              </>
+          ) : null}
+
+          <Text style={[typography.metaStrong, { color: colors.text }]}>{t('settings.notifTeamsFavoritesSection')}</Text>
+
+          {favoriteTeams.length === 0 ? (
+              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.notifTeamsFavoritesEmpty')}</Text>
           ) : (
               <ListGroup>
-                {teams.map((team) => {
-                  const selected = notificationSettings.teamIds.includes(team.teamId as string);
+                {favoriteTeams.map((item) => {
+                  const teamId = item.params?.teamId || item.id;
+                  const selected = notificationSettings.favoriteTeamIds.includes(teamId);
 
                   return (
                       <ListRow
-                          key={team.teamId}
-                          title={team.teamName}
-                          subtitle={team.leagueName}
+                          key={teamId}
+                          title={item.title}
+                          subtitle={item.subtitle}
                           chevron={false}
                           trailing={selected ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : undefined}
                           onPress={() => {
-                            handleToggleNotificationTeam(team.teamId as string).catch(() => undefined);
+                            handleToggleNotificationFavoriteTeam(teamId).catch(() => undefined);
                           }}
                       />
                   );

@@ -165,6 +165,7 @@ export default function SettingsScreen() {
     handleToggleRankBadges,
     ttrGoal,
     notificationSettings,
+    favoriteTeams,
     handleToggleNotification,
     handleCloseNotificationTeams,
     handleToggleReminderLead,
@@ -200,20 +201,25 @@ export default function SettingsScreen() {
   const needsPlayer = !savedMeNuid ? t('settings.notifNeedsPlayer') : null;
   const needsClub = !savedMeClub ? t('settings.notifNeedsClub') : null;
   const ttrBlocker = needsMytt ?? needsPlayer;
-  const matchBlocker = needsClub;
-  const showTeamRows = notificationSettings.matchReminder || notificationSettings.matchMoved;
-  const selectedTeamCount = notificationSettings.teamIds.length;
+  // Ohne Verein geht es auch mit einer Favoriten Mannschaft.
+  const matchBlocker = needsClub && favoriteTeams.length === 0 ? needsClub : null;
+  const showTeamRows =
+      notificationSettings.matchReminder || notificationSettings.matchMoved || notificationSettings.matchResult;
+  // Nur Favoriten zählen, die es noch gibt (ein entfernter Stern lässt seine ID in den Einstellungen zurück).
+  const selectedTeamCount =
+      notificationSettings.teamIds.length +
+      favoriteTeams.filter((item) => notificationSettings.favoriteTeamIds.includes(item.params?.teamId || item.id)).length;
   const selectedLeads = REMINDER_LEAD_OPTIONS.filter((option) => notificationSettings.reminderLeads.includes(option.value));
   const reminderLeadLabel =
       selectedLeads.length === 1
           ? t(selectedLeads[0].labelKey)
           : t('settings.notifLeadMany', { count: selectedLeads.length });
 
-  // Wer Spielerinnerung oder Verlegung einschaltet, wählt gleich die Mannschaften.
-  async function toggleMatchNotification(key: 'matchReminder' | 'matchMoved', next: boolean) {
+  // Wer Spielerinnerung, Verlegung oder Endergebnis einschaltet, wählt gleich die Mannschaften.
+  async function toggleMatchNotification(key: 'matchReminder' | 'matchMoved' | 'matchResult', next: boolean) {
     const switched = await handleToggleNotification(key, next);
 
-    if (switched && next && notificationSettings.teamIds.length === 0) setSheet('notificationTeams');
+    if (switched && next && selectedTeamCount === 0) setSheet('notificationTeams');
   }
 
   const themeOptions: { value: ThemeMode; label: string }[] = [
@@ -466,6 +472,16 @@ export default function SettingsScreen() {
                   blocked={Boolean(matchBlocker)}
                   onChange={(next) => {
                     toggleMatchNotification('matchMoved', next).catch(() => undefined);
+                  }}
+              />
+              <NotificationRow
+                  icon="trophy-outline"
+                  title={t('settings.notifMatchResult')}
+                  caption={matchBlocker ?? t('settings.notifMatchResultDescription')}
+                  value={notificationSettings.matchResult}
+                  blocked={Boolean(matchBlocker)}
+                  onChange={(next) => {
+                    toggleMatchNotification('matchResult', next).catch(() => undefined);
                   }}
               />
               {showTeamRows ? (

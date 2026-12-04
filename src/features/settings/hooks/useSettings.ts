@@ -22,6 +22,7 @@ import { isWidgetPlaced } from '@/src/features/widget/snapshot';
 import { refreshWidgets } from '@/src/features/widget/refresh';
 import { getRankBadgesEnabled, setRankBadgesEnabled } from '@/src/storage/rankBadges';
 import { getTtrGoal, parseTtrGoal, setTtrGoal } from '@/src/storage/ttrGoal';
+import { getFavorites, type FavoriteItem } from '@/src/storage/favorites';
 import { clearMeClub, getMeClub, setMeClub as saveMeClub } from '@/src/storage/meClub';
 import type { MeClub } from '@/src/storage/meClub';
 import type { NormalizedClub } from '@/src/types/tttracker';
@@ -47,6 +48,7 @@ const NOTIFICATION_BASELINE_RESET = {
   ttr: { lastTtr: undefined, lastTtrCheckDay: undefined },
   qttr: { lastQttr: undefined, lastQttrPeriod: undefined, lastQttrCheckDay: undefined },
   matchMoved: { knownMeetings: null },
+  matchResult: { resultBaseline: null, notifiedResults: [] as string[] },
   matchReminder: {},
 } as const;
 
@@ -145,6 +147,8 @@ export function useSettings() {
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
   // Die Auswahl der Mannschaften wird erst beim Schließen des Sheets angewendet, nicht nach jedem Tipp.
   const teamsDirty = useRef(false);
+  // Mannschaften, die als Favorit gemerkt sind. Sie lassen sich zusätzlich zu den Vereinsmannschaften wählen.
+  const [favoriteTeams, setFavoriteTeams] = useState<FavoriteItem[]>([]);
 
   const [draftAccent, setDraftAccent] = useState(() => normalizeHexColor(accent));
 
@@ -238,7 +242,7 @@ export function useSettings() {
 
         async function loadLocalProfileSettings() {
           try {
-            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges, storedNotifications, storedGoal] =
+            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges, storedNotifications, storedGoal, storedFavorites] =
                 await Promise.all([
                   getMePlayerNuid(),
                   getMeClub(),
@@ -247,6 +251,7 @@ export function useSettings() {
                   getRankBadgesEnabled(),
                   getNotificationSettings(),
                   getTtrGoal(),
+                  getFavorites(),
                 ]);
 
             if (!active) return;
@@ -258,6 +263,7 @@ export function useSettings() {
             setClubIdInput(formatClubId(storedClub));
             setClubNameInput(getClubDisplayName(storedClub));
 
+            setFavoriteTeams(storedFavorites.filter((item) => item.type === 'team'));
             setEventsWidgetEnabledState(storedEventsWidget);
             setRankBadgesEnabledState(storedRankBadges);
             setNotificationSettings(storedNotifications);
@@ -330,7 +336,7 @@ export function useSettings() {
   }
 
   // Gibt true zurück, wenn der Schalter umgestellt wurde. Ohne Berechtigung bleibt er aus und ein Hinweis erscheint.
-  async function handleToggleNotification(key: 'ttr' | 'matchReminder' | 'qttr' | 'matchMoved', next: boolean) {
+  async function handleToggleNotification(key: 'ttr' | 'matchReminder' | 'qttr' | 'matchMoved' | 'matchResult', next: boolean) {
     const previous = notificationSettings;
 
     if (next && (await requestNotificationPermission()) !== 'granted') {
@@ -366,7 +372,25 @@ export function useSettings() {
     try {
       setNotificationSettings(await updateNotificationSettings({ teamIds }));
       // Für neu gewählte Mannschaften beginnt die Verlegungs Baseline neu.
-      await updateNotificationState({ knownMeetings: null });
+      await updateNotificationState({ knownMeetings: null, resultBaseline: null });
+      teamsDirty.current = true;
+    } catch {
+      setNotificationSettings(previous);
+    }
+  }
+
+  // Wie handleToggleNotificationTeam, nur für Favoriten Mannschaften (teamId des Favoriten).
+  async function handleToggleNotificationFavoriteTeam(teamId: string) {
+    const previous = notificationSettings;
+    const favoriteTeamIds = previous.favoriteTeamIds.includes(teamId)
+        ? previous.favoriteTeamIds.filter((id) => id !== teamId)
+        : [...previous.favoriteTeamIds, teamId];
+
+    setNotificationSettings({ ...previous, favoriteTeamIds });
+
+    try {
+      setNotificationSettings(await updateNotificationSettings({ favoriteTeamIds }));
+      await updateNotificationState({ knownMeetings: null, resultBaseline: null });
       teamsDirty.current = true;
     } catch {
       setNotificationSettings(previous);
@@ -857,6 +881,8 @@ export function useSettings() {
     notificationSettings,
     handleToggleNotification,
     handleToggleNotificationTeam,
+    handleToggleNotificationFavoriteTeam,
+    favoriteTeams,
     handleCloseNotificationTeams,
     handleToggleReminderLead,
     draftAccent,
