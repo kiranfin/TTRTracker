@@ -7,7 +7,7 @@ import type { ChangelogRelease } from './types';
 // trotzdem nach dem Release das echte Datum eintragen, damit es auch nach späteren Builds stimmt.
 export const CHANGELOG: ChangelogRelease[] = [
   {
-    version: '0.6.0',
+    version: '1.0.0',
     date: '',
     items: [
       { type: 'new', de: 'Live verfolgen, auf Samsung in der Now Bar', en: 'Live follow, in the Now Bar on Samsung' },
