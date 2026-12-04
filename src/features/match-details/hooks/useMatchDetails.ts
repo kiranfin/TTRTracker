@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Share } from 'react-native';
+import { Share } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 
 import { invalidateApiCache } from '@/src/api/client';
 import { setLiveActivity } from '@/src/api/debugStats';
@@ -410,7 +411,7 @@ export function useMatchDetails() {
           : null;
 
   async function addToCalendar() {
-    if (calendarEvent && (await addMatchToCalendar(calendarEvent)) === 'failed') Alert.alert(t('calendar.unavailable'));
+    if (calendarEvent && (await addMatchToCalendar(calendarEvent)) === 'failed') appAlert(t('calendar.unavailable'));
   }
   const statusText = formatStatus(meeting, t);
 

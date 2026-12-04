@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Alert } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 
 import { deleteMyttCookie, getMyttStatus, uploadMyttSnapshot } from '@/src/api/mytt';
 import { ApiError } from '@/src/api/client';
@@ -68,7 +68,7 @@ export function confirmSnapshotSharing(t: Translate) {
       resolve(value);
     };
 
-    Alert.alert(
+    appAlert(
         t('settings.shareConsentTitle'),
         t('settings.shareConsentBody'),
         [

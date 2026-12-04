@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 
 import { useI18n } from '@/src/i18n/I18nProvider';
 import type { TeamScheduleMatch } from '@/src/features/team-details/types';
@@ -34,7 +35,7 @@ export function useTeamCalendar(team: TeamRef, matches: TeamScheduleMatch[]) {
 
     try {
       if ((await ensureCalendarPermission()) === 'denied') {
-        Alert.alert(t('calendar.permissionTitle'), t('calendar.permissionBody'), [
+        appAlert(t('calendar.permissionTitle'), t('calendar.permissionBody'), [
           { text: t('calendar.cancel'), style: 'cancel' },
           { text: t('calendar.openSettings'), onPress: () => void Linking.openSettings() },
         ]);
@@ -45,9 +46,9 @@ export function useTeamCalendar(team: TeamRef, matches: TeamScheduleMatch[]) {
       const result = await syncTeamSchedule(team, matches, t, colors.primary);
 
       setTracked(await hasTeamSchedule(team.teamId));
-      Alert.alert(t('calendar.syncedTitle'), t('calendar.syncedBody', result));
+      appAlert(t('calendar.syncedTitle'), t('calendar.syncedBody', result));
     } catch {
-      Alert.alert(t('errors.actionFailed'));
+      appAlert(t('errors.actionFailed'));
     } finally {
       setBusy(false);
     }
@@ -61,7 +62,7 @@ export function useTeamCalendar(team: TeamRef, matches: TeamScheduleMatch[]) {
     try {
       // Ohne Berechtigung lässt sich nichts löschen, die Zuordnung bliebe dann stehen
       if ((await ensureCalendarPermission()) === 'denied') {
-        Alert.alert(t('calendar.permissionTitle'), t('calendar.permissionBody'));
+        appAlert(t('calendar.permissionTitle'), t('calendar.permissionBody'));
 
         return;
       }
@@ -69,9 +70,9 @@ export function useTeamCalendar(team: TeamRef, matches: TeamScheduleMatch[]) {
       const count = await removeTeamSchedule(team.teamId);
 
       setTracked(false);
-      Alert.alert(t('calendar.removedTitle'), t('calendar.removedBody', { count }));
+      appAlert(t('calendar.removedTitle'), t('calendar.removedBody', { count }));
     } catch {
-      Alert.alert(t('errors.actionFailed'));
+      appAlert(t('errors.actionFailed'));
     } finally {
       setBusy(false);
     }

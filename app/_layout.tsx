@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AppDialogHost } from '../src/components/AppDialog';
 import { loadDebugMode } from '../src/debug/debugMode';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider';
 import { AuthProvider } from '../src/auth/AuthProvider';
@@ -74,6 +75,7 @@ export default function RootLayout() {
                 <I18nProvider>
                     <AuthProvider>
                         <RootStack />
+                        <AppDialogHost />
                     </AuthProvider>
                 </I18nProvider>
             </ThemeProvider>

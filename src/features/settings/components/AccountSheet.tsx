@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { ListGroup } from '@/src/components/ListGroup';
@@ -65,7 +66,7 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
       setConfirmingDelete(false);
       setDeletePassword('');
       onClose();
-      Alert.alert(t('settings.accountDeleted'));
+      appAlert(t('settings.accountDeleted'));
     }
   }
 

@@ -1,6 +1,6 @@
 import { openMatch } from '@/src/features/match-details/navigation';
 import { MatchHighlightCard } from '@/src/components/MatchHighlightCard';
-import { Alert } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 import { addMatchToCalendar } from '@/src/features/calendar/addSingle';
 import { buildMatchEvent } from '@/src/features/calendar/event';
 import { useI18n } from '@/src/i18n/I18nProvider';
@@ -31,7 +31,7 @@ export function NextMatchCard({ match }: { match: ClubScheduleMatch | null }) {
   );
 
   async function addToCalendar() {
-    if (event && (await addMatchToCalendar(event)) === 'failed') Alert.alert(t('calendar.unavailable'));
+    if (event && (await addMatchToCalendar(event)) === 'failed') appAlert(t('calendar.unavailable'));
   }
 
   return (

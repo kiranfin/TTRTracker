@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { showPermissionDeniedAlert } from '@/src/features/notifications/permissions';
@@ -48,16 +48,16 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
       if (result === 'permission') {
         showPermissionDeniedAlert(t);
       } else if (result === 'limit') {
-        Alert.alert(t('liveFollow.limitTitle'), t('liveFollow.limitReached', { count: MAX_FOLLOWS }));
+        appAlert(t('liveFollow.limitTitle'), t('liveFollow.limitReached', { count: MAX_FOLLOWS }));
       } else if (result === 'failed') {
-        Alert.alert(t('liveFollow.startFailed'));
+        appAlert(t('liveFollow.startFailed'));
       } else if (result === 'unsupported') {
-        Alert.alert(t('liveFollow.unsupported'));
+        appAlert(t('liveFollow.unsupported'));
       } else if (result === 'started' && (await shouldShowPromotionHint())) {
         // Einmalig: ohne diese Einstellung gibt es keinen Chip in der Statusleiste und keine Now Bar.
         await markPromotionHintShown();
 
-        Alert.alert(t('liveFollow.promotionTitle'), t('liveFollow.promotionHint'), [
+        appAlert(t('liveFollow.promotionTitle'), t('liveFollow.promotionHint'), [
           { text: t('liveFollow.promotionLater'), style: 'cancel' },
           { text: t('liveFollow.promotionOpen'), onPress: () => openPromotionSettings() },
         ]);
@@ -65,7 +65,7 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
         // Einmalig auf Samsung: Entwickleroptionen sind an, die Now Bar Option dort aber nicht.
         await markNowBarHintShown();
 
-        Alert.alert(t('liveFollow.nowBarTitle'), t('liveFollow.nowBarHint'), [
+        appAlert(t('liveFollow.nowBarTitle'), t('liveFollow.nowBarHint'), [
           { text: t('liveFollow.promotionLater'), style: 'cancel' },
           { text: t('liveFollow.promotionOpen'), onPress: () => openDeveloperOptions() },
         ]);
@@ -74,7 +74,7 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
         moveAppToBackground();
       }
     } catch {
-      Alert.alert(t('liveFollow.startFailed'));
+      appAlert(t('liveFollow.startFailed'));
     } finally {
       setBusy(false);
     }

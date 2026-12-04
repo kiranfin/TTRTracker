@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 
 import { useDebugStats } from '@/src/api/debugStats';
 import { Avatar } from '@/src/components/Avatar';
@@ -194,7 +195,7 @@ export default function SettingsScreen() {
     versionTaps.current = [];
     setDebugMode(!debugMode);
     hapticSuccess();
-    Alert.alert(debugMode ? t('settings.debugHidden') : t('settings.debugShown'));
+    appAlert(debugMode ? t('settings.debugHidden') : t('settings.debugShown'));
   };
   const clubName = savedMeClub ? getClubDisplayName(savedMeClub) : '';
   const languageLabel = t(languageOptions.find((option) => option.value === language)?.labelKey ?? 'settings.german');
@@ -539,7 +540,7 @@ export default function SettingsScreen() {
                         }
 
                         // Ohne Entwickleroptionen läuft die Now Bar über Samsungs Gemini Weg. Kurz sagen, wie es ohne geht.
-                        Alert.alert(t('settings.nowBarRow'), t('settings.nowBarGeminiHint'), [
+                        appAlert(t('settings.nowBarRow'), t('settings.nowBarGeminiHint'), [
                           { text: t('liveFollow.promotionLater'), style: 'cancel' },
                           { text: t('liveFollow.promotionOpen'), onPress: () => openDeveloperOptions() },
                         ]);

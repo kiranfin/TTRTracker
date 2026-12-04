@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 
 import { Button } from '@/src/components/Button';
 import { Chip } from '@/src/components/Chip';
@@ -101,11 +102,11 @@ export function LiveSimSection({ t, language, visible }: Props) {
     try {
       const { result } = await startSimulation({ gameMs: GAME_MS[tempo], outcome, delayMs: begin === 'later' ? LATER_MS : 0 });
 
-      if (result === 'permission') Alert.alert(t('settings.notifDebugNoPermission'));
-      else if (result === 'unsupported') Alert.alert(t('liveFollow.unsupported'));
-      else if (result !== 'started') Alert.alert(t('liveFollow.startFailed'));
+      if (result === 'permission') appAlert(t('settings.notifDebugNoPermission'));
+      else if (result === 'unsupported') appAlert(t('liveFollow.unsupported'));
+      else if (result !== 'started') appAlert(t('liveFollow.startFailed'));
     } catch {
-      Alert.alert(t('liveFollow.startFailed'));
+      appAlert(t('liveFollow.startFailed'));
     } finally {
       await load().catch(() => undefined);
       setBusy(null);

@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 
 import { isNotificationsSupported } from './notify';
 import type { Translate } from './texts';
@@ -45,7 +46,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
 
 // Hinweis mit Weg zu den Systemeinstellungen, falls die Berechtigung fehlt.
 export function showPermissionDeniedAlert(t: Translate) {
-    Alert.alert(t('settings.notifPermissionTitle'), t('settings.notifPermissionBody'), [
+    appAlert(t('settings.notifPermissionTitle'), t('settings.notifPermissionBody'), [
         { text: t('settings.notifPermissionCancel'), style: 'cancel' },
         {
             text: t('settings.notifPermissionOpenSettings'),

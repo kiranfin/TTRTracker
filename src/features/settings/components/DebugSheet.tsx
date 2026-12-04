@@ -1,7 +1,8 @@
 import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 import { resetDebugStats, useDebugStats } from '@/src/api/debugStats';
 import { getDevicePausedUntil } from '@/src/api/devicePause';
 import { getApiCacheStats, getApiPausedUntil } from '@/src/api/responseCache';
@@ -69,7 +70,7 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
     try {
       if (kind === 'test') {
         if ((await requestNotificationPermission()) !== 'granted') {
-          Alert.alert(t('settings.notifDebugNoPermission'));
+          appAlert(t('settings.notifDebugNoPermission'));
           return;
         }
 
@@ -84,13 +85,13 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
         });
       } else if (kind === 'checks') {
         await runChecks({ force: true });
-        Alert.alert(t('settings.notifDebugDone'));
+        appAlert(t('settings.notifDebugDone'));
       } else {
         const triggered = await triggerBackgroundTaskForTesting();
-        Alert.alert(triggered ? t('settings.notifDebugTriggered') : t('settings.notifDebugFailed'));
+        appAlert(triggered ? t('settings.notifDebugTriggered') : t('settings.notifDebugFailed'));
       }
     } catch {
-      Alert.alert(t('settings.notifDebugFailed'));
+      appAlert(t('settings.notifDebugFailed'));
     } finally {
       setNotifBusy(null);
     }
