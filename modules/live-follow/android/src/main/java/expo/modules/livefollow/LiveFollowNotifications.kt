@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -138,6 +139,20 @@ object LiveFollowNotifications {
 
             if (data.detailText.isNotBlank()) {
                 builder.setStyle(NotificationCompat.BigTextStyle().bigText(data.detailText))
+            }
+        }
+
+        // Isolierter Samsung-A/B-Test: nur das Automation-Flag setzen.
+        // automationPackage bleibt absichtlich weg, um zu pruefen, ob gerade
+        // dieses zweite Extra die falsche "Gemini Intelligence"-Zuordnung ausloest.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+            Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+        ) {
+            val notificationManager = context.getSystemService(NotificationManager::class.java)
+            if (notificationManager?.canPostPromotedNotifications() == true) {
+                builder.addExtras(Bundle().apply {
+                    putBoolean("android.ongoingActivityNoti.automation", true)
+                })
             }
         }
 
