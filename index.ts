@@ -1,4 +1,3 @@
-import 'expo-router/entry';
 import { AppRegistry, Platform } from 'react-native';
 
 // Headless Task des Dienstes "Live verfolgen" (modules/live-follow). Android startet ihn ohne Oberfläche, deshalb
@@ -21,3 +20,6 @@ if (Platform.OS === 'android') {
   require('./src/features/widget/followSync').startWidgetFollowSync();
   /* eslint-enable @typescript-eslint/no-require-imports */
 }
+
+// Expo Router erst nach den App-weiten Registrierungen initialisieren.
+import 'expo-router/entry';
