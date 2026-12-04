@@ -620,7 +620,7 @@ export const de = {
     promotionOpen: 'Einstellungen öffnen',
     promotionLater: 'Später',
     nowBarTitle: 'Now Bar einschalten',
-    nowBarHint: 'Samsung zeigt den Stand nur in der Now Bar, wenn in den Entwickleroptionen "Live notifications for all apps" an ist. Tippe auf "Einstellungen öffnen" und schalte es dort ein.',
+    nowBarHint: 'Samsung zeigt den Stand nur in der Now Bar, wenn in den Entwickleroptionen "Live notifications for all apps" an ist. Tippe auf "Einstellungen öffnen", dort auf "More settings" (bzw. "Weitere Einstellungen") und schalte es ein.',
     batteryHint: 'Damit der Stand auch bei ausgeschaltetem Bildschirm aktuell bleibt, stelle die Akkunutzung der App auf "Nicht eingeschränkt".',
     testPrefix: 'TEST · ',
   },

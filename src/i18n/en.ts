@@ -628,7 +628,7 @@ export const en: TranslationResource = {
     promotionOpen: 'Open settings',
     promotionLater: 'Later',
     nowBarTitle: 'Turn on the Now Bar',
-    nowBarHint: 'Samsung only shows the score in the Now Bar when "Live notifications for all apps" is on in Developer options. Tap "Open settings" and turn it on there.',
+    nowBarHint: 'Samsung only shows the score in the Now Bar when "Live notifications for all apps" is on in Developer options. Tap "Open settings", then "More settings", and turn it on.',
     batteryHint: 'To keep the score up to date while the screen is off, set the app battery usage to "Unrestricted".',
     testPrefix: 'TEST · ',
   },
