@@ -49,6 +49,7 @@ import {
   subtractMonths,
 } from '../utils';
 import { devOr } from '@/src/utils/errorText';
+import { buildShareUrl, withShareLink } from '@/src/utils/shareLinks';
 
 export function usePlayerDetails() {
   const params = useLocalSearchParams<Record<string, string>>();
@@ -404,7 +405,7 @@ export function usePlayerDetails() {
   const qTtr = parseOptionalNumber(history?.qttr) ?? parseOptionalNumber(apiHistoryData?.qttr);
   const maxTtr = parseOptionalNumber(history?.maxTtr) ?? parseOptionalNumber(apiHistoryData?.maxTtr);
 
-  // Teilen als Text, ohne Link: "Max Mustermann (TTV X): TTR 1520, QTTR 1498"
+  // Teilen als Text mit Link auf die Seite des Backends: "Max Mustermann (TTV X): TTR 1520, QTTR 1498"
   function sharePlayer() {
     const who = clubName ? `${displayName} (${clubName})` : displayName;
     const ratings = [
@@ -412,9 +413,10 @@ export function usePlayerDetails() {
       qTtr !== undefined ? `QTTR ${qTtr}` : null,
     ].filter(Boolean);
 
-    const message = ratings.length > 0 ? t('share.player', { who, ratings: ratings.join(', ') }) : who;
+    const text = ratings.length > 0 ? t('share.player', { who, ratings: ratings.join(', ') }) : who;
+    const url = nuid ? buildShareUrl('player', nuid, { n: displayName, c: clubName, r: currentTtr }) : null;
 
-    Share.share({ message }).catch(() => undefined);
+    Share.share({ message: withShareLink(text, url) }).catch(() => undefined);
   }
 
   async function toggleMeProfile() {

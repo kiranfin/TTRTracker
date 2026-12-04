@@ -20,6 +20,7 @@ import { FOLLOW_BEFORE_START_MS, getPollWindowEnd } from '@/src/utils/liveMeetin
 import type { StartFollowInput } from '@/src/features/live-follow/api';
 import { buildMatchRouteParams } from '../navigation';
 import { devOr } from '@/src/utils/errorText';
+import { buildShareUrl, withShareLink } from '@/src/utils/shareLinks';
 
 // Alle 30 Sekunden nachsehen, solange die Begegnung läuft oder gleich beginnt (das Backend hält laufende Spiele eine
 // Minute). Der Stand auf dem Gerät darf dabei höchstens 25 Sekunden alt sein, sonst käme nur der Zwischenspeicher zurück.
@@ -354,8 +355,8 @@ export function useMatchDetails() {
           }
           : null;
 
-  // Teilen als Text, ohne Link (Deep Links gehen nur mit installierter App). Bei einem abgeschlossenen Spiel
-  // kommen die Partien als Zeilen dazu.
+  // Teilen als Text mit Link auf die Seite des Backends (die führt in die App oder zum Store). Bei einem
+  // abgeschlossenen Spiel kommen die Partien als Zeilen dazu.
   function shareMatch() {
     const head = t('share.match', { home: homeTeam, score: mainScore, away: awayTeam });
     const details = [meeting?.group_name, startText].filter(Boolean).join(', ');
@@ -372,9 +373,18 @@ export function useMatchDetails() {
             )
         : [];
 
-    const message = [details ? `${head}, ${details}` : head, ...partieLines].join('\n');
+    const text = [details ? `${head}, ${details}` : head, ...partieLines].join('\n');
+    const url = meetingId
+        ? buildShareUrl('match', meetingId, {
+            h: homeTeam,
+            a: awayTeam,
+            s: mainScore === 'vs' ? undefined : mainScore,
+            l: meeting?.group_name,
+            d: startText,
+          })
+        : null;
 
-    Share.share({ message }).catch(() => undefined);
+    Share.share({ message: withShareLink(text, url) }).catch(() => undefined);
   }
 
   const location = formatLocation(meeting);

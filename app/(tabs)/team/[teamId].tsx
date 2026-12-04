@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { ActionButton } from '@/src/components/ActionButton';
@@ -31,6 +31,7 @@ import { slugifyMyttPathSegment, normalizeSeasonForApi, normalizeLineup, enrichL
 import type { DetailTab, RoundFilter, TeamInfo, TeamPlayer, TeamScheduleMatch, TeamBalance, TeamContext, TeamApiClient } from '../../../src/features/team-details/types';
 import { SkeletonList } from '@/src/components/SkeletonRow';
 import { devOr } from '@/src/utils/errorText';
+import { buildShareUrl, withShareLink } from '@/src/utils/shareLinks';
 import { useTeamFavorite } from '../../../src/features/team-details/hooks/useTeamFavorite';
 
 export default function TeamDetailsScreen() {
@@ -500,6 +501,23 @@ export default function TeamDetailsScreen() {
     const clubNumber = params.clubNumber || undefined;
     const canOpenClub = Boolean(clubOrganization && clubNumber);
 
+    // Teilen: Name, Liga und Link auf die Seite des Backends (mit dem Liga Zusammenhang, den die Mannschaftsseite braucht)
+    function shareTeam() {
+        const text = team.leagueTitle ? t('share.team', { name: team.teamName, league: team.leagueTitle }) : team.teamName;
+        const url = team.teamId
+            ? buildShareUrl('team', team.teamId, {
+                n: team.teamName,
+                l: team.leagueTitle,
+                as: team.association,
+                g: team.groupId,
+                se: team.season,
+                ls: team.leagueSlug,
+            })
+            : null;
+
+        Share.share({ message: withShareLink(text, url) }).catch(() => undefined);
+    }
+
     function openOwnClub() {
         openClub({ organization: clubOrganization, clubNumber, title: params.teamName });
     }
@@ -513,14 +531,17 @@ export default function TeamDetailsScreen() {
             >
                 <ScreenHeader
                     right={
-                        canFavorite ? (
-                            <HeaderIconButton
-                                icon={isFavoriteTeam ? 'star' : 'star-outline'}
-                                color={isFavoriteTeam ? colors.warning : colors.text}
-                                accessibilityLabel={isFavoriteTeam ? t('team.removeFavorite') : t('team.addFavorite')}
-                                onPress={() => { toggleFavoriteTeam().catch(() => undefined); }}
-                            />
-                        ) : undefined
+                        <>
+                            <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={shareTeam} />
+                            {canFavorite ? (
+                                <HeaderIconButton
+                                    icon={isFavoriteTeam ? 'star' : 'star-outline'}
+                                    color={isFavoriteTeam ? colors.warning : colors.text}
+                                    accessibilityLabel={isFavoriteTeam ? t('team.removeFavorite') : t('team.addFavorite')}
+                                    onPress={() => { toggleFavoriteTeam().catch(() => undefined); }}
+                                />
+                            ) : null}
+                        </>
                     }
                 />
 

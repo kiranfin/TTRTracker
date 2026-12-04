@@ -21,6 +21,7 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: 'new', de: 'Mannschaften als Favorit', en: 'Teams as favorites' },
       { type: 'new', de: 'Benachrichtigung bei Endergebnis', en: 'Notification for the final result' },
       { type: 'new', de: 'Benachrichtigungen für Favoriten Mannschaften', en: 'Notifications for favorite teams' },
+      { type: 'new', de: 'Teilen mit Link', en: 'Share with a link' },
       { type: 'new', de: 'Konto löschen', en: 'Delete account' },
       { type: 'new', de: 'Impressum und Datenschutz', en: 'Imprint and privacy' },
       { type: 'new', de: 'Neuigkeiten nach Updates', en: 'What\'s new after updates' },

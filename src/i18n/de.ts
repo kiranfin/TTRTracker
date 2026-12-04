@@ -543,6 +543,8 @@ export const de = {
     player: '{{who}}: {{ratings}}',
     match: '{{home}} {{score}} {{away}}',
     matchLine: '{{home}} gegen {{away}} {{result}}',
+    club: '{{name}}',
+    team: '{{name}} ({{league}})',
   },
   match: {
     previewTitle: 'Stärkevergleich',

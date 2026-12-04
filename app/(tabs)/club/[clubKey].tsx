@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Share, Text, View } from 'react-native';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
@@ -10,6 +10,7 @@ import { DataFreshness } from '@/src/components/DataFreshness';
 import { StatStrip } from '@/src/components/StatStrip';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { buildShareUrl, withShareLink } from '@/src/utils/shareLinks';
 import {
     ClubHeader,
     ClubInfoSheet,
@@ -56,6 +57,14 @@ export default function ClubDetailsScreen() {
         toggleFavoriteClub,
     } = club;
 
+    // Teilen: Name und Link auf die Seite des Backends. Ohne Verband oder Nummer gibt es keinen Link, dann geht der Name allein.
+    function shareClub() {
+        const name = info?.clubName ?? title;
+        const url = organization && clubNumber ? buildShareUrl('club', `${organization}:${clubNumber}`, { n: name }) : null;
+
+        Share.share({ message: withShareLink(t('share.club', { name }), url) }).catch(() => undefined);
+    }
+
     const meta = [
         info?.region ?? params.state,
         organization,
@@ -74,6 +83,7 @@ export default function ClubDetailsScreen() {
                 <ScreenHeader
                     right={
                         <>
+                            <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={shareClub} />
                             <HeaderIconButton
                                 icon="information-circle-outline"
                                 accessibilityLabel={t('club.infoTitle')}

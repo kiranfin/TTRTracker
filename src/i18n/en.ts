@@ -551,6 +551,8 @@ export const en: TranslationResource = {
     player: '{{who}}: {{ratings}}',
     match: '{{home}} {{score}} {{away}}',
     matchLine: '{{home}} vs {{away}} {{result}}',
+    club: '{{name}}',
+    team: '{{name}} ({{league}})',
   },
   match: {
     previewTitle: 'Strength comparison',
