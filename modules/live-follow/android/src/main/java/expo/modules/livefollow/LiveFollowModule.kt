@@ -60,6 +60,11 @@ class LiveFollowModule : Module() {
         fun emitStopRequested(meetingId: String) {
             current?.sendEvent("onStopRequested", mapOf("meetingId" to meetingId))
         }
+
+        /** Weckt den Headless Task, wenn der native Handler seine Wartezeit erreicht hat. */
+        fun emitScheduledWake() {
+            current?.sendEvent("onScheduledWake", emptyMap<String, Any>())
+        }
     }
 
     private val context: Context
@@ -68,7 +73,7 @@ class LiveFollowModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("LiveFollow")
 
-        Events("onStopRequested")
+        Events("onStopRequested", "onScheduledWake")
 
         OnCreate {
             current = this@LiveFollowModule
@@ -103,6 +108,15 @@ class LiveFollowModule : Module() {
             LiveFollowRegistry.ids()
         }
 
+        // Native Handler statt setTimeout: One UI kann React-Native-Timer im Hintergrund pausieren.
+        Function("scheduleWake") { delayMs: Double ->
+            LiveFollowService.instance?.scheduleJsWake(delayMs.toLong().coerceAtLeast(0L))
+        }
+
+        Function("cancelScheduledWake") {
+            LiveFollowService.instance?.cancelScheduledJsWake()
+        }
+
         // Ab Android 16 darf der Nutzer Live Updates pro App abschalten.
         Function("canPostPromoted") {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
@@ -113,17 +127,36 @@ class LiveFollowModule : Module() {
         }
 
         Function("openPromotionSettings") {
-            val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-                Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS
-            } else {
-                Settings.ACTION_APP_NOTIFICATION_SETTINGS
-            }
-
-            val intent = Intent(action)
+            val appSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-            context.startActivity(intent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                // Samsung kennt die Live Update Seite nicht immer, dann die Benachrichtigungseinstellungen der App.
+                val promotion = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+
+                SamsungNowBar.startSettings(context, promotion, appSettings)
+            } else {
+                SamsungNowBar.startSettings(context, appSettings)
+            }
+        }
+
+        // Wie die Now Bar auf Samsung gerade zustande kommt: "none", "allApps", "needsSetting" oder "automation".
+        Function("getSamsungNowBarMode") {
+            SamsungNowBar.mode(context).js
+        }
+
+        Function("openDeveloperOptions") {
+            SamsungNowBar.openDeveloperOptions(context)
+        }
+
+        // Nach "Live verfolgen" aus Erinnerung oder Widget: zurück dorthin, wo der Nutzer war. Die Now Bar und der Chip
+        // erscheinen erst, wenn die App nicht mehr im Vordergrund ist. Die Spielseite bleibt im Verlauf.
+        Function("moveToBackground") {
+            val activity = appContext.currentActivity ?: return@Function false
+
+            activity.runOnUiThread { activity.moveTaskToBack(true) }
+            true
         }
     }
 }

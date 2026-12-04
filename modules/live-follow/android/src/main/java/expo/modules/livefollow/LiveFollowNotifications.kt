@@ -6,10 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
@@ -21,8 +22,6 @@ object LiveFollowNotifications {
     const val CHANNEL_FINISHED = "matches"
 
     private const val DEFAULT_ACCENT = 0xFF2563EB.toInt()
-    private const val LOST_COLOR = 0xFFD64545.toInt()
-    private const val OPEN_COLOR = 0xFF9AA3B2.toInt()
 
     // Unterschiedliche ID Bereiche für die laufende und die Endstand Benachrichtigung einer Begegnung.
     fun ongoingId(meetingId: String) = (meetingId.hashCode() and 0x3fffffff) * 2
@@ -42,6 +41,26 @@ object LiveFollowNotifications {
 
         return if (icon != 0) icon else context.applicationInfo.icon
     }
+
+    private fun appName(context: Context): String =
+        context.applicationInfo.loadLabel(context.packageManager).toString()
+
+    // Das App Symbol als großes Bild, für den Samsung Automation Weg (dort fehlt sonst jedes Zeichen der App).
+    // Einmal gezeichnet reicht, die Benachrichtigung wird alle paar Sekunden neu gebaut.
+    @Volatile
+    private var cachedAppIcon: Bitmap? = null
+
+    private fun appIcon(context: Context): Bitmap? =
+        cachedAppIcon ?: try {
+            val drawable = context.packageManager.getApplicationIcon(context.packageName)
+            val size = (64 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(Canvas(bitmap))
+            bitmap.also { cachedAppIcon = it }
+        } catch (error: Exception) {
+            null
+        }
 
     private fun ensureChannel(context: Context, id: String, name: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -104,76 +123,34 @@ object LiveFollowNotifications {
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            // Tippen öffnet die Begegnung, deshalb kein eigener Knopf "Öffnen". Symbole an Knöpfen zeigt Android seit
+            // Version 7 im Telefon nicht mehr (nur z. B. auf der Uhr), es bleibt also ein Textknopf, erst aufgeklappt sichtbar.
             .setContentIntent(open)
             .setDeleteIntent(stopIntent(context, data.meetingId, 2))
-            .addAction(0, data.openLabel.ifBlank { "Open" }, open)
-            .addAction(0, data.stopLabel.ifBlank { "Stop" }, stopIntent(context, data.meetingId, 1))
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, data.stopLabel.ifBlank { "Stop" }, stopIntent(context, data.meetingId, 1))
             .setRequestPromotedOngoing(true)
 
-        if (data.subText.isNotBlank()) builder.setSubText(data.subText)
+        // Über den Samsung Automation Weg steht im Kopf "Gemini Intelligence", deshalb der App Name direkt dahinter.
+        val automation = SamsungNowBar.usesAutomation(context)
+        val subText = if (automation) listOf(appName(context), data.subText).filter { it.isNotBlank() }.joinToString(" · ") else data.subText
+
+        if (subText.isNotBlank()) builder.setSubText(subText)
         if (data.shortText.isNotBlank()) builder.setShortCriticalText(data.shortText)
 
-        val total = data.total
-        val played = data.played.coerceIn(0, total.coerceAtLeast(0))
-
-        if (Build.VERSION.SDK_INT >= 36 && total > 0 && data.segments.size == total) {
-            // Ein Segment pro Spiel: gewonnen in der Akzentfarbe, verloren in Rot, offen in Grau.
-            val segments = data.segments.map { state ->
-                NotificationCompat.ProgressStyle.Segment(1).setColor(
-                    when (state) {
-                        "won" -> accent
-                        "lost" -> LOST_COLOR
-                        else -> OPEN_COLOR
-                    },
-                )
-            }
-
-            builder.setStyle(
-                NotificationCompat.ProgressStyle()
-                    .setStyledByProgress(false)
-                    .setProgressSegments(segments)
-                    .setProgress(played),
-            )
-        } else {
-            if (total > 0) builder.setProgress(total, played, false)
-
-            if (data.detailText.isNotBlank()) {
-                builder.setStyle(NotificationCompat.BigTextStyle().bigText(data.detailText))
-            }
+        // Keine Leiste: Stand und Mannschaften stehen als Text da. Aufgeklappt kommen Spiele und laufende Partien dazu.
+        // BigTextStyle ersetzt aufgeklappt die zweite Zeile, deshalb steht sie dort noch einmal vorn.
+        if (data.detailText.isNotBlank()) {
+            val bigText = listOf(data.scoreText, data.detailText).filter { it.isNotBlank() }.joinToString("\n")
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
         }
 
-        // Samsung One UI can filter third-party ongoing notifications from the Now Bar.
-        // These undocumented compatibility extras are only added on Samsung devices that
-        // expose Android 16+ promoted-notification support. Do not add Samsung's other
-        // undocumented style/decoration extras here: they can prevent promotion on some builds.
-        addSamsungNowBarCompatibility(context, builder)
+        if (automation) {
+            // Samsung zeigt hier Gemini als Absender. Name und Logo der App wenigstens im Inhalt, damit klar ist, woher sie kommt.
+            builder.addExtras(SamsungNowBar.automationExtras(context))
+            appIcon(context)?.let { builder.setLargeIcon(it) }
+        }
 
         return builder.build()
-    }
-
-    /**
-     * Samsung-specific compatibility for third-party Android Live Updates.
-     * This is intentionally limited to Samsung + Android 16+ + the runtime
-     * promoted-notification capability. Other manufacturers use the standard
-     * Android Live Update implementation without vendor-specific extras.
-     */
-    private fun addSamsungNowBarCompatibility(
-        context: Context,
-        builder: NotificationCompat.Builder,
-    ) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA ||
-            !Build.MANUFACTURER.equals("samsung", ignoreCase = true)
-        ) {
-            return
-        }
-
-        val notificationManager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (!notificationManager.canPostPromotedNotifications()) return
-
-        builder.addExtras(Bundle().apply {
-            putBoolean("android.ongoingActivityNoti.automation", true)
-            putString("android.ongoingActivityNoti.automationPackage", context.packageName)
-        })
     }
 
     /** Der Endstand: eine normale, wegwischbare Benachrichtigung. */

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
 import { useDebugStats } from '@/src/api/debugStats';
 import { Avatar } from '@/src/components/Avatar';
@@ -14,8 +14,8 @@ import { Screen } from '@/src/components/Screen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
-import { isLiveFollowSupported, openPromotionSettings } from '@/src/features/live-follow/api';
-import { useLiveUpdatesAllowed } from '@/src/features/live-follow/useFollowState';
+import { isLiveFollowSupported, openDeveloperOptions, openPromotionSettings } from '@/src/features/live-follow/api';
+import { useLiveUpdatesAllowed, useSamsungNowBarMode } from '@/src/features/live-follow/useFollowState';
 import { languageOptions } from '@/src/i18n';
 import { ThemeMode, useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
@@ -54,6 +54,7 @@ const REMINDER_LEAD_OPTIONS = [
   { value: 'dayBefore18', labelKey: 'settings.notifLeadDayBefore18' },
   { value: 'hours3', labelKey: 'settings.notifLeadHours3' },
   { value: 'hours1', labelKey: 'settings.notifLeadHours1' },
+  { value: 'start', labelKey: 'settings.notifLeadStart' },
 ] as const;
 
 // Gleiche Vorschläge wie im Design; eigene Farben gibt es weiter im Akzent-Sheet.
@@ -133,6 +134,7 @@ export default function SettingsScreen() {
   const { accent, setAccent } = useTheme();
   const [sheet, setSheet] = useState<SheetId | null>(null);
   const liveUpdatesAllowed = useLiveUpdatesAllowed();
+  const nowBarMode = useSamsungNowBarMode();
   const { quota } = useDebugStats();
 
   const {
@@ -160,7 +162,7 @@ export default function SettingsScreen() {
     notificationSettings,
     handleToggleNotification,
     handleCloseNotificationTeams,
-    handleSelectReminderLead,
+    handleToggleReminderLead,
     authLoading,
     handleLogout,
     handleSelectMePlayer,
@@ -182,10 +184,11 @@ export default function SettingsScreen() {
   const matchBlocker = needsClub;
   const showTeamRows = notificationSettings.matchReminder || notificationSettings.matchMoved;
   const selectedTeamCount = notificationSettings.teamIds.length;
-  const reminderLeadLabel = t(
-      REMINDER_LEAD_OPTIONS.find((option) => option.value === notificationSettings.reminderLead)?.labelKey ??
-      'settings.notifLeadDayBefore18',
-  );
+  const selectedLeads = REMINDER_LEAD_OPTIONS.filter((option) => notificationSettings.reminderLeads.includes(option.value));
+  const reminderLeadLabel =
+      selectedLeads.length === 1
+          ? t(selectedLeads[0].labelKey)
+          : t('settings.notifLeadMany', { count: selectedLeads.length });
 
   // Wer Spielerinnerung oder Verlegung einschaltet, wählt gleich die Mannschaften.
   async function toggleMatchNotification(key: 'matchReminder' | 'matchMoved', next: boolean) {
@@ -477,6 +480,27 @@ export default function SettingsScreen() {
                       onPress={() => openPromotionSettings()}
                   />
               ) : null}
+              {isLiveFollowSupported && nowBarMode !== 'none' ? (
+                  <ListRow
+                      leading={<IconTile icon="phone-portrait-outline" />}
+                      title={t('settings.nowBarRow')}
+                      subtitle={t('settings.nowBarCaption')}
+                      trailing={<RowValue>{t(`settings.nowBar_${nowBarMode}`)}</RowValue>}
+                      onPress={() => {
+                        if (nowBarMode !== 'automation') {
+                          openDeveloperOptions();
+
+                          return;
+                        }
+
+                        // Ohne Entwickleroptionen läuft die Now Bar über Samsungs Gemini Weg. Kurz sagen, wie es ohne geht.
+                        Alert.alert(t('settings.nowBarRow'), t('settings.nowBarGeminiHint'), [
+                          { text: t('liveFollow.promotionLater'), style: 'cancel' },
+                          { text: t('liveFollow.promotionOpen'), onPress: () => openDeveloperOptions() },
+                        ]);
+                      }}
+                  />
+              ) : null}
               {isLiveFollowSupported ? (
                   <ListRow
                       leading={<IconTile icon="battery-half-outline" />}
@@ -579,17 +603,18 @@ export default function SettingsScreen() {
                     title={t(option.labelKey)}
                     chevron={false}
                     trailing={
-                      notificationSettings.reminderLead === option.value ? (
+                      notificationSettings.reminderLeads.includes(option.value) ? (
                           <Ionicons name="checkmark" size={20} color={colors.primary} />
                       ) : undefined
                     }
+                    // Mehrfachauswahl: das Sheet bleibt offen.
                     onPress={() => {
-                      handleSelectReminderLead(option.value).catch(() => undefined);
-                      closeSheet();
+                      handleToggleReminderLead(option.value).catch(() => undefined);
                     }}
                 />
             ))}
           </ListGroup>
+          <Text style={[typography.caption, styles.leadHint, { color: colors.mutedText }]}>{t('settings.notifLeadHint')}</Text>
         </BottomSheet>
 
         <NotificationTeamsSheet

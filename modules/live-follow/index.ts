@@ -17,14 +17,16 @@ export type FollowLabels = {
 /** Alles, was die Benachrichtigung einer Begegnung zeigt. Die Texte sind schon übersetzt. */
 export type FollowNotificationState = {
   meetingId: string;
+  // Erste Zeile, fett: der Stand, vor dem Beginn die Mannschaften
   title: string;
+  // Zweite Zeile: die Mannschaften, vor dem Beginn die Uhrzeit
   scoreText: string;
   // Chip in der Statusleiste, z. B. "5:3"
   shortText: string;
   subText: string;
-  // Längerer Text für Geräte unter Android 16
+  // Weitere Zeilen, wenn die Benachrichtigung aufgeklappt ist (Spiele, laufende Partien)
   detailText: string;
-  // Ein Eintrag pro Spiel des Mannschaftskampfs
+  // Ein Eintrag pro Spiel des Mannschaftskampfs (zeigt die Benachrichtigung derzeit nicht als Leiste)
   segments: FollowSegment[];
   played: number;
   total: number;
@@ -34,7 +36,15 @@ export type FollowNotificationState = {
   labels: FollowLabels;
 };
 
+/**
+ * Samsung zeigt Live Updates fremder Apps nur mit der Entwickleroption "Live notifications for all apps" in der Now Bar.
+ * none: kein Samsung oder unter Android 16. allApps: Option ist an. needsSetting: Entwickleroptionen an, Option aus
+ * (oder nicht lesbar). automation: Entwickleroptionen aus, die Now Bar läuft über den Weg, den Samsung als Gemini zeigt.
+ */
+export type SamsungNowBarMode = 'none' | 'allApps' | 'needsSetting' | 'automation';
+
 type StopRequestedEvent = { meetingId: string };
+type ScheduledWakeEvent = Record<string, never>;
 
 type Subscription = { remove: () => void };
 
@@ -47,7 +57,13 @@ type NativeLiveFollow = {
   getActive(): string[];
   canPostPromoted(): boolean;
   openPromotionSettings(): void;
+  getSamsungNowBarMode(): SamsungNowBarMode;
+  openDeveloperOptions(): void;
+  moveToBackground?(): boolean;
+  scheduleWake(delayMs: number): void;
+  cancelScheduledWake(): void;
   addListener(eventName: 'onStopRequested', listener: (event: StopRequestedEvent) => void): Subscription;
+  addListener(eventName: 'onScheduledWake', listener: (event: ScheduledWakeEvent) => void): Subscription;
 };
 
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<NativeLiveFollow>('LiveFollow') : null;
@@ -91,9 +107,38 @@ export function openPromotionSettings() {
   native?.openPromotionSettings();
 }
 
+export function getSamsungNowBarMode(): SamsungNowBarMode {
+  return native?.getSamsungNowBarMode() ?? 'none';
+}
+
+/** Entwickleroptionen öffnen, möglichst beim Eintrag für die Now Bar. Sind sie aus, die Telefoninfo. */
+export function openDeveloperOptions() {
+  native?.openDeveloperOptions();
+}
+
+/** Schickt die App in den Hintergrund (Spielseite bleibt offen). false, wenn das nicht geht, z. B. im alten Dev Client. */
+export function moveToBackground() {
+  return native?.moveToBackground?.() ?? false;
+}
+
 /** Beenden kam aus der Benachrichtigung (Knopf oder Wegwischen). */
 export function addStopListener(listener: (meetingId: string) => void): Subscription {
   const subscription = native?.addListener('onStopRequested', (event) => listener(event.meetingId));
+
+  return subscription ?? { remove: () => undefined };
+}
+
+/** Plant einen Hintergrund-Weckruf im nativen Foreground Service (unabhängig von RN-JS-Timern). */
+export function scheduleWake(delayMs: number) {
+  native?.scheduleWake(Math.max(0, delayMs));
+}
+
+export function cancelScheduledWake() {
+  native?.cancelScheduledWake();
+}
+
+export function addScheduledWakeListener(listener: () => void): Subscription {
+  const subscription = native?.addListener('onScheduledWake', () => listener());
 
   return subscription ?? { remove: () => undefined };
 }

@@ -16,6 +16,7 @@ import { wakeLiveFollow } from './wake';
 // Was die Oberfläche braucht: Verfolgen starten und beenden, nach einem Neustart wieder aufnehmen.
 
 const STORAGE_PROMOTION_HINT = 'tttracker.liveFollow.promotionHint';
+const STORAGE_NOW_BAR_HINT = 'tttracker.liveFollow.nowBarHint';
 // Android 16: ab hier gibt es Live Updates (Chip in der Statusleiste, Now Bar) und die Einstellung dafür.
 const LIVE_UPDATE_SDK = 36;
 // Danach wird nachgesehen, ob der Dienst wirklich läuft (er könnte gerade zu Ende gegangen sein, als der Start kam).
@@ -197,3 +198,22 @@ export function getLiveUpdatesAllowed(): boolean | null {
 }
 
 export const openPromotionSettings = LiveFollow.openPromotionSettings;
+
+export type { SamsungNowBarMode } from '@/modules/live-follow';
+export const getSamsungNowBarMode = LiveFollow.getSamsungNowBarMode;
+export const openDeveloperOptions = LiveFollow.openDeveloperOptions;
+export const moveAppToBackground = LiveFollow.moveToBackground;
+
+/**
+ * Samsung mit eingeschalteten Entwickleroptionen, aber ohne "Live notifications for all apps": dann gibt es keine Now
+ * Bar (der Gemini Weg ist für diesen Fall bewusst aus). Einmal darauf hinweisen, der Knopf öffnet die Entwickleroptionen.
+ */
+export async function shouldShowNowBarHint() {
+  if (!LiveFollow.isLiveFollowSupported || LiveFollow.getSamsungNowBarMode() !== 'needsSetting') return false;
+
+  return (await AsyncStorage.getItem(STORAGE_NOW_BAR_HINT).catch(() => null)) === null;
+}
+
+export async function markNowBarHintShown() {
+  await AsyncStorage.setItem(STORAGE_NOW_BAR_HINT, '1').catch(() => undefined);
+}

@@ -194,6 +194,10 @@ export const styles = StyleSheet.create({
   groupLabel: {
     paddingHorizontal: 4,
   },
+  leadHint: {
+    paddingHorizontal: 4,
+    paddingTop: 10,
+  },
   segmentRow: {
     padding: 16,
     gap: 10,

@@ -3,14 +3,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const SETTINGS_KEY = 'tttracker.notifications.settings';
 const STATE_KEY = 'tttracker.notifications.state';
 
-export type ReminderLead = 'dayBefore18' | 'hours3' | 'hours1';
+// start: zum Spielbeginn (mit der Aktion "Live verfolgen").
+export type ReminderLead = 'dayBefore18' | 'hours3' | 'hours1' | 'start';
 
 export type NotificationSettings = {
     ttr: boolean;
     matchReminder: boolean;
     qttr: boolean;
     matchMoved: boolean;
-    reminderLead: ReminderLead;
+    // Mehrere Zeitpunkte möglich, z. B. am Vortag und zum Spielbeginn. Nie leer.
+    reminderLeads: ReminderLead[];
     // Mannschaften des eigenen Vereins (teamId), für die Erinnerung und Verlegung gelten.
     teamIds: string[];
 };
@@ -34,7 +36,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
     matchReminder: false,
     qttr: false,
     matchMoved: false,
-    reminderLead: 'dayBefore18',
+    reminderLeads: ['dayBefore18'],
     teamIds: [],
 };
 
@@ -44,7 +46,22 @@ const DEFAULT_NOTIFICATION_STATE: NotificationState = {
     sessionExpiredNotified: false,
 };
 
-const LEADS: ReminderLead[] = ['dayBefore18', 'hours3', 'hours1'];
+export const REMINDER_LEADS: ReminderLead[] = ['dayBefore18', 'hours3', 'hours1', 'start'];
+
+function isReminderLead(value: unknown): value is ReminderLead {
+    return REMINDER_LEADS.includes(value as ReminderLead);
+}
+
+// Früher gab es nur einen Zeitpunkt (reminderLead). Der wird zur Liste mit einem Eintrag.
+function readReminderLeads(stored: Record<string, unknown>): ReminderLead[] {
+    const list = Array.isArray(stored.reminderLeads) ? stored.reminderLeads.filter(isReminderLead) : [];
+    const leads = list.length > 0 ? list : isReminderLead(stored.reminderLead) ? [stored.reminderLead] : [];
+
+    // Feste Reihenfolge und keine Doppelten
+    const sorted = REMINDER_LEADS.filter((lead) => leads.includes(lead));
+
+    return sorted.length > 0 ? sorted : DEFAULT_NOTIFICATION_SETTINGS.reminderLeads;
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
     return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -74,14 +91,12 @@ async function readJson(key: string) {
 
 export async function getNotificationSettings(): Promise<NotificationSettings> {
     const stored = await readJson(SETTINGS_KEY);
-    const lead = LEADS.find((item) => item === stored.reminderLead);
-
     return {
         ttr: stored.ttr === true,
         matchReminder: stored.matchReminder === true,
         qttr: stored.qttr === true,
         matchMoved: stored.matchMoved === true,
-        reminderLead: lead ?? DEFAULT_NOTIFICATION_SETTINGS.reminderLead,
+        reminderLeads: readReminderLeads(stored),
         teamIds: asStringArray(stored.teamIds),
     };
 }
