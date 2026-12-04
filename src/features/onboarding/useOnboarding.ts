@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
+import { getAppVersion } from '@/src/features/changelog/utils';
 import { useOnMyttConnected } from '@/src/features/mytt';
+import { setLastSeenVersion } from '@/src/storage/changelog';
 import { getMeClub, setMeClub } from '@/src/storage/meClub';
 import { getMePlayerName, getMePlayerNuid, setMePlayerName, setMePlayerNuid } from '@/src/storage/mePlayer';
 import { getLocalMyttCookie } from '@/src/storage/myttSession';
@@ -112,7 +114,11 @@ export function useOnboarding(onFinished: () => void) {
   }
 
   async function finish() {
-    await markOnboardingDone().catch(() => undefined);
+    // Frische Installation: die aktuelle Version gilt als gesehen, sonst käme gleich danach "Was ist neu".
+    await Promise.all([
+      markOnboardingDone().catch(() => undefined),
+      setLastSeenVersion(getAppVersion()).catch(() => undefined),
+    ]);
 
     // Home wird erst jetzt gemountet und lädt die gerade gespeicherten Daten.
     onFinished();

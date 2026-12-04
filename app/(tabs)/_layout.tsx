@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { View } from 'react-native';
 
 import { AppTabBar } from '../../src/components/AppTabBar';
+import { WhatsNewModal } from '../../src/features/changelog/components';
 import { NotificationObserver } from '../../src/features/notifications/NotificationObserver';
 import { OnboardingScreen } from '../../src/features/onboarding/components/OnboardingScreen';
 import { useOnboardingGate } from '../../src/features/onboarding/useOnboarding';
@@ -39,6 +40,7 @@ export default function TabsLayout() {
             </Stack>
             <AppTabBar />
             <NotificationObserver />
+            <WhatsNewModal />
         </View>
     );
 }

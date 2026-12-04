@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 
@@ -527,6 +528,11 @@ export default function SettingsScreen() {
                     />
                   }
                   onPress={() => setSheet('backend')}
+              />
+              <ListRow
+                  leading={<IconTile icon="sparkles-outline" />}
+                  title={t('changelog.title')}
+                  onPress={() => router.push('/changelog' as Href)}
               />
               <ListRow
                   leading={<IconTile icon="information-circle-outline" />}

@@ -8,6 +8,7 @@ import { getApiCacheStats, getApiPausedUntil } from '@/src/api/responseCache';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { SectionHeader } from '@/src/components/SectionHeader';
+import { showWhatsNewNow } from '@/src/features/changelog/useWhatsNew';
 import { triggerBackgroundTaskForTesting } from '@/src/features/notifications/backgroundTask';
 import { presentNow } from '@/src/features/notifications/notify';
 import { requestNotificationPermission } from '@/src/features/notifications/permissions';
@@ -178,6 +179,18 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
               }}
           >
             {t('settings.debugRefresh')}
+          </Button>
+
+          <Button
+              variant="outline"
+              icon="sparkles-outline"
+              onPress={() => {
+                // Erst das Sheet schließen, sonst liegen zwei Modals übereinander.
+                onClose();
+                setTimeout(showWhatsNewNow, 350);
+              }}
+          >
+            {t('settings.debugWhatsNew')}
           </Button>
 
           {__DEV__ ? (
