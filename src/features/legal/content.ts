@@ -1,5 +1,5 @@
 // Rechtstexte der App. Die Texte folgen dem echten Datenfluss der App (siehe Datenschutz, Abschnitt "Server der App").
-// Platzhalter in eckigen Klammern ([NAME], [ANSCHRIFT], [E-MAIL]) müssen vor dem Release ausgefüllt werden.
+// Bewusst ohne Klarname und Anschrift, als Kontakt steht nur die E-Mail Adresse.
 // WICHTIG: Die Texte sind eine Vorlage und sollten vor dem Release rechtlich geprüft werden.
 
 export type LegalSection = { heading: string; paragraphs: string[] };
@@ -12,16 +12,8 @@ export const LEGAL_CONTENT: { de: LegalTexts; en: LegalTexts } = {
   de: {
     imprint: [
       {
-        heading: 'Angaben nach § 5 DDG',
-        paragraphs: ['[NAME]', '[ANSCHRIFT]'],
-      },
-      {
         heading: 'Kontakt',
-        paragraphs: ['E-Mail: [E-MAIL]'],
-      },
-      {
-        heading: 'Verantwortlich für den Inhalt',
-        paragraphs: ['[NAME], Anschrift wie oben.'],
+        paragraphs: ['E-Mail: 4finjas@online.de'],
       },
       {
         heading: 'Hinweis',
@@ -33,7 +25,7 @@ export const LEGAL_CONTENT: { de: LegalTexts; en: LegalTexts } = {
     privacy: [
       {
         heading: '1. Verantwortlicher',
-        paragraphs: ['Verantwortlich für die Datenverarbeitung ist [NAME], [ANSCHRIFT], E-Mail: [E-MAIL].'],
+        paragraphs: ['Verantwortlich für die Datenverarbeitung ist der Betreiber der App, erreichbar unter E-Mail: 4finjas@online.de.'],
       },
       {
         heading: '2. Daten auf deinem Gerät',
@@ -83,7 +75,7 @@ export const LEGAL_CONTENT: { de: LegalTexts; en: LegalTexts } = {
         heading: '9. Deine Rechte und Kontakt',
         paragraphs: [
           'Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren.',
-          'Für alle Anfragen schreib an [E-MAIL].',
+          'Für alle Anfragen schreib an 4finjas@online.de.',
         ],
       },
     ],
@@ -111,16 +103,8 @@ export const LEGAL_CONTENT: { de: LegalTexts; en: LegalTexts } = {
   en: {
     imprint: [
       {
-        heading: 'Information according to § 5 DDG',
-        paragraphs: ['[NAME]', '[ANSCHRIFT]'],
-      },
-      {
         heading: 'Contact',
-        paragraphs: ['Email: [E-MAIL]'],
-      },
-      {
-        heading: 'Responsible for the content',
-        paragraphs: ['[NAME], address as above.'],
+        paragraphs: ['Email: 4finjas@online.de'],
       },
       {
         heading: 'Note',
@@ -132,7 +116,7 @@ export const LEGAL_CONTENT: { de: LegalTexts; en: LegalTexts } = {
     privacy: [
       {
         heading: '1. Controller',
-        paragraphs: ['The controller for data processing is [NAME], [ANSCHRIFT], email: [E-MAIL].'],
+        paragraphs: ['The controller for data processing is the operator of the app, reachable by email at 4finjas@online.de.'],
       },
       {
         heading: '2. Data on your device',
@@ -182,7 +166,7 @@ export const LEGAL_CONTENT: { de: LegalTexts; en: LegalTexts } = {
         heading: '9. Your rights and contact',
         paragraphs: [
           'You have the right to access, rectification, erasure, restriction of processing, data portability and objection. You can also complain to a data protection authority.',
-          'For any request write to [E-MAIL].',
+          'For any request write to 4finjas@online.de.',
         ],
       },
     ],
