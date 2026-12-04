@@ -7,6 +7,23 @@ export function getAppVersion() {
   return Constants.expoConfig?.version ?? '';
 }
 
+// Datum des Builds aus app.config.js. Im Dev Build ohne Bedeutung, dort ändert es sich bei jedem Metro Start.
+function getBuildDate() {
+  const value = (Constants.expoConfig?.extra as { buildDate?: unknown } | undefined)?.buildDate;
+
+  return typeof value === 'string' ? value : '';
+}
+
+// Datum, das bei einem Eintrag angezeigt wird. Ein eingetragenes Datum gewinnt immer. Fehlt es bei der installierten
+// Version in einem Store oder Preview Build, ist die Version offensichtlich veröffentlicht, dann gilt der Build Tag.
+// Leer heißt "In Arbeit".
+export function getReleaseDate(release: ChangelogRelease, appVersion = getAppVersion()) {
+  if (release.date) return release.date;
+  if (__DEV__ || release.version !== appVersion) return '';
+
+  return getBuildDate();
+}
+
 // Vergleicht "1.2.3" zahlenweise. Fehlende Stellen zählen als 0.
 export function compareVersions(a: string, b: string) {
   const left = a.split('.').map((part) => Number.parseInt(part, 10) || 0);

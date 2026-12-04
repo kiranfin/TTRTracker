@@ -1,5 +1,11 @@
 const IS_DEV = process.env.APP_VARIANT === "development";
 
+// Tag des Builds (YYYY-MM-DD). Die App zeigt ihn im Changelog, solange die installierte Version dort noch kein Datum hat.
+const now = new Date();
+const BUILD_DATE = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+
 export default {
     expo: {
         name: IS_DEV ? "MyTTR Tracker Dev" : "MyTTR Tracker",
@@ -182,6 +188,7 @@ export default {
 
         extra: {
             router: {},
+            buildDate: BUILD_DATE,
             eas: {
                 projectId: "82fe0152-f251-4543-859d-2afe28d80d5d",
             },

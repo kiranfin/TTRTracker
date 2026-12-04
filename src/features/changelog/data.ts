@@ -3,7 +3,8 @@ import type { ChangelogRelease } from './types';
 // Das Changelog der App, neueste Version zuerst. Claude hält es bei jeder Entwicklung aktuell.
 // Regeln: kurze Stichpunkte, keine ganzen Sätze. Größere Features einzeln, Fixes und Design knapp zusammengefasst.
 // Die Version muss zur `version` in app.config.js passen, sonst zeigt das "Was ist neu" Fenster nichts.
-// `date` bleibt leer, solange die Version noch nicht veröffentlicht ist.
+// `date` bleibt leer, solange die Version noch nicht veröffentlicht ist. Im Store Build zeigt die App dann den Build Tag,
+// trotzdem nach dem Release das echte Datum eintragen, damit es auch nach späteren Builds stimmt.
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: '0.6.0',

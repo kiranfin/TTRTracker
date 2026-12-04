@@ -5,6 +5,7 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
 import type { ChangelogRelease } from '../types';
+import { getReleaseDate } from '../utils';
 import { ChangeGroups } from './ChangeGroups';
 
 function formatReleaseDate(date: string, language: AppLanguage) {
@@ -27,7 +28,8 @@ type ReleaseCardProps = {
 export function ReleaseCard({ release, current }: ReleaseCardProps) {
   const { colors } = useTheme();
   const { t, language } = useI18n();
-  const dateLabel = release.date ? formatReleaseDate(release.date, language) : t('changelog.upcoming');
+  const date = getReleaseDate(release);
+  const dateLabel = date ? formatReleaseDate(date, language) : t('changelog.upcoming');
 
   return (
       <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
