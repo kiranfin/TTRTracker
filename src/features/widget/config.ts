@@ -110,3 +110,20 @@ export async function getShortcutsConfig(widgetId: number): Promise<ShortcutTarg
 export function setShortcutsConfig(widgetId: number, targets: ShortcutTarget[]) {
   return writeConfig(widgetId, { targets });
 }
+
+// Favoriten --------------------------------------------------------------------------------------------------------
+
+/** So viele Favoriten zeigt das größte Widget (4x4) höchstens. */
+export const FAVORITES_MAX = 8;
+
+/** Die gewählten Spieler (Schlüssel wie in `getFavoritePlayerKey`). Leer heißt: alle Favoriten, nach TTR sortiert. */
+export async function getFavoritesConfig(widgetId: number): Promise<string[]> {
+  const value = (await readConfig(widgetId)) as { players?: unknown } | null;
+  const players = Array.isArray(value?.players) ? value.players.filter(isString) : [];
+
+  return players.filter((player, index) => players.indexOf(player) === index).slice(0, FAVORITES_MAX);
+}
+
+export function setFavoritesConfig(widgetId: number, players: string[]) {
+  return writeConfig(widgetId, { players });
+}

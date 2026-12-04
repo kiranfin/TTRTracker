@@ -1,8 +1,10 @@
 import { createTranslator } from '@/src/features/notifications/texts';
 import type { AppLanguage } from '@/src/i18n';
 import { getReadableTextColor } from '@/src/theme/colorUtils';
+import { DEFAULT_SHORTCUTS } from '../config';
 import type { WidgetEnv } from '../env';
-import { COMBO_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, TTR_WIDGET } from '../names';
+import type { WidgetFavoritePlayer } from '../favorites';
+import { COMBO_WIDGET, FAVORITES_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, TTR_WIDGET } from '../names';
 import type { WidgetGameState, WidgetNextMatch, WidgetRecentMatch, WidgetSeason, WidgetSnapshot } from '../snapshot';
 
 // Beispieldaten für die Vorschau der Widgets (Entwicklung): jeder Zustand, den die Boards im Design Canvas zeigen.
@@ -29,19 +31,23 @@ export const NEXT_MATCH_STATES = ['planned', 'soon', 'running', 'live', 'finishe
 export const COMBO_STATES = ['normal', 'soon', 'live', 'finished', 'public', 'noPlayer', 'noMatch', 'noClub', 'notLoaded'] as const;
 export const SEASON_STATES = ['normal', 'streak', 'noStreak', 'empty', 'public', 'noPlayer'] as const;
 export const GOAL_STATES = ['normal', 'reached', 'noGoal', 'noPace', 'public', 'noPlayer'] as const;
+// Favoriten: fünf Spieler, mehr als in das große Widget passen, ohne eigenen Wert, ohne Favoriten
+export const FAVORITES_STATES = ['normal', 'many', 'noMe', 'empty'] as const;
 
 export type PreviewState =
   | (typeof TTR_STATES)[number]
   | (typeof NEXT_MATCH_STATES)[number]
   | (typeof COMBO_STATES)[number]
   | (typeof SEASON_STATES)[number]
-  | (typeof GOAL_STATES)[number];
+  | (typeof GOAL_STATES)[number]
+  | (typeof FAVORITES_STATES)[number];
 
 export function getStatesFor(widget: string): readonly PreviewState[] {
   if (widget === NEXT_MATCH_WIDGET) return NEXT_MATCH_STATES;
   if (widget === COMBO_WIDGET) return COMBO_STATES;
   if (widget === SEASON_WIDGET) return SEASON_STATES;
   if (widget === GOAL_WIDGET) return GOAL_STATES;
+  if (widget === FAVORITES_WIDGET) return FAVORITES_STATES;
 
   return TTR_STATES;
 }
@@ -256,13 +262,38 @@ function buildMatchSnapshot(snapshot: WidgetSnapshot, state: PreviewState, now: 
   return { ...snapshot, nextMatch: first, nextMatches: [first, ...laterMatches(now)] };
 }
 
+const SAMPLE_FAVORITES: [string, number, number | undefined][] = [
+  ['Lena Beispiel', 1612, 12],
+  ['Max Mustermann', 1580, -7],
+  ['Jonas Test', 1498, 3],
+  ['Sara Probe', 1475, 0],
+  ['Tim Vorlage', 1431, -11],
+  ['Anna Modell', 1402, 5],
+  ['Kai Entwurf', 1388, -2],
+  ['Mia Beispiel', 1376, 4],
+  ['Leon Test', 1350, undefined],
+  ['Nina Probe', 1322, -6],
+  ['Paul Muster', 1301, 2],
+  ['Eva Modell', 1288, 1],
+];
+
+function sampleFavorites(state: PreviewState): WidgetFavoritePlayer[] {
+  if (state === 'empty') return [];
+
+  const count = state === 'many' ? SAMPLE_FAVORITES.length : 5;
+
+  return SAMPLE_FAVORITES.slice(0, count).map(([name, ttr, delta], index) => ({ nuid: `fav${index}`, name, clubName: 'SV Musterstadt', ttr, delta }));
+}
+
 /** Das Umfeld, mit dem ein Widget in der Vorschau gezeichnet wird. */
 export function buildSampleEnv(widget: string, state: PreviewState, options: { accent: string; language: AppLanguage }): WidgetEnv {
   const now = Date.now();
   const snapshot = buildSampleSnapshot(widget, state, now);
+  // Ohne eigenen Wert (noch kein Spieler gewählt) fehlt die Zeile "Du"
+  const withoutMe = widget === FAVORITES_WIDGET && state === 'noMe';
 
   return {
-    snapshot,
+    snapshot: withoutMe ? { ...snapshot, nuid: undefined, ttr: undefined, delta30: undefined } : snapshot,
     t: createTranslator(options.language),
     language: options.language,
     accent: options.accent,
@@ -271,6 +302,12 @@ export function buildSampleEnv(widget: string, state: PreviewState, options: { a
     followedIds: state === 'live' ? ['m1'] : state === 'test' ? ['sim-1'] : [],
     // Ohne Ziel zeigt das Widget die Aufforderung, das "erreicht" Ziel liegt unter dem Wert
     goal: widget === GOAL_WIDGET ? (state === 'noGoal' ? null : state === 'reached' ? 1540 : 1600) : 1600,
+    club: null,
+    // Tabelle und Schnellzugriff bekommen ihre Beispieldaten in Phase F
+    tableTeam: null,
+    table: null,
+    shortcuts: DEFAULT_SHORTCUTS,
+    favorites: { players: sampleFavorites(state), asOf: now - 20 * MINUTE_MS },
     now,
   };
 }

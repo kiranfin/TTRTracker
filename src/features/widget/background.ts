@@ -7,8 +7,9 @@ import { getMePlayerNuid } from '@/src/storage/mePlayer';
 import { getMeClub } from '@/src/storage/meClub';
 import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
 import { getFreshness } from '@/src/utils/staleness';
-import { getTableConfig, type TableTeamRef } from './config';
-import { TABLE_WIDGET } from './names';
+import { getFavoritesConfig, getTableConfig, type TableTeamRef } from './config';
+import { refreshFavoritePlayers } from './favorites';
+import { FAVORITES_WIDGET, TABLE_WIDGET } from './names';
 import { listPlacedWidgets, refreshWidgets } from './refresh';
 import { getNextMatchEndMs, isWidgetPlaced, readWidgetSnapshot, type WidgetSnapshot } from './snapshot';
 import { readTables, updateWidgetTable } from './tables';
@@ -93,6 +94,18 @@ async function refreshTables(snapshot: WidgetSnapshot, now: number) {
   if (results.some(Boolean)) await refreshWidgets();
 }
 
+/** Die öffentlichen TTR der favorisierten Spieler: höchstens alle 6 Stunden und höchstens 6 Abrufe je Lauf. */
+async function refreshFavorites(snapshot: WidgetSnapshot) {
+  const widgets = await listPlacedWidgets(FAVORITES_WIDGET);
+
+  if (widgets.length === 0) return;
+
+  const selections = await Promise.all(widgets.map((widget) => getFavoritesConfig(widget.widgetId)));
+
+  // Neue Werte zeichnen die Favoriten Widgets neu
+  if (await refreshFavoritePlayers(selections, { meNuid: snapshot.nuid })) await refreshWidgets();
+}
+
 /** Lädt die Werte nach, die für die Widgets zu alt sind. Ohne Widget auf dem Homescreen passiert nichts. */
 export async function refreshWidgetData() {
   if (!(await isWidgetPlaced())) return;
@@ -106,6 +119,7 @@ export async function refreshWidgetData() {
   if (!snapshot.matchAt || now - snapshot.matchAt > MATCH_STALE_MS) jobs.push(refreshMatch());
 
   jobs.push(refreshTables(snapshot, now));
+  jobs.push(refreshFavorites(snapshot));
 
   await Promise.allSettled(jobs);
 }

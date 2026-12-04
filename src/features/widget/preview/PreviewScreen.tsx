@@ -7,7 +7,7 @@ import { Button } from '@/src/components/Button';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
-import { COMBO_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, TTR_WIDGET } from '../names';
+import { COMBO_WIDGET, FAVORITES_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, TTR_WIDGET } from '../names';
 import { renderWidget } from '../render';
 import { buildSampleEnv, getStatesFor, PREVIEW_SIZES, type PreviewState } from './samples';
 
@@ -86,6 +86,9 @@ export function PreviewScreen() {
         </Button>
         <Button variant={widget === GOAL_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(GOAL_WIDGET)}>
           {t('widgetPreview.goal')}
+        </Button>
+        <Button variant={widget === FAVORITES_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(FAVORITES_WIDGET)}>
+          {t('widgetPreview.favorites')}
         </Button>
       </View>
 

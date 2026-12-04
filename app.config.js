@@ -169,6 +169,22 @@ export default {
                             widgetFeatures: "reconfigurable|configuration_optional",
                             updatePeriodMillis: 0,
                         },
+                        // Favoriten: Vorschaubild kommt in Phase F.
+                        {
+                            name: "FavoritesWidget",
+                            label: "Favoriten",
+                            description: "Deine favorisierten Spieler mit TTR, nach Wert sortiert.",
+                            minWidth: "110dp",
+                            minHeight: "40dp",
+                            targetCellWidth: 4,
+                            targetCellHeight: 2,
+                            maxResizeWidth: "400dp",
+                            maxResizeHeight: "400dp",
+                            resizeMode: "horizontal|vertical",
+                            // Ohne Auswahl zeigt das Widget alle Favoriten.
+                            widgetFeatures: "reconfigurable|configuration_optional",
+                            updatePeriodMillis: 0,
+                        },
                     ],
                 },
             ],

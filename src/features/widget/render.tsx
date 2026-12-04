@@ -4,8 +4,9 @@ import type { WidgetInfo, WidgetRepresentation } from 'react-native-android-widg
 
 import { ComboWidget } from './ComboWidget';
 import { loadWidgetEnv, type WidgetEnv } from './env';
+import { FavoritesWidget } from './FavoritesWidget';
 import { GoalWidget } from './GoalWidget';
-import { COMBO_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, SHORTCUTS_WIDGET, TABLE_WIDGET } from './names';
+import { COMBO_WIDGET, FAVORITES_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, SHORTCUTS_WIDGET, TABLE_WIDGET } from './names';
 import { NextMatchWidget } from './NextMatchWidget';
 import { SeasonWidget } from './SeasonWidget';
 import { ShortcutsWidget } from './ShortcutsWidget';
@@ -31,6 +32,13 @@ export function renderWidget(name: string, env: WidgetEnv, info: Pick<WidgetInfo
     };
   }
 
+  if (name === FAVORITES_WIDGET) {
+    return {
+      light: <FavoritesWidget env={env} dark={false} width={info.width} height={info.height} />,
+      dark: <FavoritesWidget env={env} dark width={info.width} height={info.height} />,
+    };
+  }
+
   if (name === SHORTCUTS_WIDGET) {
     return {
       light: <ShortcutsWidget env={env} dark={false} width={info.width} height={info.height} />,
@@ -51,5 +59,5 @@ export async function renderWidgetFor(
   name: string,
   info: Pick<WidgetInfo, 'width' | 'height' | 'widgetId'>,
 ): Promise<WidgetRepresentation> {
-  return renderWidget(name, await loadWidgetEnv(info.widgetId), info);
+  return renderWidget(name, await loadWidgetEnv(info.widgetId, name), info);
 }

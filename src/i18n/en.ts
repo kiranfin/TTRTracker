@@ -706,6 +706,12 @@ export const en: TranslationResource = {
     shortcutFavorites: 'Favorites',
     shortcutLeagues: 'Leagues',
     shortcutRankings: 'Rankings',
+    favorites: 'Favorites',
+    favoritesYou: 'You',
+    favoritesDays30: 'TTR · 30 days',
+    favoritesNone: 'No favorites yet',
+    favoritesNoneHint: 'Tap the star on a profile',
+    favoritesMore: '{{shown}} of {{total}} favorites, all in the app',
   },
   widgetConfig: {
     tableTitle: 'Choose a team',
@@ -718,6 +724,10 @@ export const en: TranslationResource = {
     openApp: 'Open app',
     shortcutsTitle: 'Shortcuts',
     shortcutsHint: 'Choose up to {{max}} targets. They appear in the order you pick them.',
+    favoritesTitle: 'Choose favorites',
+    favoritesHint: 'Choose up to {{max}} players. With no selection the widget shows all favorites, sorted by TTR.',
+    favoritesLoading: 'Loading favorites',
+    favoritesEmpty: 'You have no favorite players yet. Tap the star on a profile in the app.',
     cancel: 'Cancel',
   },
   widgetPreview: {
@@ -729,6 +739,7 @@ export const en: TranslationResource = {
     goal: 'TTR goal',
     table: 'Table',
     shortcuts: 'Shortcuts',
+    favorites: 'Favorites',
     dark: 'Dark',
   },
   changelog: {

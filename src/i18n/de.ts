@@ -698,6 +698,12 @@ export const de = {
     shortcutFavorites: 'Favoriten',
     shortcutLeagues: 'Ligen',
     shortcutRankings: 'Ranglisten',
+    favorites: 'Favoriten',
+    favoritesYou: 'Du',
+    favoritesDays30: 'TTR · 30 Tage',
+    favoritesNone: 'Noch keine Favoriten',
+    favoritesNoneHint: 'Stern auf einem Profil tippen',
+    favoritesMore: '{{shown}} von {{total}} Favoriten, alle in der App',
   },
   widgetConfig: {
     tableTitle: 'Mannschaft wählen',
@@ -710,6 +716,10 @@ export const de = {
     openApp: 'App öffnen',
     shortcutsTitle: 'Schnellzugriff',
     shortcutsHint: 'Wähle bis zu {{max}} Ziele. Die Reihenfolge ist die der Auswahl.',
+    favoritesTitle: 'Favoriten wählen',
+    favoritesHint: 'Wähle bis zu {{max}} Spieler. Ohne Auswahl zeigt das Widget alle Favoriten, nach TTR sortiert.',
+    favoritesLoading: 'Favoriten werden geladen',
+    favoritesEmpty: 'Du hast noch keine favorisierten Spieler. Tippe in der App auf den Stern eines Profils.',
     cancel: 'Abbrechen',
   },
   widgetPreview: {
@@ -721,6 +731,7 @@ export const de = {
     goal: 'TTR Ziel',
     table: 'Tabelle',
     shortcuts: 'Schnellzugriff',
+    favorites: 'Favoriten',
     dark: 'Dunkel',
   },
   changelog: {

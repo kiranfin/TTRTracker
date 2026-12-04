@@ -2,13 +2,13 @@ import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
 
 import { syncBackgroundTask } from '@/src/features/notifications/backgroundTask';
 import { refreshWidgetData } from './background';
-import { removeWidgetConfig } from './config';
+import { getFavoritesConfig, getTableConfig, removeWidgetConfig } from './config';
+import { cleanUpFavoriteEntries } from './favorites';
 import { countPlacedWidgets, listPlacedWidgets } from './refresh';
 import { renderWidgetFor } from './render';
 import { setWidgetPlaced } from './snapshot';
 import { pruneTables } from './tables';
-import { getTableConfig } from './config';
-import { TABLE_WIDGET } from './names';
+import { FAVORITES_WIDGET, TABLE_WIDGET } from './names';
 
 /**
  * Handler der Widgets (registerWidgetTaskHandler im Einstieg). Zeichnet aus dem gespeicherten Stand und merkt sich,
@@ -36,9 +36,10 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
       break;
 
     case 'WIDGET_DELETED':
-      // Seine Einstellungen gehen mit, und Tabellen, die kein Widget mehr zeigt, auch
+      // Seine Einstellungen gehen mit, und Tabellen und Werte, die kein Widget mehr zeigt, auch
       await removeWidgetConfig(widgetInfo.widgetId);
       await cleanUpTables().catch(() => undefined);
+      await cleanUpFavorites(widgetInfo.widgetId).catch(() => undefined);
 
       if ((await countPlacedWidgets()) === 0) {
         await setWidgetPlaced(false);
@@ -57,4 +58,13 @@ async function cleanUpTables() {
   const teams = await Promise.all(widgets.map((widget) => getTableConfig(widget.widgetId)));
 
   await pruneTables(teams.flatMap((team) => (team ? [team.teamId] : [])));
+}
+
+/** Behält nur die Werte der Spieler, die ein Favoriten Widget noch zeigt (ohne Favoriten Widget gar keine). */
+async function cleanUpFavorites(deletedWidgetId: number) {
+  // Das gerade entfernte Widget zählt nicht mehr, auch wenn die Liste es noch kennt (seine Auswahl ist schon weg und läse sich als "alle")
+  const widgets = (await listPlacedWidgets(FAVORITES_WIDGET)).filter((widget) => widget.widgetId !== deletedWidgetId);
+  const selections = await Promise.all(widgets.map((widget) => getFavoritesConfig(widget.widgetId)));
+
+  await cleanUpFavoriteEntries(selections);
 }

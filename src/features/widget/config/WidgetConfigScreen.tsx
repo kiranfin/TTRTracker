@@ -6,14 +6,19 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { ttApi } from '@/src/api/tttracker';
 import { Button } from '@/src/components/Button';
 import { I18nProvider, useI18n } from '@/src/i18n/I18nProvider';
+import { getFavorites, type FavoriteItem } from '@/src/storage/favorites';
 import { getMeClub } from '@/src/storage/meClub';
+import { getMePlayerNuid } from '@/src/storage/mePlayer';
 import { ThemeProvider, useTheme } from '@/src/theme/ThemeProvider';
 import type { ClubTeam } from '@/src/types/tttracker';
 import { getAppScheme } from '@/src/utils/appScheme';
 import { normalizeTeams } from '@/src/utils/normalizers';
 import {
+  FAVORITES_MAX,
+  getFavoritesConfig,
   getShortcutsConfig,
   getTableConfig,
+  setFavoritesConfig,
   SHORTCUT_MAX,
   SHORTCUT_TARGETS,
   setShortcutsConfig,
@@ -21,7 +26,8 @@ import {
   toTableTeamRef,
   type ShortcutTarget,
 } from '../config';
-import { SHORTCUTS_WIDGET, TABLE_WIDGET } from '../names';
+import { getFavoritePlayerKey, refreshFavoritePlayers } from '../favorites';
+import { FAVORITES_WIDGET, SHORTCUTS_WIDGET, TABLE_WIDGET } from '../names';
 import { renderWidgetFor } from '../render';
 import { updateWidgetTable } from '../tables';
 
@@ -205,6 +211,100 @@ function ShortcutsConfig({ widgetInfo, renderWidget, setResult }: Props) {
   );
 }
 
+function FavoritesConfig({ widgetInfo, renderWidget, setResult }: Props) {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const [players, setPlayers] = useState<FavoriteItem[] | null>(null);
+  const [selected, setSelected] = useState<string[] | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    void Promise.all([getFavorites().catch(() => []), getFavoritesConfig(widgetInfo.widgetId)]).then(([items, config]) => {
+      if (!active) return;
+
+      const list = items.filter((item) => item.type === 'player' && Boolean(getFavoritePlayerKey(item)));
+
+      setPlayers(list);
+      // Gewählte, die inzwischen keine Favoriten mehr sind, fallen weg
+      setSelected(config.filter((key) => list.some((item) => getFavoritePlayerKey(item) === key)));
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [widgetInfo.widgetId]);
+
+  function toggle(key: string) {
+    setSelected((list) => {
+      const current = list ?? [];
+
+      if (current.includes(key)) return current.filter((entry) => entry !== key);
+
+      return current.length >= FAVORITES_MAX ? current : [...current, key];
+    });
+  }
+
+  async function save() {
+    if (!selected || saving) return;
+
+    setSaving(true);
+    await setFavoritesConfig(widgetInfo.widgetId, selected);
+    // Die Werte gleich holen, damit das Widget nicht ohne Zahlen erscheint. Gelingt es nicht, holt der Hintergrundtask sie nach.
+    await refreshFavoritePlayers([selected], { meNuid: (await getMePlayerNuid()) ?? undefined }).catch(() => false);
+    renderWidget(await renderWidgetFor(widgetInfo.widgetName, widgetInfo));
+    setResult('ok');
+  }
+
+  async function openApp() {
+    await Linking.openURL(`${getAppScheme()}://favorites`).catch(() => undefined);
+    setResult('cancel');
+  }
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.favoritesTitle')}</Text>
+
+      {players === null ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={{ color: colors.mutedText }}>{t('widgetConfig.favoritesLoading')}</Text>
+        </View>
+      ) : players.length === 0 ? (
+        <>
+          <Text style={{ color: colors.text, fontSize: 14 }}>{t('widgetConfig.favoritesEmpty')}</Text>
+          <Button onPress={() => void openApp()}>{t('widgetConfig.openApp')}</Button>
+        </>
+      ) : (
+        <>
+          <Text style={{ color: colors.mutedText, fontSize: 13 }}>{t('widgetConfig.favoritesHint', { max: FAVORITES_MAX })}</Text>
+          {players.map((item) => {
+            const key = getFavoritePlayerKey(item);
+
+            return (
+              <Choice
+                key={key}
+                label={item.title}
+                detail={item.params?.clubName || item.subtitle}
+                selected={selected?.includes(key) ?? false}
+                onPress={() => toggle(key)}
+              />
+            );
+          })}
+          <Button disabled={!selected || saving} onPress={() => void save()}>
+            {t('common.save')}
+          </Button>
+        </>
+      )}
+
+      <Button variant="outline" disabled={saving} onPress={() => setResult('cancel')}>
+        {t('widgetConfig.cancel')}
+      </Button>
+    </View>
+  );
+}
+
 function Content(props: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -212,7 +312,7 @@ function Content(props: Props) {
 
   // Andere Widgets haben keine Einstellungen: gleich bestätigen
   useEffect(() => {
-    if (name !== TABLE_WIDGET && name !== SHORTCUTS_WIDGET) props.setResult('ok');
+    if (name !== TABLE_WIDGET && name !== SHORTCUTS_WIDGET && name !== FAVORITES_WIDGET) props.setResult('ok');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name]);
 
@@ -221,7 +321,13 @@ function Content(props: Props) {
       style={{ flex: 1, backgroundColor: colors.background }}
       contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }}
     >
-      {name === TABLE_WIDGET ? <TableConfig {...props} /> : name === SHORTCUTS_WIDGET ? <ShortcutsConfig {...props} /> : null}
+      {name === TABLE_WIDGET ? (
+        <TableConfig {...props} />
+      ) : name === SHORTCUTS_WIDGET ? (
+        <ShortcutsConfig {...props} />
+      ) : name === FAVORITES_WIDGET ? (
+        <FavoritesConfig {...props} />
+      ) : null}
     </ScrollView>
   );
 }

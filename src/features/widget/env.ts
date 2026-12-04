@@ -7,7 +7,9 @@ import { getMeClub } from '@/src/storage/meClub';
 import { getTtrGoal } from '@/src/storage/ttrGoal';
 import { getReadableTextColor } from '@/src/theme/colorUtils';
 import { FOLLOW_BEFORE_START_MS } from '@/src/utils/liveMeetings';
-import { DEFAULT_SHORTCUTS, getShortcutsConfig, getTableConfig, type ShortcutTarget, type TableTeamRef } from './config';
+import { DEFAULT_SHORTCUTS, getFavoritesConfig, getShortcutsConfig, getTableConfig, type ShortcutTarget, type TableTeamRef } from './config';
+import { EMPTY_FAVORITES, loadWidgetFavorites, type WidgetFavorites } from './favorites';
+import { FAVORITES_WIDGET } from './names';
 import { readTable, type WidgetTable } from './tables';
 import { getNextMatchEndMs, getNextMatchStartMs, readWidgetSnapshot, type WidgetNextMatch, type WidgetSnapshot } from './snapshot';
 
@@ -37,20 +39,29 @@ export type WidgetEnv = {
   table: WidgetTable | null;
   // Schnellzugriff: die gewählten Ziele des Widgets
   shortcuts: ShortcutTarget[];
+  // Favoriten: die Spieler, die das Widget zeigt (nur beim Favoriten Widget gelesen, sonst leer)
+  favorites: WidgetFavorites;
   now: number;
 };
 
-/** Was zu einem einzelnen Widget gehört (Mannschaft, Tabelle, Ziele). Ohne Nummer die Voreinstellung. */
-async function loadWidgetConfig(widgetId: number | undefined) {
-  if (widgetId === undefined) return { tableTeam: null, table: null, shortcuts: DEFAULT_SHORTCUTS };
+/** Was zu einem einzelnen Widget gehört (Mannschaft, Tabelle, Ziele, Favoriten). Ohne Nummer die Voreinstellung. */
+async function loadWidgetConfig(widgetId: number | undefined, widgetName: string | undefined) {
+  if (widgetId === undefined) return { tableTeam: null, table: null, shortcuts: DEFAULT_SHORTCUTS, favorites: EMPTY_FAVORITES };
 
-  const [tableTeam, shortcuts] = await Promise.all([getTableConfig(widgetId), getShortcutsConfig(widgetId)]);
+  const [tableTeam, shortcuts, favorites] = await Promise.all([
+    getTableConfig(widgetId),
+    getShortcutsConfig(widgetId),
+    widgetName === FAVORITES_WIDGET ? getFavoritesConfig(widgetId).then((selection) => loadWidgetFavorites(selection)) : EMPTY_FAVORITES,
+  ]);
 
-  return { tableTeam, table: tableTeam ? await readTable(tableTeam.teamId) : null, shortcuts };
+  return { tableTeam, table: tableTeam ? await readTable(tableTeam.teamId) : null, shortcuts, favorites };
 }
 
-/** Das Umfeld zum Zeichnen. `widgetId` ist die Nummer des Widgets auf dem Homescreen, für seine eigenen Einstellungen. */
-export async function loadWidgetEnv(widgetId?: number): Promise<WidgetEnv> {
+/**
+ * Das Umfeld zum Zeichnen. `widgetId` ist die Nummer des Widgets auf dem Homescreen, für seine eigenen Einstellungen,
+ * `widgetName` sein Name (nur das Favoriten Widget liest die Favoriten).
+ */
+export async function loadWidgetEnv(widgetId?: number, widgetName?: string): Promise<WidgetEnv> {
   const [snapshot, { t, language }, accent, follows, goal, club, config] = await Promise.all([
     readWidgetSnapshot(),
     getTranslator(),
@@ -58,7 +69,7 @@ export async function loadWidgetEnv(widgetId?: number): Promise<WidgetEnv> {
     getFollows().catch(() => []),
     getTtrGoal(),
     getMeClub().catch(() => null),
-    loadWidgetConfig(widgetId),
+    loadWidgetConfig(widgetId, widgetName),
   ]);
 
   return {

@@ -13,8 +13,8 @@ export const CHANGELOG: ChangelogRelease[] = [
       { type: 'new', de: 'Live verfolgen, auf Samsung in der Now Bar', en: 'Live follow, in the Now Bar on Samsung' },
       {
         type: 'new',
-        de: 'Homescreen Widgets (TTR, Nächstes Spiel, Kombi, Saison, Ziel, Tabelle, Schnellzugriff)',
-        en: 'Home screen widgets (TTR, next match, combo, season, goal, table, shortcuts)',
+        de: 'Homescreen Widgets (TTR, Nächstes Spiel, Kombi, Saison, Ziel, Tabelle, Schnellzugriff, Favoriten)',
+        en: 'Home screen widgets (TTR, next match, combo, season, goal, table, shortcuts, favorites)',
       },
       { type: 'new', de: 'Erinnerungen zu mehreren Zeitpunkten', en: 'Reminders at several times' },
       { type: 'new', de: 'TTR Ziel', en: 'TTR goal' },
