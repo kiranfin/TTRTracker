@@ -31,6 +31,7 @@ import { requestNotificationPermission, showPermissionDeniedAlert } from '@/src/
 import {
   DEFAULT_NOTIFICATION_SETTINGS,
   getNotificationSettings,
+  REMINDER_LEADS,
   updateNotificationSettings,
   updateNotificationState,
   type NotificationSettings,
@@ -381,13 +382,20 @@ export function useSettings() {
     applyNotificationSettings().catch(() => undefined);
   }
 
-  async function handleSelectReminderLead(reminderLead: ReminderLead) {
+  // Zeitpunkt an- oder abwählen. Der letzte bleibt stehen, ohne Zeitpunkt gäbe es keine Erinnerung.
+  async function handleToggleReminderLead(lead: ReminderLead) {
     const previous = notificationSettings;
+    const selected = previous.reminderLeads.includes(lead);
 
-    setNotificationSettings({ ...previous, reminderLead });
+    if (selected && previous.reminderLeads.length === 1) return;
+
+    const toggled = selected ? previous.reminderLeads.filter((item) => item !== lead) : [...previous.reminderLeads, lead];
+    const reminderLeads = REMINDER_LEADS.filter((item) => toggled.includes(item));
+
+    setNotificationSettings({ ...previous, reminderLeads });
 
     try {
-      const saved = await updateNotificationSettings({ reminderLead });
+      const saved = await updateNotificationSettings({ reminderLeads });
 
       setNotificationSettings(saved);
       applyNotificationSettings(saved).catch(() => undefined);
@@ -828,7 +836,7 @@ export function useSettings() {
     handleToggleNotification,
     handleToggleNotificationTeam,
     handleCloseNotificationTeams,
-    handleSelectReminderLead,
+    handleToggleReminderLead,
     draftAccent,
     handlePreviewAccent,
     handleApplyAccent,

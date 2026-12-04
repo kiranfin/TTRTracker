@@ -54,6 +54,7 @@ const REMINDER_LEAD_OPTIONS = [
   { value: 'dayBefore18', labelKey: 'settings.notifLeadDayBefore18' },
   { value: 'hours3', labelKey: 'settings.notifLeadHours3' },
   { value: 'hours1', labelKey: 'settings.notifLeadHours1' },
+  { value: 'start', labelKey: 'settings.notifLeadStart' },
 ] as const;
 
 // Gleiche Vorschläge wie im Design; eigene Farben gibt es weiter im Akzent-Sheet.
@@ -161,7 +162,7 @@ export default function SettingsScreen() {
     notificationSettings,
     handleToggleNotification,
     handleCloseNotificationTeams,
-    handleSelectReminderLead,
+    handleToggleReminderLead,
     authLoading,
     handleLogout,
     handleSelectMePlayer,
@@ -183,10 +184,11 @@ export default function SettingsScreen() {
   const matchBlocker = needsClub;
   const showTeamRows = notificationSettings.matchReminder || notificationSettings.matchMoved;
   const selectedTeamCount = notificationSettings.teamIds.length;
-  const reminderLeadLabel = t(
-      REMINDER_LEAD_OPTIONS.find((option) => option.value === notificationSettings.reminderLead)?.labelKey ??
-      'settings.notifLeadDayBefore18',
-  );
+  const selectedLeads = REMINDER_LEAD_OPTIONS.filter((option) => notificationSettings.reminderLeads.includes(option.value));
+  const reminderLeadLabel =
+      selectedLeads.length === 1
+          ? t(selectedLeads[0].labelKey)
+          : t('settings.notifLeadMany', { count: selectedLeads.length });
 
   // Wer Spielerinnerung oder Verlegung einschaltet, wählt gleich die Mannschaften.
   async function toggleMatchNotification(key: 'matchReminder' | 'matchMoved', next: boolean) {
@@ -601,17 +603,18 @@ export default function SettingsScreen() {
                     title={t(option.labelKey)}
                     chevron={false}
                     trailing={
-                      notificationSettings.reminderLead === option.value ? (
+                      notificationSettings.reminderLeads.includes(option.value) ? (
                           <Ionicons name="checkmark" size={20} color={colors.primary} />
                       ) : undefined
                     }
+                    // Mehrfachauswahl: das Sheet bleibt offen.
                     onPress={() => {
-                      handleSelectReminderLead(option.value).catch(() => undefined);
-                      closeSheet();
+                      handleToggleReminderLead(option.value).catch(() => undefined);
                     }}
                 />
             ))}
           </ListGroup>
+          <Text style={[typography.caption, styles.leadHint, { color: colors.mutedText }]}>{t('settings.notifLeadHint')}</Text>
         </BottomSheet>
 
         <NotificationTeamsSheet

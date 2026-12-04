@@ -27,8 +27,8 @@ import type { CheckContext } from './context';
 // So lange darf der Vereinsspielplan alt sein. Das Backend hält ihn ohnehin bis zu 12 Stunden.
 const SCHEDULE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const REMINDER_HORIZON_DAYS = 14;
-// iOS erlaubt 64 geplante Nachrichten, davon bleibt genug Luft.
-const MAX_REMINDERS = 20;
+// iOS erlaubt 64 geplante Nachrichten, davon bleibt genug Luft (mehrere Zeitpunkte pro Spiel zählen einzeln).
+const MAX_REMINDERS = 40;
 const MAX_MOVED_PER_RUN = 5;
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -115,10 +115,18 @@ export function getReminderTime(match: HomeClubMatch, lead: ReminderLead): Date 
         return trigger;
     }
 
-    // Ohne Uhrzeit lässt sich "x Stunden vorher" nicht berechnen.
+    // Ohne Uhrzeit lässt sich weder "x Stunden vorher" noch der Beginn berechnen.
     if (!info.hasTime) return null;
 
+    if (lead === 'start') return new Date(info.start);
+
     return new Date(info.start.getTime() - (lead === 'hours3' ? 3 : 1) * HOUR_MS);
+}
+
+// Eine ID je Spiel und Zeitpunkt. Alte IDs ohne Zeitpunkt ("reminder-<id>") stehen noch in reminderIds und werden
+// beim nächsten Planen gelöscht, weil sie in der neuen Liste fehlen.
+function reminderId(match: HomeClubMatch, lead: ReminderLead) {
+    return `${REMINDER_ID_PREFIX}${match.id}-${lead}`;
 }
 
 function isSameDay(left: Date, right: Date) {
@@ -155,10 +163,11 @@ function scheduleReminders(matches: HomeClubMatch[], settings: NotificationSetti
         const now = Date.now();
         const horizon = now + REMINDER_HORIZON_DAYS * 24 * HOUR_MS;
 
+        // Pro Spiel eine Erinnerung je gewähltem Zeitpunkt
         const planned = getTrackedMatches(matches, settings.teamIds)
-            .map((match) => ({ match, trigger: getReminderTime(match, settings.reminderLead) }))
+            .flatMap((match) => settings.reminderLeads.map((lead) => ({ match, lead, trigger: getReminderTime(match, lead) })))
             .filter(
-                (entry): entry is { match: HomeClubMatch; trigger: Date } =>
+                (entry): entry is { match: HomeClubMatch; lead: ReminderLead; trigger: Date } =>
                     entry.trigger !== null &&
                     entry.trigger.getTime() > now + 30 * 1000 &&
                     entry.trigger.getTime() <= horizon,
@@ -166,7 +175,7 @@ function scheduleReminders(matches: HomeClubMatch[], settings: NotificationSetti
             .sort((left, right) => left.trigger.getTime() - right.trigger.getTime())
             .slice(0, MAX_REMINDERS);
 
-        const nextIds = planned.map((entry) => `${REMINDER_ID_PREFIX}${entry.match.id}`);
+        const nextIds = planned.map((entry) => reminderId(entry.match, entry.lead));
 
         await cancelReminders(state.reminderIds.filter((id) => !nextIds.includes(id)));
         await ensureChannels();
@@ -174,11 +183,15 @@ function scheduleReminders(matches: HomeClubMatch[], settings: NotificationSetti
 
         const scheduledIds: string[] = [];
 
-        for (const { match, trigger } of planned) {
+        for (const { match, lead, trigger } of planned) {
             const info = getMatchStart(match);
             const sameDay = info ? isSameDay(trigger, info.start) : false;
             const time = match.time?.slice(0, 5) ?? '';
-            const title = t(sameDay ? 'notifications.reminderToday' : 'notifications.reminderTomorrow', { time }).trim();
+            const id = reminderId(match, lead);
+            const title =
+                lead === 'start'
+                    ? t('notifications.reminderStart')
+                    : t(sameDay ? 'notifications.reminderToday' : 'notifications.reminderTomorrow', { time }).trim();
             const lines = [t('notifications.reminderBody', { home: match.homeTeam, away: match.awayTeam })];
 
             if (match.venue) lines.push(t('notifications.reminderVenue', { venue: match.venue }));
@@ -191,8 +204,8 @@ function scheduleReminders(matches: HomeClubMatch[], settings: NotificationSetti
 
             try {
                 await Notifications.scheduleNotificationAsync({
-                    // Gleiche ID ersetzt eine vorhandene Erinnerung desselben Spiels, so entstehen keine Doppelten.
-                    identifier: `${REMINDER_ID_PREFIX}${match.id}`,
+                    // Gleiche ID ersetzt eine vorhandene Erinnerung desselben Spiels und Zeitpunkts, so entstehen keine Doppelten.
+                    identifier: id,
                     content: {
                         title,
                         body: lines.join('\n'),
@@ -209,7 +222,7 @@ function scheduleReminders(matches: HomeClubMatch[], settings: NotificationSetti
                     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger, channelId: 'matches' },
                 });
 
-                scheduledIds.push(`${REMINDER_ID_PREFIX}${match.id}`);
+                scheduledIds.push(id);
             } catch {
                 // Eine fehlgeschlagene Erinnerung stoppt die anderen nicht.
             }

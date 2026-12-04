@@ -149,5 +149,14 @@ class LiveFollowModule : Module() {
         Function("openDeveloperOptions") {
             SamsungNowBar.openDeveloperOptions(context)
         }
+
+        // Nach "Live verfolgen" aus Erinnerung oder Widget: zurück dorthin, wo der Nutzer war. Die Now Bar und der Chip
+        // erscheinen erst, wenn die App nicht mehr im Vordergrund ist. Die Spielseite bleibt im Verlauf.
+        Function("moveToBackground") {
+            val activity = appContext.currentActivity ?: return@Function false
+
+            activity.runOnUiThread { activity.moveTaskToBack(true) }
+            true
+        }
     }
 }

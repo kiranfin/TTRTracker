@@ -8,6 +8,7 @@ import {
   isLiveFollowSupported,
   markNowBarHintShown,
   markPromotionHintShown,
+  moveAppToBackground,
   MAX_FOLLOWS,
   openDeveloperOptions,
   openPromotionSettings,
@@ -35,7 +36,8 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
   const [busy, setBusy] = useState(false);
   const autoHandled = useRef(false);
 
-  const start = useCallback(async () => {
+  // background: nach dem Start zurück in den Hintergrund, damit gleich die Now Bar zu sehen ist (Erinnerung, Widget).
+  const start = useCallback(async (options: { background?: boolean } = {}) => {
     if (!input) return;
 
     setBusy(true);
@@ -67,6 +69,9 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
           { text: t('liveFollow.promotionLater'), style: 'cancel' },
           { text: t('liveFollow.promotionOpen'), onPress: () => openDeveloperOptions() },
         ]);
+      } else if (result === 'started' && options.background) {
+        // Kein Hinweis offen: der Nutzer wollte nur das Verfolgen starten, nicht in der App bleiben.
+        moveAppToBackground();
       }
     } catch {
       Alert.alert(t('liveFollow.startFailed'));
@@ -94,13 +99,13 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
     autoHandled.current = true;
     router.setParams({ follow: '' });
 
-    if (canFollow && !following) start().catch(() => undefined);
+    if (canFollow && !following) start({ background: true }).catch(() => undefined);
   }, [autoFollow, input, canFollow, following, start]);
 
   return {
     visible: isLiveFollowSupported && (following || canFollow),
     following,
     busy,
-    toggle: following ? stop : start,
+    toggle: following ? stop : () => start(),
   };
 }

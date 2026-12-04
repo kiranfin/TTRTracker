@@ -202,6 +202,7 @@ export const openPromotionSettings = LiveFollow.openPromotionSettings;
 export type { SamsungNowBarMode } from '@/modules/live-follow';
 export const getSamsungNowBarMode = LiveFollow.getSamsungNowBarMode;
 export const openDeveloperOptions = LiveFollow.openDeveloperOptions;
+export const moveAppToBackground = LiveFollow.moveToBackground;
 
 /**
  * Samsung mit eingeschalteten Entwickleroptionen, aber ohne "Live notifications for all apps": dann gibt es keine Now

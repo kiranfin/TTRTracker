@@ -59,6 +59,7 @@ type NativeLiveFollow = {
   openPromotionSettings(): void;
   getSamsungNowBarMode(): SamsungNowBarMode;
   openDeveloperOptions(): void;
+  moveToBackground?(): boolean;
   scheduleWake(delayMs: number): void;
   cancelScheduledWake(): void;
   addListener(eventName: 'onStopRequested', listener: (event: StopRequestedEvent) => void): Subscription;
@@ -113,6 +114,11 @@ export function getSamsungNowBarMode(): SamsungNowBarMode {
 /** Entwickleroptionen öffnen, möglichst beim Eintrag für die Now Bar. Sind sie aus, die Telefoninfo. */
 export function openDeveloperOptions() {
   native?.openDeveloperOptions();
+}
+
+/** Schickt die App in den Hintergrund (Spielseite bleibt offen). false, wenn das nicht geht, z. B. im alten Dev Client. */
+export function moveToBackground() {
+  return native?.moveToBackground?.() ?? false;
 }
 
 /** Beenden kam aus der Benachrichtigung (Knopf oder Wegwischen). */
