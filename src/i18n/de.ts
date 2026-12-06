@@ -104,7 +104,10 @@ export const de = {
   },
   home: {
     myttNotice: 'Der offizielle TTR und dein Verlauf brauchen eine Verbindung zu myTischtennis.',
-    myttExpired: 'Deine myTischtennis-Verbindung ist abgelaufen. Melde dich neu an für den offiziellen TTR und deinen Verlauf.',
+    myttExpiredTitle: 'myTischtennis Anmeldung abgelaufen',
+    myttExpiredPublic: 'Gerade siehst du nur den öffentlichen TTR. Melde dich neu an, dann sind dein aktueller TTR, Q-TTR und Verlauf wieder da.',
+    myttExpiredLastKnown: 'Gerade siehst du deinen letzten gespeicherten Stand. Melde dich neu an, dann wird wieder aktualisiert.',
+    myttExpiredNothing: 'Deshalb kann die App deinen TTR gerade nicht laden. Melde dich neu an, dann sind TTR, Q-TTR und Verlauf wieder da.',
     greeting: 'Hallo {{name}}',
     greetingAnonymous: 'Hallo',
     openSettings: 'Einstellungen öffnen',

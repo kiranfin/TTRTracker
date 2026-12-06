@@ -10,7 +10,7 @@ export default {
     expo: {
         name: IS_DEV ? "MyTTR Tracker Dev" : "MyTTR Tracker",
         slug: "tttracker",
-        version: "1.0.1",
+        version: "1.0.2",
         orientation: "portrait",
         icon: "./assets/images/icon.png",
         scheme: IS_DEV ? "tttracker-dev" : "tttracker",

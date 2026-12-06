@@ -8,3 +8,6 @@ export type HomeClubMatch = ScheduleMatch & {
   roundName?: string;
   meetingNumber?: string;
 };
+
+// Was die TTR Karte bei abgelaufener myTischtennis Anmeldung zeigt.
+export type MyttExpiredShowing = 'public' | 'lastKnown' | 'nothing';

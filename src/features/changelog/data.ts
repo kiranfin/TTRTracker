@@ -7,8 +7,19 @@ import type { ChangelogRelease } from './types';
 // trotzdem nach dem Release das echte Datum eintragen, damit es auch nach späteren Builds stimmt.
 export const CHANGELOG: ChangelogRelease[] = [
   {
-    version: '1.0.1',
+    version: '1.0.2',
     date: '',
+    items: [
+      {
+        type: 'fixed',
+        de: 'Abgelaufene myTischtennis Anmeldung: Warnung auf der Startseite statt leerer Werte',
+        en: 'Expired myTischtennis login: warning on the home screen instead of empty values',
+      },
+    ],
+  },
+  {
+    version: '1.0.1',
+    date: '2026-12-06',
     items: [
       { type: 'fixed', de: 'Freigabe erstellen hängt nicht mehr', en: 'Creating a grant no longer gets stuck' },
     ],

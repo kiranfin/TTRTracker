@@ -19,13 +19,13 @@ import { getEventsWidgetEnabled } from '@/src/storage/eventsWidget';
 import { getMeClub } from '@/src/storage/meClub';
 import type { MeClub } from '@/src/storage/meClub';
 import { getMePlayerName, getMePlayerNuid, setMePlayerName, setMePlayerNuid } from '@/src/storage/mePlayer';
-import { HOME_FRESH_MS } from '@/src/storage/myttSnapshots';
+import { getSnapshot, HOME_FRESH_MS, toStaleResponse } from '@/src/storage/myttSnapshots';
 import { shareSnapshotIfNeeded } from '../../mytt/utils/sharing';
 import type { EventSummary } from '@/src/types/events';
-import type { NormalizedPlayerTtrHistory } from '@/src/types/tttracker';
+import type { NormalizedPlayerTtrHistory, PlayerTtrHistoryResponse } from '@/src/types/tttracker';
 import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
 import { getFreshness, type Freshness } from '@/src/utils/staleness';
-import type { HomeClubMatch } from '../types';
+import type { HomeClubMatch, MyttExpiredShowing } from '../types';
 import { compareMatchesNewestFirst, compareMatchesOldestFirst, formatPersonName, getCurrentBackendSeason, getDefaultSeasonDateRange, getFirstName, getPlayerHistoryData, getTtrDeltaSince, getTtrSeries, getWinRatePercent, isCompletedClubMatch, isUpcomingClubMatch, normalizeHomeClubSchedule, parseOptionalNumber } from '../utils';
 import { describeApiError } from '@/src/utils/apiErrors';
 
@@ -38,6 +38,8 @@ export function useHome() {
   const [meError, setMeError] = useState<string | null>(null);
   const [meStoredName, setMeStoredName] = useState<string | null>(null);
   const [meUnavailableReason, setMeUnavailableReason] = useState<MyttUnavailableReason | null>(null);
+  // Was die TTR Karte bei abgelaufener Anmeldung zeigt, damit die Warnung genau dazu passt.
+  const [meExpiredShowing, setMeExpiredShowing] = useState<MyttExpiredShowing>('nothing');
   // Stand der angezeigten Werte, wenn sie aus einem älteren Stand kommen (sonst null).
   const [meFreshness, setMeFreshness] = useState<Freshness | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -83,8 +85,11 @@ export function useHome() {
           setMeUnavailableReason(null);
           setMeFreshness(null);
 
+          // Auch im catch gebraucht, für den letzten gespeicherten Stand.
+          let storedNuid: string | null = null;
+
           try {
-            const storedNuid = await getMePlayerNuid();
+            storedNuid = await getMePlayerNuid();
 
             if (!active) return;
 
@@ -133,9 +138,18 @@ export function useHome() {
             const reason = getMyttUnavailableReason(error);
 
             if (reason) {
-              // Ohne myTischtennis Verbindung zeigt die Startseite den öffentlichen Wert und einen Hinweis.
+              // Ohne myTischtennis Verbindung zeigt die Startseite den öffentlichen Wert und einen Hinweis. Ist die
+              // Anmeldung nur abgelaufen, bleibt ohne öffentlichen Wert wenigstens der letzte gespeicherte Stand.
               setMeUnavailableReason(reason);
-              await loadPublicRatingFallback();
+
+              if (await loadPublicRatingFallback()) {
+                setMeExpiredShowing('public');
+              } else if (reason === 'expired' && (await loadLastKnownHistory(storedNuid))) {
+                setMeExpiredShowing('lastKnown');
+              } else {
+                setMeExpiredShowing('nothing');
+              }
+
               return;
             }
 
@@ -152,6 +166,28 @@ export function useHome() {
             }
 
             settle('me');
+          }
+        }
+
+        // Letzter auf dem Gerät gespeicherter Verlauf, als alter Stand markiert (die Karte zeigt dann "Stand vom").
+        async function loadLastKnownHistory(nuid: string | null) {
+          if (!nuid) return false;
+
+          try {
+            const snapshot = await getSnapshot<PlayerTtrHistoryResponse>('history', nuid);
+
+            if (!active || !snapshot) return false;
+
+            const response = toStaleResponse(snapshot);
+            const normalizedHistory = normalizePlayerTtrHistory(response);
+
+            setMeApiHistoryData(getPlayerHistoryData(response));
+            setMeHistory(normalizedHistory);
+            setMeFreshness(getFreshness(response.meta));
+
+            return true;
+          } catch {
+            return false;
           }
         }
 
@@ -515,6 +551,7 @@ export function useHome() {
     meLoading,
     meError,
     meUnavailableReason,
+    meExpiredShowing,
     meFreshness,
     meClub,
     clubCompletedMatches,

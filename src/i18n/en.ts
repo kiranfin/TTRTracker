@@ -112,7 +112,10 @@ export const en: TranslationResource = {
   },
   home: {
     myttNotice: 'The official TTR and your history need a connection to myTischtennis.',
-    myttExpired: 'Your myTischtennis connection has expired. Log in again for the official TTR and your history.',
+    myttExpiredTitle: 'myTischtennis login expired',
+    myttExpiredPublic: 'Right now you only see the public TTR. Log in again to get your current TTR, Q-TTR and history back.',
+    myttExpiredLastKnown: 'Right now you see your last saved values. Log in again to keep them up to date.',
+    myttExpiredNothing: 'That is why the app cannot load your TTR right now. Log in again to get your TTR, Q-TTR and history back.',
     greeting: 'Hi {{name}}',
     greetingAnonymous: 'Hi',
     openSettings: 'Open settings',
