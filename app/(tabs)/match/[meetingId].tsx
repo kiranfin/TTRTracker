@@ -1,14 +1,18 @@
-import { ScrollView, Text } from 'react-native';
+import { RefreshControl, ScrollView, Text } from 'react-native';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import { EmptyState } from '@/src/components/EmptyState';
+import { Button } from '@/src/components/Button';
 import { Screen } from '@/src/components/Screen';
-import { ScreenHeader } from '@/src/components/ScreenHeader';
+import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
+import { useMatchFollow } from '@/src/features/live-follow/useMatchFollow';
+import { useContactActions } from '@/src/hooks/useContactActions';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { InfoPill, MatchHero, MatchSection, TeamStrengthCard } from '../../../src/features/match-details/components';
 import { styles } from '../../../src/features/match-details/styles';
 import { useMatchDetails } from '../../../src/features/match-details/hooks/useMatchDetails';
 import { SkeletonList } from '@/src/components/SkeletonRow';
+import { devOr } from '@/src/utils/errorText';
 
 export default function MatchDetailsScreen() {
   const { colors } = useTheme();
@@ -19,6 +23,8 @@ export default function MatchDetailsScreen() {
     freshness,
     preview,
     loading,
+    refreshing,
+    refresh,
     error,
     lines,
     singles,
@@ -26,6 +32,7 @@ export default function MatchDetailsScreen() {
     homeTeam,
     awayTeam,
     mainScore,
+    showLineup,
     homeWon,
     awayWon,
     homeTeamLink,
@@ -34,15 +41,32 @@ export default function MatchDetailsScreen() {
     awayClub,
     openTeam,
     summaryParts,
+    shareMatch,
+    calendarEvent,
+    addToCalendar,
     startText,
-    locationText,
+    location,
     statusText,
+    canFollow,
+    followInput,
+    autoFollow,
   } = useMatchDetails();
+  const { openContact, contactSheet } = useContactActions();
+  const follow = useMatchFollow({ input: followInput, canFollow, autoFollow });
 
   return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <ScreenHeader title={t('match.detailsTitle')} />
+        <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
+        >
+          <ScreenHeader
+              title={t('match.detailsTitle')}
+              right={
+                meeting ? <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={shareMatch} /> : undefined
+              }
+          />
 
           <MatchHero
               homeTeam={homeTeam}
@@ -60,7 +84,32 @@ export default function MatchDetailsScreen() {
               summary={summaryParts}
           />
 
-          {!loading && !error && locationText ? <InfoPill icon="location-outline" text={locationText} /> : null}
+          {!loading && !error && follow.visible ? (
+              <Button
+                  variant={follow.following ? 'outline' : 'primary'}
+                  icon={follow.following ? 'notifications' : 'notifications-outline'}
+                  loading={follow.busy}
+                  onPress={() => {
+                    follow.toggle().catch(() => undefined);
+                  }}
+              >
+                {follow.following ? t('liveFollow.stop') : t('liveFollow.start')}
+              </Button>
+          ) : null}
+
+          {!loading && !error && calendarEvent ? (
+              <Button variant="outline" icon="calendar-outline" onPress={() => void addToCalendar()}>
+                {t('calendar.addMatch')}
+              </Button>
+          ) : null}
+
+          {!loading && !error && location ? (
+              <InfoPill
+                  icon="location-outline"
+                  text={location.text}
+                  onPress={() => openContact({ kind: 'address', title: location.address.name ?? location.text, address: location.address })}
+              />
+          ) : null}
 
           {!loading && !error ? <DataFreshness freshness={freshness} /> : null}
 
@@ -70,13 +119,19 @@ export default function MatchDetailsScreen() {
 
           {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
 
-          {!loading && !error && lines.length === 0 ? (
-              <EmptyState icon="analytics-outline" title={t('match.noLines')} subtitle={t('match.noLinesSubtitle')} />
+          {!loading && !error && !showLineup ? (
+              <EmptyState icon="people-outline" title={t('match.lineupPending')} />
           ) : null}
 
-          {!loading && !error && doubles.length > 0 ? <MatchSection title={t('match.doublesMatches')} rows={doubles} /> : null}
-          {!loading && !error && singles.length > 0 ? <MatchSection title={t('match.singlesMatches')} rows={singles} collapseAfter={6} /> : null}
+          {!loading && !error && showLineup && lines.length === 0 ? (
+              <EmptyState icon="match" title={t('match.noLines')} subtitle={devOr(t, 'match.noLinesSubtitle', 'errors.noDetails')} />
+          ) : null}
+
+          {!loading && !error && showLineup && doubles.length > 0 ? <MatchSection title={t('match.doublesMatches')} rows={doubles} homeClub={homeClub} awayClub={awayClub} /> : null}
+          {!loading && !error && showLineup && singles.length > 0 ? <MatchSection title={t('match.singlesMatches')} rows={singles} homeClub={homeClub} awayClub={awayClub} /> : null}
         </ScrollView>
+
+        {contactSheet}
       </Screen>
   );
 }

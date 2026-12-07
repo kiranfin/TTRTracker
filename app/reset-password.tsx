@@ -10,6 +10,7 @@ import { Card } from '../src/components/Card';
 import { Screen } from '../src/components/Screen';
 import { useI18n } from '../src/i18n/I18nProvider';
 import { useTheme } from '../src/theme/ThemeProvider';
+import { messageOf } from '@/src/utils/errorText';
 
 // Accepts either a bare token or a full deep link / URL that was pasted from the
 // email (e.g. "tttracker://reset-password?token=XYZ") and returns the token.
@@ -73,7 +74,7 @@ export default function ResetPasswordScreen() {
                 setErrorMessage(t('resetPassword.invalidToken'));
             } else {
                 setErrorMessage(
-                    error instanceof Error ? error.message : t('resetPassword.genericError')
+                    messageOf(error, t, 'resetPassword.genericError')
                 );
             }
         } finally {

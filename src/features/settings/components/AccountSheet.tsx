@@ -1,6 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { appAlert } from '@/src/components/AppDialog';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
+import { ListGroup } from '@/src/components/ListGroup';
+import { ListRow } from '@/src/components/ListRow';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
 import type { SettingsController } from '../hooks/useSettings';
@@ -38,7 +43,32 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
     openForgotPassword,
     openEnterResetCode,
     handleLogout,
+    handleDeleteAccount,
   } = settings;
+
+  // Zweiter Schritt zum Löschen: Erklärung und Passwort, erst dann geht es los.
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+
+  useEffect(() => {
+    if (!visible) {
+      setConfirmingDelete(false);
+      setDeletePassword('');
+    }
+  }, [visible]);
+
+  async function confirmDelete() {
+    if (!deletePassword) return;
+
+    const deleted = await handleDeleteAccount(deletePassword);
+
+    if (deleted) {
+      setConfirmingDelete(false);
+      setDeletePassword('');
+      onClose();
+      appAlert(t('settings.accountDeleted'));
+    }
+  }
 
   // Die Reset Screens liegen über den Tabs, das Sheet muss vorher zu.
   function openResetScreen(open: () => void) {
@@ -172,6 +202,55 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
                 <Button variant="outline" icon="log-out-outline" loading={authLoading === 'logout'} onPress={handleLogout}>
                   {t('settings.logout')}
                 </Button>
+
+                {confirmingDelete ? (
+                    <>
+                      <Text style={[typography.bodyStrong, { color: colors.destructive }]}>
+                        {t('settings.deleteAccountTitle')}
+                      </Text>
+
+                      <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.deleteAccountBody')}</Text>
+
+                      <SettingsInput
+                          value={deletePassword}
+                          onChangeText={setDeletePassword}
+                          placeholder={t('settings.deleteAccountPassword')}
+                          secureTextEntry
+                          autoCapitalize="none"
+                      />
+
+                      <Button
+                          variant="destructive"
+                          icon="trash-outline"
+                          disabled={!deletePassword}
+                          loading={authLoading === 'delete'}
+                          onPress={() => {
+                            confirmDelete().catch(() => undefined);
+                          }}
+                      >
+                        {t('settings.deleteAccountConfirm')}
+                      </Button>
+
+                      <Button
+                          variant="ghost"
+                          onPress={() => {
+                            setConfirmingDelete(false);
+                            setDeletePassword('');
+                          }}
+                      >
+                        {t('settings.cancel')}
+                      </Button>
+                    </>
+                ) : (
+                    <ListGroup>
+                      <ListRow
+                          leading={<Ionicons name="trash-outline" size={18} color={colors.destructive} />}
+                          title={t('settings.deleteAccount')}
+                          destructive
+                          onPress={() => setConfirmingDelete(true)}
+                      />
+                    </ListGroup>
+                )}
               </>
           )}
 

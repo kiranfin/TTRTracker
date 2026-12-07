@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ttApi } from '@/src/api/tttracker';
@@ -11,13 +11,19 @@ import { normalizeClub, normalizePlayer } from '@/src/utils/normalizers';
 import type { SearchFilter } from '../types';
 import { uniqueById } from '../utils';
 import { describeApiError } from '@/src/utils/apiErrors';
+import { devOr } from '@/src/utils/errorText';
 
 export const SEARCH_DEBOUNCE_MS = 400;
 export const SEARCH_MIN_CHARACTERS = 2;
 
+// Der Suchscreen wird beim Tab Wechsel abgebaut, der letzte Text bleibt deshalb außerhalb erhalten.
+let lastQuery = '';
+
 export function useSearch() {
   const { t } = useI18n();
-  const [query, setQuery] = useState('');
+  // /search?q=Name (z. B. aus einem Namen ohne ID) füllt die Suche vor, sonst gilt der letzte Text.
+  const { q: queryParam } = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(() => (typeof queryParam === 'string' && queryParam.trim() ? queryParam.trim() : lastQuery));
   const [filter, setFilter] = useState<SearchFilter>('all');
   const [searchedQuery, setSearchedQuery] = useState('');
   const [players, setPlayers] = useState<NormalizedPlayer[]>([]);
@@ -41,6 +47,16 @@ export function useSearch() {
         getRecentViewed().then(setRecent).catch(() => undefined);
       }, [loadFavorites]),
   );
+
+  useEffect(() => {
+    lastQuery = query;
+  }, [query]);
+
+  // Ändert sich der Parameter bei einer schon offenen Suche, löst der neue Text die Suche wie beim Tippen aus.
+  useEffect(() => {
+    const incoming = typeof queryParam === 'string' ? queryParam.trim() : '';
+    if (incoming) handleQueryChange(incoming);
+  }, [queryParam]);
 
   useEffect(() => {
     const text = query.trim();
@@ -174,7 +190,7 @@ export function useSearch() {
 
   function openPlayerDetails(player: NormalizedPlayer) {
     if (!player.internalId) {
-      setError(t('search.playerMissingNuid'));
+      setError(devOr(t, 'search.playerMissingNuid', 'errors.notAvailable'));
       return;
     }
 

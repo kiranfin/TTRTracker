@@ -19,6 +19,7 @@ import { formatClubId, getClubDisplayName } from '../utils';
 import { MessageText } from './MessageText';
 import { SettingsInput } from './SettingsInput';
 import { describeApiError } from '@/src/utils/apiErrors';
+import { messageOf } from '@/src/utils/errorText';
 
 type SheetProps = {
   settings: SettingsController;
@@ -118,7 +119,7 @@ export function MeClubSheet({ settings, visible, onClose }: SheetProps) {
       await handleSelectMeClub(club);
       onClose();
     } catch (selectError) {
-      setError(selectError instanceof Error ? selectError.message : t('settings.clubSaveError'));
+      setError(messageOf(selectError, t, 'settings.clubSaveError'));
     }
   }
 

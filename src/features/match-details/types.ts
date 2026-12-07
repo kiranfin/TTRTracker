@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
+import type { PostalAddress } from '@/src/utils/links';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -8,6 +9,7 @@ export type RawPlayer = {
   lastname?: string | null;
   player_id?: string | null;
   person_id?: string | null;
+  player_fed_nickname?: string | null;
 };
 
 export type RawMeetingMatch = {
@@ -56,6 +58,11 @@ export type MeetingDetails = {
 
   team_home?: string | null;
   team_guest?: string | null;
+  // Mannschaften und Liga der Begegnung, damit die Mannschaftsseiten auch ohne Liga Kontext der Route verlinkbar sind
+  team_home_id?: string | number | null;
+  team_guest_id?: string | number | null;
+  group_id?: string | number | null;
+  season_nickname?: string | null;
 
   // Verein hinter der Mannschaft: Logo ID, Vereinsnummer und URI mit Verband (".../federations/TTBW/clubs/2055064")
   home_image_url?: string | null;
@@ -65,6 +72,9 @@ export type MeetingDetails = {
   team_home_club_uri?: string | null;
   team_guest_club_uri?: string | null;
   fed_nickname?: string | null;
+  // Verband des Vereins (nicht der Liga), vorhanden in der Webseiten Variante des Spielberichts
+  team_home_club_fed_nickname?: string | null;
+  team_guest_club_fed_nickname?: string | null;
 
   matches_home?: number | string | null;
   matches_guest?: number | string | null;
@@ -90,12 +100,27 @@ export type MeetingDetails = {
   match?: RawMeetingMatch[] | null;
 };
 
+// Spieler einer Partie. nuid nur bei echten Spielern (person_id "NU…"), nicht bei Heim, Gast oder kampflos.
+// name ist die Anzeige (im Doppel gekürzt), fullName der volle Name für das Profil.
+export type MatchPlayer = {
+  name: string;
+  fullName?: string;
+  nuid?: string;
+};
+
+// Spielort mit Anzeigetext und Adresse (für Karten und Route)
+export type MatchLocation = {
+  text: string;
+  address: PostalAddress;
+};
+
 export type MatchRow = {
   id: string;
   name: string;
   type: 'single' | 'double' | 'other';
-  homePlayer: string;
-  awayPlayer: string;
+  // Spieler je Seite: Einzel ein voller Name, Doppel zwei gekürzte Namen ("M. Mustermann")
+  homePlayers: MatchPlayer[];
+  awayPlayers: MatchPlayer[];
   result: string;
   sets: string[];
   games: string | null;
@@ -106,6 +131,11 @@ export type MatchRow = {
 export type MatchRowWithScore = MatchRow & {
   runningScore: string;
 };
+
+// Ziel eines Tippers auf eine Seite der Begegnung: die Mannschaftsseite, sonst (ohne Team-ID) die Vereinsseite
+export type MatchSideLink =
+  | ({ kind: 'team' } & TeamLinkContext)
+  | { kind: 'club'; organization: string; clubNumber: string; title: string };
 
 // Optionaler Kontext aus der Route, mit dem die Mannschaften verlinkt werden können
 export type TeamLinkContext = {

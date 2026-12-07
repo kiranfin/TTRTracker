@@ -23,6 +23,20 @@ export function ratingChange(params: { own: number; opponent: number; won: boole
   return Math.round((result - expectedResult(params.own, params.opponent)) * (params.k ?? BASE_K));
 }
 
+/**
+ * Änderung eines Spielers über eine ganze Veranstaltung (zum Beispiel einen Spieltag): Summe aller Ergebnisse minus Summe
+ * aller Erwartungen, mal Änderungskonstante, einmal gerundet. Alle Erwartungen nutzen den TTR vor der Veranstaltung.
+ * Quelle: "Beschreibung der andro-Rangliste" (DTTB, Stand 14.08.2025), Abschnitt "Wie wird der TTR-Wert überhaupt berechnet?".
+ */
+export function eventChange(params: { own: number; k: number; games: { opponent: number; won: boolean }[] }) {
+  const sum = params.games.reduce(
+    (total, game) => total + (game.won ? 1 : 0) - expectedResult(params.own, game.opponent),
+    0,
+  );
+
+  return Math.round(sum * params.k);
+}
+
 /** Änderung für Sieg und Niederlage auf einen Blick. */
 export function ratingChangeRange(own: number, opponent: number, k = BASE_K) {
   return {

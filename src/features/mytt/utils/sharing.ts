@@ -31,6 +31,18 @@ export function forgetSharingStatus() {
   activeGrantsCache = null;
 }
 
+/** Nach dem Löschen des Kontos: Einwilligung und Upload Zeitpunkt vergessen, damit nichts erneut hochgeladen wird. */
+export async function resetSharingState() {
+  activeGrantsCache = null;
+  consentAsked = false;
+
+  try {
+    await AsyncStorage.multiRemove([CONSENT_KEY, UPLOADED_AT_KEY]);
+  } catch {
+    // Ohne Zugriff auf den Speicher bleibt der Marker, ohne Konto lädt die App ohnehin nichts hoch.
+  }
+}
+
 export async function hasSnapshotConsent() {
   try {
     return (await AsyncStorage.getItem(CONSENT_KEY)) === 'true';
@@ -48,6 +60,8 @@ async function setSnapshotConsent(value: boolean) {
 }
 
 // Einwilligung "Snapshots teilen". Antwort true bei "Teilen", gemerkt wird sie auf dem Gerät.
+// Bewusst der native Dialog: er kommt aus dem Freigabe Sheet heraus und muss sicher darüber stehen. Der
+// App Dialog hängt im Root Layout und kann hinter einem offenen Sheet verschwinden, dann wartet die App endlos.
 export function confirmSnapshotSharing(t: Translate) {
   return new Promise<boolean>((resolve) => {
     const done = (value: boolean) => {

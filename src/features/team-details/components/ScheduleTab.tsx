@@ -1,10 +1,13 @@
-import { router } from 'expo-router';
+import { openMatch } from '@/src/features/match-details/navigation';
 import { View } from 'react-native';
+import { Button } from '@/src/components/Button';
+import { useTeamCalendar } from '@/src/features/calendar/useTeamCalendar';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { MatchRow } from '@/src/components/MatchRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
+import { clubForList } from '@/src/storage/clubLogos';
 import type { TeamContext, ScheduleSummary, TeamScheduleMatch } from '../types';
 import { formatDateLabel } from '../utils';
 import { styles } from '../styles';
@@ -28,19 +31,15 @@ function MatchList({ matches, team }: { matches: TeamScheduleMatch[]; team: Team
                   awayTeam={match.awayTeam}
                   homeScore={match.homeScore}
                   awayScore={match.awayScore}
-                  homeClub={{ organization: team.association, clubNumber: match.homeClubId }}
-                  awayClub={{ organization: team.association, clubNumber: match.awayClubId }}
+                  homeClub={clubForList(team.association, match.homeClubId)}
+                  awayClub={clubForList(team.association, match.awayClubId)}
                   status={match.status}
                   time={match.time}
                   meta={[formatDateLabel(match.date, language), match.roundName].filter(Boolean).join(' · ')}
                   highlightTeam={ownName}
                   onPress={
                     canOpen
-                        ? () =>
-                            router.push({
-                              pathname: '/match/[meetingId]',
-                              params: { meetingId: match.id!, homeTeam: match.homeTeam, awayTeam: match.awayTeam },
-                            })
+                        ? () => openMatch(match, team)
                         : undefined
                   }
               />
@@ -60,6 +59,7 @@ export function ScheduleTab({
   summary: ScheduleSummary;
 }) {
   const { t } = useI18n();
+  const calendar = useTeamCalendar({ teamId: team.teamId, teamName: team.teamName }, matches);
 
   const upcoming = matches.filter((match) => match.status !== 'completed');
   const completed = matches.filter((match) => match.status === 'completed');
@@ -70,6 +70,19 @@ export function ScheduleTab({
 
   return (
       <View style={styles.stack}>
+        {calendar.available || calendar.tracked ? (
+            <View style={styles.section}>
+              <Button variant="outline" icon={calendar.tracked ? 'refresh-outline' : 'calendar-outline'} loading={calendar.busy} onPress={() => void calendar.sync()}>
+                {calendar.tracked ? t('calendar.update') : t('calendar.addAll')}
+              </Button>
+              {calendar.tracked ? (
+                  <Button variant="ghost" icon="trash-outline" disabled={calendar.busy} onPress={() => void calendar.remove()}>
+                    {t('calendar.remove')}
+                  </Button>
+              ) : null}
+            </View>
+        ) : null}
+
         {upcoming.length > 0 ? (
             <View style={styles.section}>
               <SectionHeader variant="label" title={`${t('team.openGames')} (${upcoming.length})`} />

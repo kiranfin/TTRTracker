@@ -59,4 +59,53 @@ export const styles = StyleSheet.create({
   headerBlock: {
     gap: 6,
   },
+  rankingsCard: {
+    borderRadius: 20,
+    padding: 16,
+    gap: 14,
+  },
+  rankingsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  rankingsTitleBlock: {
+    flex: 1,
+    gap: 2,
+  },
+  rankingsMain: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  rankingsStats: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  rankingsStat: {
+    flex: 1,
+    gap: 2,
+  },
+  tileGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  // Drei Spalten: (100% - 2 Lücken) / 3
+  tile: {
+    width: '31.8%',
+    minHeight: 92,
+    padding: 8,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  tileName: {
+    textAlign: 'center',
+  },
 });

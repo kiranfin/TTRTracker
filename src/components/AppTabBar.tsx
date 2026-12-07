@@ -1,19 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, usePathname } from 'expo-router';
+import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { TranslationKey } from '../i18n';
 import { useI18n } from '../i18n/I18nProvider';
+import { goToTab } from '../navigation/tabs';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '../theme/typography';
+import { hapticSelection } from '../utils/haptics';
 
 // Einstellungen sind kein Tab mehr (Zugang über den Avatar auf der Startseite), gehören aber zum Start-Tab.
 const items = [
-  { labelKey: 'tabs.home', href: '/', icon: 'home-outline', activeIcon: 'home', match: (path: string) => path === '/' || path.startsWith('/settings') },
+  { labelKey: 'tabs.home', href: '/', icon: 'home-outline', activeIcon: 'home', match: (path: string) => path === '/' || path.startsWith('/settings') || path.startsWith('/changelog') },
   { labelKey: 'tabs.search', href: '/search', icon: 'search-outline', activeIcon: 'search', match: (path: string) => path.startsWith('/search') || path.startsWith('/player') || path.startsWith('/club') },
-  { labelKey: 'tabs.leagues', href: '/leagues', icon: 'trophy-outline', activeIcon: 'trophy', match: (path: string) => path.startsWith('/leagues') || path.startsWith('/region') || path.startsWith('/league') || path.startsWith('/match') || path.startsWith('/team') },
+  { labelKey: 'tabs.leagues', href: '/leagues', icon: 'trophy-outline', activeIcon: 'trophy', match: (path: string) => path.startsWith('/leagues') || path.startsWith('/rankings') || path.startsWith('/region') || path.startsWith('/league') || path.startsWith('/match') || path.startsWith('/team') },
   { labelKey: 'tabs.favorites', href: '/favorites', icon: 'star-outline', activeIcon: 'star', match: (path: string) => path.startsWith('/favorites') },
 ] as const;
 
@@ -99,7 +101,11 @@ export function AppTabBar() {
                   icon={item.icon as keyof typeof Ionicons.glyphMap}
                   activeIcon={item.activeIcon as keyof typeof Ionicons.glyphMap}
                   active={item.match(pathname)}
-                  onPress={() => router.push(item.href)}
+                  onPress={() => {
+                    const active = item.match(pathname);
+                    if (!active) hapticSelection();
+                    goToTab(item.href, pathname);
+                  }}
               />
           ))}
         </View>

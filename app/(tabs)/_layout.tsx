@@ -1,30 +1,46 @@
-import { Tabs } from 'expo-router';
+import { Stack } from 'expo-router';
+import { View } from 'react-native';
+
 import { AppTabBar } from '../../src/components/AppTabBar';
+import { WhatsNewModal } from '../../src/features/changelog/components';
+import { NotificationObserver } from '../../src/features/notifications/NotificationObserver';
+import { OnboardingScreen } from '../../src/features/onboarding/components/OnboardingScreen';
+import { useOnboardingGate } from '../../src/features/onboarding/useOnboarding';
+import { useTheme } from '../../src/theme/ThemeProvider';
 
+// Tabs und Detailseiten liegen in einem Stack, damit Zurück immer zur Herkunft führt und die Push
+// Animation samt Wischgeste funktioniert. Die Leiste wird darunter selbst gerendert.
 export default function TabsLayout() {
-    return (
-        <Tabs
-            backBehavior="history"
-            tabBar={() => <AppTabBar />}
-            screenOptions={{
-                headerShown: false,
-            }}
-        >
-            <Tabs.Screen name="index" />
-            <Tabs.Screen name="search" />
-            <Tabs.Screen name="leagues" />
-            <Tabs.Screen name="favorites" />
-            <Tabs.Screen name="settings" options={{ href: null }} />
+    const { colors } = useTheme();
+    const onboarding = useOnboardingGate();
 
-            <Tabs.Screen name="player/[nuid]" options={{ href: null }} />
-            <Tabs.Screen name="player/ttr-calculator" options={{ href: null }} />
-            <Tabs.Screen name="club/[clubKey]" options={{ href: null }} />
-            <Tabs.Screen name="league/[leagueKey]" options={{ href: null }} />
-            <Tabs.Screen name="region/[region]" options={{ href: null }} />
-            <Tabs.Screen name="match/[meetingId]" options={{ href: null }} />
-            <Tabs.Screen name="team/[teamId]" options={{ href: null }} />
-            <Tabs.Screen name="events" options={{ href: null }} />
-            <Tabs.Screen name="event/[id]" options={{ href: null }} />
-        </Tabs>
+    // Erst prüfen, ob die Willkommensseite kommt, damit Home nicht schon darunter lädt.
+    if (onboarding.state === 'checking') {
+        return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+    }
+
+    // Die Willkommensseite steht an der Stelle der Tabs. Danach wird der Stack eingeblendet wie bei einem
+    // normalen App Start.
+    if (onboarding.state === 'needed') {
+        return <OnboardingScreen onFinished={onboarding.complete} />;
+    }
+
+    return (
+        <View style={{ flex: 1 }}>
+            <Stack
+                screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                }}
+            >
+                <Stack.Screen name="index" options={{ animation: 'none' }} />
+                <Stack.Screen name="search" options={{ animation: 'none' }} />
+                <Stack.Screen name="leagues" options={{ animation: 'none' }} />
+                <Stack.Screen name="favorites" options={{ animation: 'none' }} />
+            </Stack>
+            <AppTabBar />
+            <NotificationObserver />
+            <WhatsNewModal />
+        </View>
     );
 }

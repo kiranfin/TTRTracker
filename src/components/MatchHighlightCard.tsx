@@ -13,10 +13,12 @@ type MatchHighlightCardProps = {
   score?: string;
   footer?: string;
   onPress?: () => void;
+  // Kleiner Knopf unten rechts, etwa "In Kalender"
+  action?: { label: string; icon: keyof typeof Ionicons.glyphMap; onPress: () => void };
 };
 
 // Hervorgehobenes Spiel (nächstes Spiel oder letztes Ergebnis): Badge mit Datum, beide Teams gegenüber.
-export function MatchHighlightCard({ badge, dateLabel, homeTeam, awayTeam, score, footer, onPress }: MatchHighlightCardProps) {
+export function MatchHighlightCard({ badge, dateLabel, homeTeam, awayTeam, score, footer, onPress, action }: MatchHighlightCardProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
 
@@ -55,11 +57,23 @@ export function MatchHighlightCard({ badge, dateLabel, homeTeam, awayTeam, score
           </Text>
         </View>
 
-        {footer ? (
+        {footer || action ? (
             <View style={[styles.footer, { borderTopColor: colors.border }]}>
               <Text style={[typography.meta, styles.footerText, { color: colors.mutedText }]} numberOfLines={1}>
-                {footer}
+                {footer ?? ''}
               </Text>
+              {action ? (
+                  <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={action.label}
+                      hitSlop={8}
+                      onPress={action.onPress}
+                      style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]}
+                  >
+                    <Ionicons name={action.icon} size={16} color={colors.primary} />
+                    <Text style={[typography.metaStrong, { color: colors.primary }]}>{action.label}</Text>
+                  </Pressable>
+              ) : null}
               {onPress ? <Ionicons name="chevron-forward" size={16} color={colors.mutedText} /> : null}
             </View>
         ) : null}
@@ -114,5 +128,10 @@ const styles = StyleSheet.create({
   },
   footerText: {
     flex: 1,
+  },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
 });

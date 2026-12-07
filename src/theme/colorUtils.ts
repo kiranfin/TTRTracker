@@ -84,3 +84,21 @@ export function withAlpha(hex: string, alpha: number) {
 
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
+
+function toHexChannel(value: number) {
+    return Math.min(255, Math.max(0, Math.round(value))).toString(16).padStart(2, '0');
+}
+
+/**
+ * Mischt zwei Farben im sRGB Raum wie CSS `color-mix(in srgb, a ratio, b)`: `ratio` (0 bis 1) ist der Anteil von `a`,
+ * der Rest kommt von `b`. Das Ergebnis ist "#rrggbb". Die Widgets brauchen das, weil sie kein color-mix kennen.
+ */
+export function mixColors(a: string, b: string, ratio: number) {
+    const weight = Math.min(1, Math.max(0, ratio));
+    const first = hexToRgb(a);
+    const second = hexToRgb(b);
+
+    return `#${toHexChannel(first.r * weight + second.r * (1 - weight))}${toHexChannel(
+        first.g * weight + second.g * (1 - weight),
+    )}${toHexChannel(first.b * weight + second.b * (1 - weight))}`;
+}

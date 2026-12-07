@@ -1,21 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { ActionButton } from '@/src/components/ActionButton';
 import { Avatar } from '@/src/components/Avatar';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { Card } from '@/src/components/Card';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import { ClubLogo } from '@/src/components/ClubLogo';
 import { Chip, ChipRow } from '@/src/components/Chip';
 import { Screen } from '@/src/components/Screen';
-import { ScreenHeader } from '@/src/components/ScreenHeader';
+import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
 import { StatStrip } from '@/src/components/StatStrip';
 import { typography } from '@/src/theme/typography';
 import { formatSeasonLong, getCurrentSeason } from '@/src/utils/dates';
+import { openClub } from '@/src/features/club-details/navigation';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
+import { useLiveMatches } from '@/src/hooks/useLiveMatches';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { describeApiError } from '@/src/utils/apiErrors';
 import { getResponseFreshness, type Freshness } from '@/src/utils/staleness';
@@ -25,6 +30,9 @@ import { styles } from '../../../src/features/team-details/styles';
 import { slugifyMyttPathSegment, normalizeSeasonForApi, normalizeLineup, enrichLineupWithTtr, applyTtrToPlayers, normalizeTeamInfo, normalizeTeamSchedule, normalizeBalances, filterScheduleByRound, buildScheduleSummary, buildBalanceSummary } from '../../../src/features/team-details/utils';
 import type { DetailTab, RoundFilter, TeamInfo, TeamPlayer, TeamScheduleMatch, TeamBalance, TeamContext, TeamApiClient } from '../../../src/features/team-details/types';
 import { SkeletonList } from '@/src/components/SkeletonRow';
+import { devOr } from '@/src/utils/errorText';
+import { buildShareUrl, withShareLink } from '@/src/utils/shareLinks';
+import { useTeamFavorite } from '../../../src/features/team-details/hooks/useTeamFavorite';
 
 export default function TeamDetailsScreen() {
     const params = useLocalSearchParams<Record<string, string>>();
@@ -35,7 +43,14 @@ export default function TeamDetailsScreen() {
     const [roundFilter, setRoundFilter] = useState<RoundFilter>('gesamt');
     const [teamInfo, setTeamInfo] = useState<TeamInfo | null>(null);
     const [lineup, setLineup] = useState<TeamPlayer[]>([]);
-    const [schedule, setSchedule] = useState<TeamScheduleMatch[]>([]);
+    const [loadedSchedule, setSchedule] = useState<TeamScheduleMatch[]>([]);
+    // Laufende Begegnungen mit dem Stand aus dem Spielbericht, der Spielplan kennt ihn nicht.
+    // Nur Spiele genau dieser Mannschaft werden live abgefragt.
+    const isThisTeamMatch = useCallback(
+        (match: TeamScheduleMatch) => Boolean(params.teamId) && (match.homeTeamId === params.teamId || match.awayTeamId === params.teamId),
+        [params.teamId],
+    );
+    const schedule = useLiveMatches(loadedSchedule, { isRelevant: isThisTeamMatch, label: 'team' });
     const [balancesByRound, setBalancesByRound] = useState<Record<RoundFilter, TeamBalance[]>>({
         gesamt: [],
         vr: [],
@@ -50,6 +65,13 @@ export default function TeamDetailsScreen() {
     // Wird erhöht, wenn die App Daten dieser Mannschaft im Hintergrund aktualisiert hat. Dann wird still neu gelesen.
     const [refreshTick, setRefreshTick] = useState(0);
     const silentRef = useRef(false);
+    // Wartet das Ziehen zum Aktualisieren auf das Ende des Ladens, steht hier sein Abschluss.
+    const refreshDoneRef = useRef<(() => void) | null>(null);
+
+    function finishRefresh() {
+        refreshDoneRef.current?.();
+        refreshDoneRef.current = null;
+    }
     // Aktueller TTR je Spieler (playerId -> TTR), damit er beim stillen Neuladen erhalten bleibt.
     const ttrByPlayerIdRef = useRef<Map<string, string>>(new Map());
     // Mannschaft, deren Aufstellung schon angereichert wurde oder gerade angereichert wird.
@@ -98,6 +120,20 @@ export default function TeamDetailsScreen() {
         [team.apiSeason, team.association, team.groupId, team.leagueSlug, team.teamNameSlug],
     );
 
+    const { isFavorite: isFavoriteTeam, toggle: toggleFavoriteTeam, canFavorite } = useTeamFavorite({
+        teamId: team.teamId,
+        teamName: team.teamName,
+        teamNameSlug: team.teamNameSlug,
+        leagueTitle: team.leagueTitle,
+        association: team.association,
+        groupId: team.groupId,
+        season: team.season,
+        leagueSlug: team.leagueSlug,
+        clubOrganization: params.clubOrganization,
+        clubNumber: params.clubNumber,
+        clubLogoUrl: params.clubLogoUrl,
+    });
+
     // Beim Wechsel der Mannschaft gehört nichts von der vorigen mehr dazu.
     useEffect(() => {
         ttrByPlayerIdRef.current = new Map();
@@ -119,12 +155,14 @@ export default function TeamDetailsScreen() {
             if (!team.teamId) {
                 setLoading(false);
                 setError(t('team.missingTeamId'));
+                finishRefresh();
                 return;
             }
 
             if (!api.getTeamPlayers) {
                 setLoading(false);
-                setError(t('team.teamPlayersApiMissing'));
+                setError(devOr(t, 'team.teamPlayersApiMissing', 'errors.loadFailed'));
+                finishRefresh();
                 return;
             }
 
@@ -238,7 +276,7 @@ export default function TeamDetailsScreen() {
 
                 if (!hasLeagueContext) {
                     warnings.push(
-                        t('team.missingLeagueContext'),
+                        devOr(t, 'team.missingLeagueContext', 'errors.notAvailable'),
                     );
                 }
 
@@ -247,6 +285,7 @@ export default function TeamDetailsScreen() {
                 setError(describeApiError(loadError, t, 'team.loadError'));
             } finally {
                 setLoading(false);
+                finishRefresh();
             }
         }
 
@@ -373,6 +412,35 @@ export default function TeamDetailsScreen() {
         [team.teamId],
     );
 
+    // Ziehen zum Aktualisieren: Pfade der Mannschaft verwerfen und still neu lesen (der Ladeeffekt reagiert auf refreshTick).
+    // Das Backend hat eigene Caches, ein Ziehen erzeugt nicht automatisch myTT Anfragen.
+    const { refreshing, onRefresh } = usePullToRefresh(async () => {
+        if (!team.teamId) return;
+
+        const teamSegment = encodeURIComponent(team.teamId);
+
+        await invalidateApiCache(`/api/teams/${teamSegment}/`);
+
+        if (team.association && team.groupId) {
+            await invalidateApiCache(
+                `/api/teams/${encodeURIComponent(team.association)}/${encodeURIComponent(team.apiSeason)}/${encodeURIComponent(team.groupId)}/${teamSegment}/`,
+            );
+        }
+
+        await new Promise<void>((resolve) => {
+            // Notausstieg, falls der Ladeeffekt nicht zum Ende kommt
+            const timeout = setTimeout(resolve, 20000);
+
+            refreshDoneRef.current = () => {
+                clearTimeout(timeout);
+                resolve();
+            };
+
+            silentRef.current = true;
+            setRefreshTick((tick) => tick + 1);
+        });
+    });
+
     useApiUpdates(team.teamId ? isTeamPath : null, () => {
         silentRef.current = true;
         setRefreshTick((tick) => tick + 1);
@@ -427,18 +495,69 @@ export default function TeamDetailsScreen() {
         [currentBalances],
     );
 
+    // Verein der Mannschaft. Der Verband kommt nur von dort, wo er sicher zum Verein gehört (nicht der der Liga),
+    // sonst gäbe es kein Logo und keinen Link statt eines falschen.
+    const clubOrganization = params.clubOrganization || undefined;
+    const clubNumber = params.clubNumber || undefined;
+    const canOpenClub = Boolean(clubOrganization && clubNumber);
+
+    // Teilen: Name, Liga und Link auf die Seite des Backends (mit dem Liga Zusammenhang, den die Mannschaftsseite braucht)
+    function shareTeam() {
+        const text = team.leagueTitle ? t('share.team', { name: team.teamName, league: team.leagueTitle }) : team.teamName;
+        const url = team.teamId
+            ? buildShareUrl('team', team.teamId, {
+                n: team.teamName,
+                l: team.leagueTitle,
+                as: team.association,
+                g: team.groupId,
+                se: team.season,
+                ls: team.leagueSlug,
+            })
+            : null;
+
+        Share.share({ message: withShareLink(text, url) }).catch(() => undefined);
+    }
+
+    function openOwnClub() {
+        openClub({ organization: clubOrganization, clubNumber, title: params.teamName });
+    }
+
     return (
         <Screen>
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                <ScreenHeader />
+            <ScrollView
+                contentContainerStyle={styles.content}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            >
+                <ScreenHeader
+                    right={
+                        <>
+                            <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={shareTeam} />
+                            {canFavorite ? (
+                                <HeaderIconButton
+                                    icon={isFavoriteTeam ? 'star' : 'star-outline'}
+                                    color={isFavoriteTeam ? colors.warning : colors.text}
+                                    accessibilityLabel={isFavoriteTeam ? t('team.removeFavorite') : t('team.addFavorite')}
+                                    onPress={() => { toggleFavoriteTeam().catch(() => undefined); }}
+                                />
+                            ) : null}
+                        </>
+                    }
+                />
 
-                <View style={styles.teamHead}>
+                <Pressable
+                    accessibilityRole={canOpenClub ? 'link' : undefined}
+                    accessibilityLabel={canOpenClub ? t('team.openClub') : undefined}
+                    disabled={!canOpenClub}
+                    onPress={openOwnClub}
+                    style={({ pressed }) => [styles.teamHead, { opacity: canOpenClub && pressed ? 0.7 : 1 }]}
+                >
                     <ClubLogo
-                        organization={params.clubOrganization || team.association}
-                        clubNumber={params.clubNumber}
+                        organization={clubOrganization}
+                        clubNumber={clubNumber}
                         uri={params.clubLogoUrl || undefined}
                         size={60}
-                        fallback={<Avatar icon="people-outline" shape="square" size={60} tone="accent" />}
+                        fallback={<Avatar icon="team" shape="square" size={60} tone="accent" />}
                     />
 
                     <View style={styles.teamHeadText}>
@@ -455,7 +574,7 @@ export default function TeamDetailsScreen() {
                                 .join(' · ')}
                         </Text>
                     </View>
-                </View>
+                </Pressable>
 
                 <View style={styles.actionRow}>
                     <ActionButton
@@ -477,6 +596,10 @@ export default function TeamDetailsScreen() {
                             })
                         }
                     />
+
+                    {canOpenClub ? (
+                        <ActionButton layout="inline" icon="club" label={t('team.openClub')} onPress={openOwnClub} />
+                    ) : null}
                 </View>
 
                 <StatStrip

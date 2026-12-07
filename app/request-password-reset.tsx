@@ -9,6 +9,7 @@ import { Card } from '../src/components/Card';
 import { Screen } from '../src/components/Screen';
 import { useI18n } from '../src/i18n/I18nProvider';
 import { useTheme } from '../src/theme/ThemeProvider';
+import { messageOf } from '../src/utils/errorText';
 
 export default function RequestPasswordResetScreen() {
     const { colors } = useTheme();
@@ -17,18 +18,28 @@ export default function RequestPasswordResetScreen() {
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
     const [sent, setSent] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     async function handleRequest() {
+        setErrorMessage(null);
+
+        if (!email.trim()) {
+            setErrorMessage(t('errors.invalidEmail'));
+            return;
+        }
+
         setLoading(true);
 
         try {
             await requestPasswordReset({ email: email.trim() });
-        } catch {
-            // Bewusst kein Enumeration-Leak: unabhängig vom Ergebnis
-            // dieselbe generische Erfolgsmeldung anzeigen.
+            // Das Backend antwortet gleich, egal ob es ein Konto zu der Adresse gibt. Erfolg heißt also nur,
+            // dass die Anfrage angekommen ist. Fehler (kein Netz, Serverproblem, Mailversand aus, zu oft
+            // angefordert) betreffen dagegen nie eine einzelne Adresse und werden deshalb angezeigt.
+            setSent(true);
+        } catch (error) {
+            setErrorMessage(messageOf(error, t, 'resetPassword.requestFailed'));
         } finally {
             setLoading(false);
-            setSent(true);
         }
     }
 
@@ -100,6 +111,12 @@ export default function RequestPasswordResetScreen() {
                                 {t('resetPassword.requestCta')}
                             </Button>
 
+                            {errorMessage ? (
+                                <Text style={[styles.errorText, { color: colors.destructive }]}>
+                                    {errorMessage}
+                                </Text>
+                            ) : null}
+
                             <Button
                                 variant="ghost"
                                 icon="arrow-back-outline"
@@ -155,6 +172,10 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 9,
+    },
+    errorText: {
+        fontSize: 13,
+        lineHeight: 19,
     },
     infoText: {
         flex: 1,

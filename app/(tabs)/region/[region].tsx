@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { Avatar } from '@/src/components/Avatar';
 import { Breadcrumb } from '@/src/components/Breadcrumb';
 import { Button } from '@/src/components/Button';
@@ -19,6 +20,7 @@ import { formatSeasonLong } from '@/src/utils/dates';
 import { formatSeasonLabel, useRegionLeagues } from '../../../src/features/leagues/hooks/useRegionLeagues';
 import { styles } from '../../../src/features/leagues/styles';
 import { SkeletonList } from '@/src/components/SkeletonRow';
+import { devOr } from '@/src/utils/errorText';
 
 export default function RegionLeaguesScreen() {
   const { colors } = useTheme();
@@ -38,6 +40,8 @@ export default function RegionLeaguesScreen() {
     loadClasses,
     backToRegions,
     refresh,
+    refreshing,
+    onRefresh,
     toggleFavorite,
     openLeague,
   } = useRegionLeagues();
@@ -54,7 +58,11 @@ export default function RegionLeaguesScreen() {
 
   return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
           <View style={styles.headerBlock}>
             <ScreenHeader
                 onBack={selectedRegion ? backToRegions : () => router.push('/leagues')}
@@ -88,7 +96,7 @@ export default function RegionLeaguesScreen() {
                   <EmptyState
                       icon="map-outline"
                       title={t('region.noRegions')}
-                      subtitle={t('region.noRegionsSubtitle')}
+                      subtitle={devOr(t, 'region.noRegionsSubtitle', 'errors.noData')}
                   />
               ) : (
                   <ListGroup>
@@ -132,7 +140,7 @@ export default function RegionLeaguesScreen() {
                                       subtitle={
                                         canOpen
                                             ? [league.association, t('favorites.seasonValue', { season: formatSeasonLabel(league.season) })].join(' · ')
-                                            : t('region.cannotOpenClass')
+                                            : devOr(t, 'region.cannotOpenClass', 'errors.notAvailable')
                                       }
                                       chevron={false}
                                       onPress={canOpen ? () => openLeague(league) : undefined}

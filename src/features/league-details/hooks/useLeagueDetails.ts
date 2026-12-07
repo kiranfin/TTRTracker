@@ -1,8 +1,11 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
 import { useApiUpdates } from '@/src/hooks/useApiUpdates';
+import { useLiveMatches } from '@/src/hooks/useLiveMatches';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { addFavorite, favoriteKey, getFavorites, removeFavorite } from '@/src/storage/favorites';
 import { getMeClub } from '@/src/storage/meClub';
@@ -24,6 +27,22 @@ import {
   parseMatchDate,
 } from '../utils';
 import { getCurrentSeason } from '@/src/utils/dates';
+import { devOr } from '@/src/utils/errorText';
+
+function normalizeName(value?: string | null) {
+  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+// Spielt der gespeicherte Verein mit? Vereinsnummer, sonst der Vereinsname im Mannschaftsnamen (wie in der Tabelle).
+function isMeClubMatch(match: EnrichedScheduleMatch, meClub: MeClub | null) {
+  if (!meClub) return false;
+
+  if (match.homeClubId === meClub.clubNumber || match.awayClubId === meClub.clubNumber) return true;
+
+  const clubName = normalizeName(meClub.clubName ?? meClub.title);
+
+  return clubName.length > 2 && (normalizeName(match.homeTeam).includes(clubName) || normalizeName(match.awayTeam).includes(clubName));
+}
 
 export function useLeagueDetails() {
   const params = useLocalSearchParams<Record<string, string>>();
@@ -31,7 +50,12 @@ export function useLeagueDetails() {
 
   const [activeTab, setActiveTab] = useState<DetailTab>('table');
   const [tableRows, setTableRows] = useState<TableRow[]>([]);
-  const [matches, setMatches] = useState<EnrichedScheduleMatch[]>([]);
+  const [loadedMatches, setMatches] = useState<EnrichedScheduleMatch[]>([]);
+  const [meClub, setMeClub] = useState<MeClub | null>(null);
+  // Laufende Begegnungen mit dem Stand aus dem Spielbericht, der Spielplan kennt ihn nicht. Live abgefragt werden nur
+  // Spiele des eigenen Vereins (jede Begegnung ist eine eigene Abfrage), ohne eigenen Verein gar keine.
+  const isOwnClubMatch = useCallback((match: EnrichedScheduleMatch) => isMeClubMatch(match, meClub), [meClub]);
+  const matches = useLiveMatches(loadedMatches, { isRelevant: isOwnClubMatch, label: 'league' });
   const [periodFilter, setPeriodFilter] = useState<SchedulePeriodFilter>('all');
   const [roundFilter, setRoundFilter] = useState<RoundFilter>('all');
   const [tableFreshness, setTableFreshness] = useState<Freshness | null>(null);
@@ -40,8 +64,6 @@ export function useLeagueDetails() {
   const [error, setError] = useState<string | null>(null);
   const [isFavoriteLeague, setIsFavoriteLeague] = useState(false);
   const [favoriteLeagueIds, setFavoriteLeagueIds] = useState<string[]>([]);
-  const [meClub, setMeClub] = useState<MeClub | null>(null);
-
   const league = useMemo<LeagueInfo>(() => {
     const groupId = params.groupId ?? params.leagueKey;
 
@@ -150,7 +172,7 @@ export function useLeagueDetails() {
     async function loadLeague() {
       if (!league.association || !league.groupId) {
         setLoading(false);
-        setError(t('league.missingLeagueData'));
+        setError(devOr(t, 'league.missingLeagueData', 'errors.notAvailable'));
         return;
       }
 
@@ -168,6 +190,16 @@ export function useLeagueDetails() {
 
     loadLeague().catch(() => undefined);
   }, [league.association, league.groupId, readLeague, t]);
+
+  // Ziehen zum Aktualisieren: Tabelle und Spielplan der Liga verwerfen und still neu lesen
+  const { refreshing, onRefresh } = usePullToRefresh(async () => {
+    if (!league.association || !league.groupId) return;
+
+    await invalidateApiCache(
+        `/api/leagues/${encodeURIComponent(league.association)}/${encodeURIComponent(league.season)}/${encodeURIComponent(league.groupId)}`,
+    );
+    await readLeague();
+  });
 
   useApiUpdates(
       league.association && league.groupId
@@ -206,6 +238,8 @@ export function useLeagueDetails() {
 
   return {
     league,
+    refreshing,
+    onRefresh,
     activeTab,
     setActiveTab,
     tableRows,

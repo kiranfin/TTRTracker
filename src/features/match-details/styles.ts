@@ -119,14 +119,21 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  playerName: {
+  playerNames: {
     flex: 1,
+    minWidth: 0,
+  },
+  playerName: {
     minWidth: 0,
     fontSize: 14,
     lineHeight: 19,
   },
   awayName: {
     textAlign: 'right',
+  },
+  winnerMark: {
+    width: 13,
+    alignItems: 'center',
   },
   resultBox: {
     minWidth: 52,
@@ -142,13 +149,5 @@ export const styles = StyleSheet.create({
   },
   setsText: {
     flex: 1,
-  },
-  moreRow: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  moreText: {
-    fontSize: 14,
   },
 });

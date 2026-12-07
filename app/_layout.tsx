@@ -12,9 +12,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { AppDialogHost } from '../src/components/AppDialog';
+import { loadDebugMode } from '../src/debug/debugMode';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { I18nProvider } from '../src/i18n/I18nProvider';
+// Definiert den Hintergrundtask auf Modulebene, damit er auch beim Start durch das System bekannt ist.
+import '../src/features/notifications/backgroundTask';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -50,6 +54,11 @@ export default function RootLayout() {
     // Schlägt das Laden fehl, läuft die App mit der Systemschrift weiter.
     const ready = fontsLoaded || Boolean(fontError);
 
+    // Gespeicherten Debug Modus laden, ohne den Start zu blockieren.
+    useEffect(() => {
+        loadDebugMode().catch(() => undefined);
+    }, []);
+
     useEffect(() => {
         if (ready) {
             SplashScreen.hideAsync().catch(() => undefined);
@@ -66,6 +75,7 @@ export default function RootLayout() {
                 <I18nProvider>
                     <AuthProvider>
                         <RootStack />
+                        <AppDialogHost />
                     </AuthProvider>
                 </I18nProvider>
             </ThemeProvider>

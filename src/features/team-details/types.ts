@@ -1,12 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
 import { ttApi } from '@/src/api/tttracker';
+import type { AppIconName } from '@/src/components/AppIcon';
 
 export type DetailTab = 'infos' | 'lineup' | 'schedule' | 'balances';
 
 export type RoundFilter = 'gesamt' | 'vr' | 'rr';
 
-export type IconName = ComponentProps<typeof Ionicons>['name'];
+export type IconName = AppIconName;
 
 export type TeamApiClient = typeof ttApi & {
     getTeamPlayers?: (teamId: string) => Promise<unknown>;
@@ -67,7 +66,7 @@ export type TeamScheduleMatch = {
     id?: string;
     date?: string;
     time?: string;
-    status: 'scheduled' | 'completed' | 'free';
+    status: 'scheduled' | 'completed' | 'free' | 'live';
     homeTeam: string;
     awayTeam: string;
     homeTeamId?: string;

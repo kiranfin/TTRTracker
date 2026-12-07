@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type AppIconName } from './AppIcon';
 import { ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '../theme/typography';
 
 type ActionButtonProps = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: AppIconName;
   label: string;
   onPress?: () => void;
   // primary: Akzent gefüllt; secondary: weiße Karte; active: hervorgehoben (z. B. Favorit gesetzt)
@@ -55,7 +55,7 @@ export function ActionButton({
         {loading ? (
             <ActivityIndicator size="small" color={foreground} />
         ) : (
-            <Ionicons name={icon} size={layout === 'inline' ? 17 : 21} color={foreground} />
+            <AppIcon name={icon} size={layout === 'inline' ? 17 : 21} color={foreground} />
         )}
 
         <Text style={[styles.label, layout === 'inline' && styles.labelInline, { color: foreground }]} numberOfLines={1}>

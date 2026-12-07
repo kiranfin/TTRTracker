@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { FavoriteItem, getFavorites, removeFavorite } from '@/src/storage/favorites';
 import { addRecentViewed } from '@/src/storage/recentViewed';
 import { getCurrentSeason } from '@/src/utils/dates';
@@ -12,6 +13,9 @@ export function useFavorites() {
     const items = await getFavorites();
     setFavorites(items);
   }, []);
+
+  // Favoriten liegen nur auf dem Gerät: Ziehen liest sie neu ein, es gibt keine Anfrage.
+  const { refreshing, onRefresh } = usePullToRefresh(loadFavorites);
 
   useFocusEffect(
       useCallback(() => {
@@ -76,6 +80,12 @@ export function useFavorites() {
       return;
     }
 
+    if (item.type === 'team') {
+      router.push({ pathname: '/team/[teamId]', params: { ...item.params, teamId: item.params?.teamId || item.id } });
+
+      return;
+    }
+
     if (item.type === 'league') {
       router.push({
         pathname: '/league/[leagueKey]',
@@ -99,15 +109,22 @@ export function useFavorites() {
       () => favorites.filter((item) => item.type === 'club'),
       [favorites],
   );
+  const teams = useMemo(
+      () => favorites.filter((item) => item.type === 'team'),
+      [favorites],
+  );
   const leagues = useMemo(
       () => favorites.filter((item) => item.type === 'league'),
       [favorites],
   );
 
   return {
+    refreshing,
+    onRefresh,
     favorites,
     players,
     clubs,
+    teams,
     leagues,
     openFavorite,
     removeItem,

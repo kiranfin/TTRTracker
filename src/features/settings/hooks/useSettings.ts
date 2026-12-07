@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ensureApiTargetLoaded, getApiTarget, setApiTarget, type ApiTarget } from '@/src/api/apiTarget';
 import { clearApiCache, getApiBaseUrl, invalidateApiCache } from '@/src/api/client';
@@ -12,18 +12,53 @@ import {
   confirmSnapshotSharing,
   forgetSharingStatus,
   hasSnapshotConsent,
+  resetSharingState,
   uploadOwnSnapshot,
 } from '@/src/features/mytt/utils/sharing';
 import { getLocalMyttCookie } from '@/src/storage/myttSession';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { getEventsWidgetEnabled, setEventsWidgetEnabled } from '@/src/storage/eventsWidget';
+import { isWidgetPlaced } from '@/src/features/widget/snapshot';
+import { refreshWidgets } from '@/src/features/widget/refresh';
+import { getRankBadgesEnabled, setRankBadgesEnabled } from '@/src/storage/rankBadges';
+import { getTtrGoal, parseTtrGoal, setTtrGoal } from '@/src/storage/ttrGoal';
+import { getFavorites, type FavoriteItem } from '@/src/storage/favorites';
 import { clearMeClub, getMeClub, setMeClub as saveMeClub } from '@/src/storage/meClub';
 import type { MeClub } from '@/src/storage/meClub';
 import type { NormalizedClub } from '@/src/types/tttracker';
-import { clearMePlayerNuid, getMePlayerName, getMePlayerNuid, setMePlayerName, setMePlayerNuid } from '@/src/storage/mePlayer';
+import {
+  clearMePlayerNuid,
+  getMeBirthYear,
+  getMePlayerName,
+  getMePlayerNuid,
+  setMeBirthYear,
+  setMePlayerName,
+  setMePlayerNuid,
+} from '@/src/storage/mePlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { applyNotificationSettings } from '@/src/features/notifications/apply';
+import { requestNotificationPermission, showPermissionDeniedAlert } from '@/src/features/notifications/permissions';
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  getNotificationSettings,
+  REMINDER_LEADS,
+  updateNotificationSettings,
+  updateNotificationState,
+  type NotificationSettings,
+  type ReminderLead,
+} from '@/src/storage/notifications';
 import type { MyttGrant, MyttStatusView } from '../types';
 import { DEFAULT_ACCENT, formatClubId, getClubDisplayName, normalizeGrants, normalizeHexColor, normalizeMyttStatus, parseClubIdInput } from '../utils';
+import { devOr, messageOf } from '@/src/utils/errorText';
+
+// Beim Einschalten beginnt die Baseline neu, sonst käme eine Nachricht für alles, was seit dem Ausschalten passiert ist.
+const NOTIFICATION_BASELINE_RESET = {
+  ttr: { lastTtr: undefined, lastTtrCheckDay: undefined },
+  qttr: { lastQttr: undefined, lastQttrPeriod: undefined, lastQttrCheckDay: undefined },
+  matchMoved: { knownMeetings: null },
+  matchResult: { resultBaseline: null, notifiedResults: [] as string[] },
+  matchReminder: {},
+} as const;
 
 function getLocalStatusView(t: ReturnType<typeof useI18n>['t']): MyttStatusView {
   return {
@@ -47,7 +82,7 @@ export function useSettings() {
   } = useTheme();
 
   const { language, setLanguage, t } = useI18n();
-  const { user, isAuthenticated, login, register, setEmail, logout } = useAuth();
+  const { user, isAuthenticated, login, register, setEmail, logout, deleteAccount } = useAuth();
 
   const [health, setHealth] = useState<string | null>(null);
   const [healthOk, setHealthOk] = useState<boolean | null>(null);
@@ -79,7 +114,7 @@ export function useSettings() {
   const [email, setEmailField] = useState('');
   const [authMessage, setAuthMessage] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState<
-      'login' | 'register' | 'logout' | 'setEmail' | null
+      'login' | 'register' | 'logout' | 'setEmail' | 'delete' | null
   >(null);
 
   const [emailInput, setEmailInput] = useState(user?.email ?? '');
@@ -112,6 +147,17 @@ export function useSettings() {
   const [backgroundLoading, setBackgroundLoading] = useState<'pick' | 'clear' | null>(null);
 
   const [eventsWidgetEnabled, setEventsWidgetEnabledState] = useState(false);
+  // Ranglisten-Badges auf Spielerprofilen: standardmäßig an.
+  const [rankBadgesEnabled, setRankBadgesEnabledState] = useState(true);
+  // TTR Ziel für das Widget, null ohne Ziel
+  const [ttrGoal, setTtrGoalState] = useState<number | null>(null);
+  const [birthYear, setBirthYearState] = useState<number | null>(null);
+
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
+  // Die Auswahl der Mannschaften wird erst beim Schließen des Sheets angewendet, nicht nach jedem Tipp.
+  const teamsDirty = useRef(false);
+  // Mannschaften, die als Favorit gemerkt sind. Sie lassen sich zusätzlich zu den Vereinsmannschaften wählen.
+  const [favoriteTeams, setFavoriteTeams] = useState<FavoriteItem[]>([]);
 
   const [draftAccent, setDraftAccent] = useState(() => normalizeHexColor(accent));
 
@@ -176,9 +222,7 @@ export function useSettings() {
       setBackgroundMessage(t('settings.backgroundSaved'));
     } catch (error) {
       setBackgroundMessage(
-          error instanceof Error
-              ? error.message
-              : t('settings.backgroundSaveError'),
+          messageOf(error, t, 'settings.backgroundSaveError'),
       );
     } finally {
       setBackgroundLoading(null);
@@ -194,9 +238,7 @@ export function useSettings() {
       setBackgroundMessage(t('settings.backgroundRestored'));
     } catch (error) {
       setBackgroundMessage(
-          error instanceof Error
-              ? error.message
-              : t('settings.backgroundRemoveError'),
+          messageOf(error, t, 'settings.backgroundRemoveError'),
       );
     } finally {
       setBackgroundLoading(null);
@@ -209,12 +251,18 @@ export function useSettings() {
 
         async function loadLocalProfileSettings() {
           try {
-            const [storedNuid, storedClub, storedName, storedEventsWidget] = await Promise.all([
-              getMePlayerNuid(),
-              getMeClub(),
-              getMePlayerName(),
-              getEventsWidgetEnabled(),
-            ]);
+            const [storedNuid, storedClub, storedName, storedEventsWidget, storedRankBadges, storedNotifications, storedGoal, storedFavorites, storedBirthYear] =
+                await Promise.all([
+                  getMePlayerNuid(),
+                  getMeClub(),
+                  getMePlayerName(),
+                  getEventsWidgetEnabled(),
+                  getRankBadgesEnabled(),
+                  getNotificationSettings(),
+                  getTtrGoal(),
+                  getFavorites(),
+                  getMeBirthYear(),
+                ]);
 
             if (!active) return;
 
@@ -225,7 +273,12 @@ export function useSettings() {
             setClubIdInput(formatClubId(storedClub));
             setClubNameInput(getClubDisplayName(storedClub));
 
+            setFavoriteTeams(storedFavorites.filter((item) => item.type === 'team'));
             setEventsWidgetEnabledState(storedEventsWidget);
+            setRankBadgesEnabledState(storedRankBadges);
+            setNotificationSettings(storedNotifications);
+            setTtrGoalState(storedGoal);
+            setBirthYearState(storedBirthYear);
           } catch {
             if (!active) return;
 
@@ -252,6 +305,150 @@ export function useSettings() {
     }
   }
 
+  // Speichert das TTR Ziel (null löscht es) und zeichnet die Widgets neu. Gibt false zurück, wenn es nicht geklappt hat.
+  async function saveTtrGoal(goal: number | null) {
+    const previous = ttrGoal;
+
+    setTtrGoalState(goal);
+
+    try {
+      await setTtrGoal(goal);
+
+      // Das Widget liest das Ziel beim Zeichnen selbst, es braucht nur den Anstoß
+      if (await isWidgetPlaced()) await refreshWidgets();
+
+      return true;
+    } catch {
+      setTtrGoalState(previous);
+
+      return false;
+    }
+  }
+
+  /** Aus dem Textfeld: false bei ungültiger Eingabe oder Fehler. */
+  async function handleSaveTtrGoal(input: string) {
+    const goal = parseTtrGoal(input);
+
+    return goal === null ? false : saveTtrGoal(goal);
+  }
+
+  function handleClearTtrGoal() {
+    return saveTtrGoal(null);
+  }
+
+  // Jahrgang für den Änderungsfaktor im TTR Rechner (null löscht ihn). Gibt false zurück, wenn es nicht geklappt hat.
+  async function handleSaveBirthYear(year: number | null) {
+    try {
+      await setMeBirthYear(year);
+      setBirthYearState(year);
+
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleToggleRankBadges(next: boolean) {
+    setRankBadgesEnabledState(next);
+
+    try {
+      await setRankBadgesEnabled(next);
+    } catch {
+      setRankBadgesEnabledState(!next);
+    }
+  }
+
+  // Gibt true zurück, wenn der Schalter umgestellt wurde. Ohne Berechtigung bleibt er aus und ein Hinweis erscheint.
+  async function handleToggleNotification(key: 'ttr' | 'matchReminder' | 'qttr' | 'matchMoved' | 'matchResult', next: boolean) {
+    const previous = notificationSettings;
+
+    if (next && (await requestNotificationPermission()) !== 'granted') {
+      showPermissionDeniedAlert(t);
+      return false;
+    }
+
+    setNotificationSettings({ ...previous, [key]: next });
+
+    try {
+      const saved = await updateNotificationSettings({ [key]: next });
+
+      if (next) await updateNotificationState({ ...NOTIFICATION_BASELINE_RESET[key] });
+
+      setNotificationSettings(saved);
+      applyNotificationSettings(saved).catch(() => undefined);
+
+      return true;
+    } catch {
+      setNotificationSettings(previous);
+      return false;
+    }
+  }
+
+  async function handleToggleNotificationTeam(teamId: string) {
+    const previous = notificationSettings;
+    const teamIds = previous.teamIds.includes(teamId)
+        ? previous.teamIds.filter((id) => id !== teamId)
+        : [...previous.teamIds, teamId];
+
+    setNotificationSettings({ ...previous, teamIds });
+
+    try {
+      setNotificationSettings(await updateNotificationSettings({ teamIds }));
+      // Für neu gewählte Mannschaften beginnt die Verlegungs Baseline neu.
+      await updateNotificationState({ knownMeetings: null, resultBaseline: null });
+      teamsDirty.current = true;
+    } catch {
+      setNotificationSettings(previous);
+    }
+  }
+
+  // Wie handleToggleNotificationTeam, nur für Favoriten Mannschaften (teamId des Favoriten).
+  async function handleToggleNotificationFavoriteTeam(teamId: string) {
+    const previous = notificationSettings;
+    const favoriteTeamIds = previous.favoriteTeamIds.includes(teamId)
+        ? previous.favoriteTeamIds.filter((id) => id !== teamId)
+        : [...previous.favoriteTeamIds, teamId];
+
+    setNotificationSettings({ ...previous, favoriteTeamIds });
+
+    try {
+      setNotificationSettings(await updateNotificationSettings({ favoriteTeamIds }));
+      await updateNotificationState({ knownMeetings: null, resultBaseline: null });
+      teamsDirty.current = true;
+    } catch {
+      setNotificationSettings(previous);
+    }
+  }
+
+  function handleCloseNotificationTeams() {
+    if (!teamsDirty.current) return;
+
+    teamsDirty.current = false;
+    applyNotificationSettings().catch(() => undefined);
+  }
+
+  // Zeitpunkt an- oder abwählen. Der letzte bleibt stehen, ohne Zeitpunkt gäbe es keine Erinnerung.
+  async function handleToggleReminderLead(lead: ReminderLead) {
+    const previous = notificationSettings;
+    const selected = previous.reminderLeads.includes(lead);
+
+    if (selected && previous.reminderLeads.length === 1) return;
+
+    const toggled = selected ? previous.reminderLeads.filter((item) => item !== lead) : [...previous.reminderLeads, lead];
+    const reminderLeads = REMINDER_LEADS.filter((item) => toggled.includes(item));
+
+    setNotificationSettings({ ...previous, reminderLeads });
+
+    try {
+      const saved = await updateNotificationSettings({ reminderLeads });
+
+      setNotificationSettings(saved);
+      applyNotificationSettings(saved).catch(() => undefined);
+    } catch {
+      setNotificationSettings(previous);
+    }
+  }
+
   async function checkHealth() {
     setChecking(true);
     setHealth(null);
@@ -259,10 +456,10 @@ export function useSettings() {
 
     try {
       const response = await ttApi.health();
-      setHealth(response.ok ? t('settings.backendReachable') : t('settings.backendOkFalse'));
+      setHealth(response.ok ? t('settings.backendReachable') : devOr(t, 'settings.backendOkFalse', 'settings.backendUnreachable'));
       setHealthOk(Boolean(response.ok));
     } catch (error) {
-      setHealth(error instanceof Error ? error.message : t('settings.backendUnreachable'));
+      setHealth(messageOf(error, t, 'settings.backendUnreachable'));
       setHealthOk(false);
     } finally {
       setChecking(false);
@@ -309,15 +506,40 @@ export function useSettings() {
       setPassword('');
       setAuthMessage(t('settings.loggedInAs', { username: loggedInUser.username }));
     } catch (error) {
-      setAuthMessage(error instanceof Error ? error.message : t('settings.loginFailed'));
+      setAuthMessage(messageOf(error, t, 'settings.loginFailed'));
     } finally {
       setAuthLoading(null);
     }
   }
 
   async function handleRegister() {
-    setAuthLoading('register');
     setAuthMessage(null);
+
+    // Dieselben Regeln wie im Backend, damit ein Tippfehler keine Anfrage kostet und sofort erklärt wird.
+    const trimmedUsername = username.trim();
+    const trimmedEmail = email.trim();
+
+    if (trimmedUsername.length < 2 || trimmedUsername.length > 32) {
+      setAuthMessage(t('errors.invalidUsernameLength'));
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9._-]+$/.test(trimmedUsername)) {
+      setAuthMessage(t('errors.invalidUsernameChars'));
+      return;
+    }
+
+    if (password.length < 8) {
+      setAuthMessage(t('errors.passwordTooShort'));
+      return;
+    }
+
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setAuthMessage(t('errors.invalidEmail'));
+      return;
+    }
+
+    setAuthLoading('register');
 
     try {
       const registeredUser = await register({
@@ -329,7 +551,7 @@ export function useSettings() {
       setPassword('');
       setAuthMessage(t('settings.registeredAs', { username: registeredUser.username }));
     } catch (error) {
-      setAuthMessage(error instanceof Error ? error.message : t('settings.registerFailed'));
+      setAuthMessage(messageOf(error, t, 'settings.registerFailed'));
     } finally {
       setAuthLoading(null);
     }
@@ -344,7 +566,7 @@ export function useSettings() {
       setEmailInput(updatedUser.email ?? '');
       setEmailMessage(t('settings.emailSaved'));
     } catch (error) {
-      setEmailMessage(error instanceof Error ? error.message : t('settings.emailSaveError'));
+      setEmailMessage(messageOf(error, t, 'settings.emailSaveError'));
     } finally {
       setAuthLoading(null);
     }
@@ -371,7 +593,31 @@ export function useSettings() {
       setPassword('');
       setAuthMessage(t('settings.logoutSuccess'));
     } catch (error) {
-      setAuthMessage(error instanceof Error ? error.message : t('settings.logoutFailed'));
+      setAuthMessage(messageOf(error, t, 'settings.logoutFailed'));
+    } finally {
+      setAuthLoading(null);
+    }
+  }
+
+  /** Löscht das Konto. Die myTischtennis Anmeldung auf dem Gerät bleibt, sie gehört nicht zum Konto. */
+  async function handleDeleteAccount(deletePassword: string): Promise<boolean> {
+    setAuthLoading('delete');
+    setAuthMessage(null);
+
+    try {
+      await deleteAccount(deletePassword);
+      setMyttMessage(null);
+      setMyttStatus(null);
+      setGrantMessage(null);
+      setGrants([]);
+      setPassword('');
+      await resetSharingState();
+
+      return true;
+    } catch (error) {
+      setAuthMessage(messageOf(error, t, 'settings.deleteAccountFailed'));
+
+      return false;
     } finally {
       setAuthLoading(null);
     }
@@ -402,7 +648,7 @@ export function useSettings() {
       }
     } catch (error) {
       setMyttStatus(null);
-      setMyttMessage(error instanceof Error ? error.message : t('settings.statusLoadError'));
+      setMyttMessage(messageOf(error, t, 'settings.statusLoadError'));
     } finally {
       setMyttLoading(null);
     }
@@ -416,25 +662,27 @@ export function useSettings() {
       const response = await getMyttGrants();
       setGrants(normalizeGrants(response));
     } catch (error) {
-      setGrantMessage(error instanceof Error ? error.message : t('settings.grantsLoadError'));
+      setGrantMessage(messageOf(error, t, 'settings.grantsLoadError'));
     } finally {
       setGrantLoading(null);
     }
   }
 
   async function handleCreateGrant() {
-    setGrantLoading('create');
     setGrantMessage(null);
 
+    let meNuid: string | null;
+
+    // Geteilt wird der Stand, den das Gerät von myTischtennis holt: dafür braucht es die Verbindung auf
+    // dem Gerät, den eigenen Spieler und die Einwilligung. Das alles klärt sich vor dem Ladekreis, damit der
+    // Knopf nicht dreht, während die App auf eine Antwort im Dialog wartet.
     try {
-      // Geteilt wird der Stand, den das Gerät von myTischtennis holt: dafür braucht es die Verbindung auf
-      // dem Gerät, den eigenen Spieler und die Einwilligung.
       if (!(await getLocalMyttCookie())) {
         setGrantMessage(t('settings.shareNeedsConnect'));
         return;
       }
 
-      const meNuid = await getMePlayerNuid();
+      meNuid = await getMePlayerNuid();
 
       if (!meNuid) {
         setGrantMessage(t('settings.shareNeedsPlayer'));
@@ -442,7 +690,14 @@ export function useSettings() {
       }
 
       if (!(await hasSnapshotConsent()) && !(await confirmSnapshotSharing(t))) return;
+    } catch (error) {
+      setGrantMessage(messageOf(error, t, 'settings.grantCreateError'));
+      return;
+    }
 
+    setGrantLoading('create');
+
+    try {
       await createMyttGrant({
         granteeUsername: grantUsername.trim(),
         scopes: ['ttr:read', 'ttr_history:read'],
@@ -466,7 +721,7 @@ export function useSettings() {
         setGrantMessage(t('settings.shareUploadFailed'));
       }
     } catch (error) {
-      setGrantMessage(error instanceof Error ? error.message : t('settings.grantCreateError'));
+      setGrantMessage(messageOf(error, t, 'settings.grantCreateError'));
     } finally {
       setGrantLoading(null);
     }
@@ -482,7 +737,7 @@ export function useSettings() {
       setGrants((current) => current.filter((grant) => grant.id !== grantId));
       setGrantMessage(t('settings.grantRemoved'));
     } catch (error) {
-      setGrantMessage(error instanceof Error ? error.message : t('settings.grantRemoveError'));
+      setGrantMessage(messageOf(error, t, 'settings.grantRemoveError'));
     } finally {
       setDeletingGrantId(null);
     }
@@ -548,7 +803,7 @@ export function useSettings() {
       setClubNameInput(getClubDisplayName(saved));
       setMeClubMessage(t('settings.clubSaved'));
     } catch (error) {
-      setMeClubMessage(error instanceof Error ? error.message : t('settings.clubSaveError'));
+      setMeClubMessage(messageOf(error, t, 'settings.clubSaveError'));
     } finally {
       setMeClubLoading(null);
     }
@@ -585,7 +840,7 @@ export function useSettings() {
       setClubNameInput('');
       setMeClubMessage(t('settings.clubRemoved'));
     } catch (error) {
-      setMeClubMessage(error instanceof Error ? error.message : t('settings.clubRemoveError'));
+      setMeClubMessage(messageOf(error, t, 'settings.clubRemoveError'));
     } finally {
       setMeClubLoading(null);
     }
@@ -675,6 +930,20 @@ export function useSettings() {
     backgroundLoading,
     eventsWidgetEnabled,
     handleToggleEventsWidget,
+    rankBadgesEnabled,
+    handleToggleRankBadges,
+    ttrGoal,
+    birthYear,
+    handleSaveBirthYear,
+    handleSaveTtrGoal,
+    handleClearTtrGoal,
+    notificationSettings,
+    handleToggleNotification,
+    handleToggleNotificationTeam,
+    handleToggleNotificationFavoriteTeam,
+    favoriteTeams,
+    handleCloseNotificationTeams,
+    handleToggleReminderLead,
     draftAccent,
     handlePreviewAccent,
     handleApplyAccent,
@@ -690,6 +959,7 @@ export function useSettings() {
     openForgotPassword,
     openEnterResetCode,
     handleLogout,
+    handleDeleteAccount,
     handleCheckMyttStatus,
     handleLoadGrants,
     handleCreateGrant,

@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 
 import {
+    deleteAppUser,
     getCurrentAppUser,
     loginAppUser,
     logoutAppUser,
@@ -33,6 +34,7 @@ type AuthContextValue = {
     register: (params: { username: string; password: string; email?: string }) => Promise<AppUser>;
     setEmail: (email: string) => Promise<AppUser>;
     logout: () => Promise<void>;
+    deleteAccount: (password: string) => Promise<void>;
     refreshUser: () => Promise<AppUser | null>;
 };
 
@@ -117,6 +119,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(null);
     }, []);
 
+    const deleteAccount = useCallback(async (password: string) => {
+        await deleteAppUser(password);
+        setUser(null);
+    }, []);
+
     const value = useMemo<AuthContextValue>(
         () => ({
             user,
@@ -126,9 +133,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             register,
             setEmail,
             logout,
+            deleteAccount,
             refreshUser,
         }),
-        [user, isLoading, login, register, setEmail, logout, refreshUser]
+        [user, isLoading, login, register, setEmail, logout, deleteAccount, refreshUser]
     );
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

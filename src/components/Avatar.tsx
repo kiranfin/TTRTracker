@@ -1,28 +1,20 @@
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type AppIconName } from './AppIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '../theme/typography';
+import { getInitials } from '../utils/initials';
+
+// Die Homescreen Widgets brauchen die Kürzel ohne React, deshalb liegt die Funktion in utils/initials.
+export { getInitials };
 
 type AvatarProps = {
   name?: string | null;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: AppIconName;
   size?: number;
   shape?: 'round' | 'square';
   // neutral: grau (Personen in Listen), accent: Akzent getönt (Vereine, eigenes Profil), primary: voll
   tone?: 'neutral' | 'accent' | 'primary';
 };
-
-export function getInitials(name?: string | null) {
-  const parts = String(name ?? '')
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
-
-  if (parts.length === 0) return '';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 export function Avatar({ name, icon, size = 44, shape = 'round', tone }: AvatarProps) {
   const { colors } = useTheme();
@@ -48,7 +40,7 @@ export function Avatar({ name, icon, size = 44, shape = 'round', tone }: AvatarP
           ]}
       >
         {showIcon ? (
-            <Ionicons name={icon ?? 'person-outline'} size={Math.round(size * 0.48)} color={foreground} />
+            <AppIcon name={icon ?? 'person-outline'} size={Math.round(size * 0.48)} color={foreground} />
         ) : (
             <Text style={[styles.initials, { color: foreground, fontSize: Math.round(size * 0.35) }]}>
               {initials}

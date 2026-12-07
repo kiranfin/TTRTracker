@@ -1,31 +1,105 @@
-import { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 import { ListGroup } from '@/src/components/ListGroup';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { font, numeric, typography } from '@/src/theme/typography';
-import type { MatchRowWithScore } from '../types';
+import { openPlayerProfile } from '@/src/navigation/openPlayer';
+import type { MatchPlayer, MatchRowWithScore, MeetingClub } from '../types';
 import { styles } from '../styles';
 
-// Eine Partie: Heim links, Sätze in der Mitte, Gast rechts; darunter Satzergebnisse und Zwischenstand.
-function MatchLine({ row }: { row: MatchRowWithScore }) {
-  const { colors } = useTheme();
+type PlayerNamesProps = {
+  players: MatchPlayer[];
+  club?: MeetingClub;
+  won: boolean;
+  align: 'left' | 'right';
+};
 
-  const nameStyle = (won: boolean) => [typography.body, styles.playerName, { color: colors.text, ...font(won ? '700' : '500') }];
+// Namen einer Seite. Spieler mit nuid sind einzeln tippbar (Doppel: jeder Name für sich), das Aussehen bleibt gleich.
+function PlayerNames({ players, club, won, align }: PlayerNamesProps) {
+  const { colors } = useTheme();
+  const textStyle = [
+    typography.body,
+    styles.playerName,
+    { color: colors.text, ...font(won ? '700' : '500') },
+    align === 'right' ? styles.awayName : null,
+  ];
+
+  return (
+      <View style={styles.playerNames}>
+        {players.map((player, index) => {
+          const label = (
+              <Text style={textStyle} numberOfLines={1} ellipsizeMode="tail">
+                {player.name}
+              </Text>
+          );
+
+          const { nuid } = player;
+          if (!nuid) return <View key={`${player.name}-${index}`}>{label}</View>;
+
+          return (
+              <Pressable
+                  key={`${player.name}-${index}`}
+                  accessibilityRole="link"
+                  accessibilityLabel={player.fullName ?? player.name}
+                  hitSlop={6}
+                  onPress={() =>
+                      openPlayerProfile({
+                        nuid,
+                        name: player.fullName ?? player.name,
+                        organization: club?.organization,
+                        clubNumber: club?.clubNumber,
+                      })
+                  }
+                  // Die Tippfläche soll nur den Namen umfassen, nicht die ganze Zeile
+                  style={({ pressed }) => [
+                    { alignSelf: align === 'right' ? 'flex-end' : 'flex-start', maxWidth: '100%' },
+                    pressed && { opacity: 0.6 },
+                  ]}
+              >
+                {label}
+              </Pressable>
+          );
+        })}
+      </View>
+  );
+}
+
+type MatchLineProps = {
+  row: MatchRowWithScore;
+  homeClub?: MeetingClub;
+  awayClub?: MeetingClub;
+};
+
+// Fester Platz neben dem Ergebnis, damit beide Seiten gleich breit bleiben. Beim Gewinner steht ein Pokal.
+function WinnerMark({ won }: { won: boolean }) {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+
+  return (
+      <View style={styles.winnerMark}>
+        {won ? (
+            <Ionicons name="trophy" size={13} color={colors.primary} accessibilityLabel={t('match.winner')} />
+        ) : null}
+      </View>
+  );
+}
+
+// Eine Partie: Heim links, Sätze in der Mitte, Gast rechts; darunter Satzergebnisse und Zwischenstand.
+function MatchLine({ row, homeClub, awayClub }: MatchLineProps) {
+  const { colors } = useTheme();
 
   return (
       <View style={styles.matchLine}>
         <View style={styles.playerRow}>
-          <Text style={nameStyle(row.winner === 'home')} numberOfLines={2}>
-            {row.homePlayer}
-          </Text>
+          <PlayerNames players={row.homePlayers} club={homeClub} won={row.winner === 'home'} align="left" />
+          <WinnerMark won={row.winner === 'home'} />
           <View style={[styles.resultBox, { backgroundColor: colors.soft }]}>
             <Text style={[numeric.row, { color: colors.text }]}>{row.result || '-'}</Text>
           </View>
-          <Text style={[nameStyle(row.winner === 'guest'), styles.awayName]} numberOfLines={2}>
-            {row.awayPlayer}
-          </Text>
+          <WinnerMark won={row.winner === 'guest'} />
+          <PlayerNames players={row.awayPlayers} club={awayClub} won={row.winner === 'guest'} align="right" />
         </View>
 
         <View style={styles.matchMetaRow}>
@@ -41,37 +115,21 @@ function MatchLine({ row }: { row: MatchRowWithScore }) {
 type MatchSectionProps = {
   title: string;
   rows: MatchRowWithScore[];
-  // Ab so vielen Partien wird der Rest hinter "weitere anzeigen" versteckt
-  collapseAfter?: number;
+  // Verein je Seite, damit das Spielerprofil Verband und Vereinsnummer bekommt
+  homeClub?: MeetingClub;
+  awayClub?: MeetingClub;
 };
 
-export function MatchSection({ title, rows, collapseAfter }: MatchSectionProps) {
-  const { colors } = useTheme();
-  const { t } = useI18n();
-  const [expanded, setExpanded] = useState(false);
-
-  const limit = collapseAfter && !expanded ? collapseAfter : rows.length;
-  const hidden = rows.length - limit;
-
+// Alle Partien werden direkt angezeigt, ohne Aufklappen.
+export function MatchSection({ title, rows, homeClub, awayClub }: MatchSectionProps) {
   return (
       <View style={styles.section}>
         <SectionHeader variant="label" title={title} />
 
         <ListGroup>
-          {rows.slice(0, limit).map((row) => (
-              <MatchLine key={row.id} row={row} />
+          {rows.map((row) => (
+              <MatchLine key={row.id} row={row} homeClub={homeClub} awayClub={awayClub} />
           ))}
-          {hidden > 0 ? (
-              <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setExpanded(true)}
-                  style={({ pressed }) => [styles.moreRow, { opacity: pressed ? 0.6 : 1 }]}
-              >
-                <Text style={[typography.metaStrong, styles.moreText, { color: colors.primary }]}>
-                  {t('match.showMore', { count: hidden })}
-                </Text>
-              </Pressable>
-          ) : null}
         </ListGroup>
       </View>
   );

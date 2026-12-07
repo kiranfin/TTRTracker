@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { ListGroup } from '@/src/components/ListGroup';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
 import { Screen } from '@/src/components/Screen';
@@ -9,8 +10,7 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
 import { MyttConnectNotice } from '../../src/features/mytt';
-import { useOnboardingRedirect } from '../../src/features/onboarding/useOnboarding';
-import { ClubCard, FindYourselfCard, HomeEventsCard, HomeHeader, MeHeroCard, RecentHistoryRow } from '../../src/features/home/components';
+import { ClubCard, FindYourselfCard, HomeEventsCard, HomeHeader, MeHeroCard, MyttExpiredCard, RecentHistoryRow } from '../../src/features/home/components';
 import { useHome } from '../../src/features/home/hooks/useHome';
 import { styles } from '../../src/features/home/styles';
 
@@ -19,9 +19,9 @@ export default function HomeScreen() {
   const { t } = useI18n();
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  useOnboardingRedirect();
-
   const {
+    refreshing,
+    onRefresh,
     meNuid,
     displayName,
     firstName,
@@ -36,6 +36,7 @@ export default function HomeScreen() {
     meLoading,
     meError,
     meUnavailableReason,
+    meExpiredShowing,
     meFreshness,
     meClub,
     clubCompletedMatches,
@@ -56,11 +57,17 @@ export default function HomeScreen() {
 
   return (
       <Screen>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        >
           <HomeHeader firstName={firstName} displayName={displayName} hasProfile={Boolean(meNuid)} />
 
           {meNuid ? (
               <>
+                {!meLoading && meUnavailableReason === 'expired' ? <MyttExpiredCard showing={meExpiredShowing} /> : null}
+
                 <MeHeroCard
                     currentTtr={currentTtr}
                     qTtr={qTtr}
@@ -75,11 +82,8 @@ export default function HomeScreen() {
                     onRetry={reloadMe}
                 />
 
-                {!meLoading && meUnavailableReason ? (
-                    <MyttConnectNotice
-                        reason={meUnavailableReason}
-                        message={meUnavailableReason === 'expired' ? t('home.myttExpired') : t('home.myttNotice')}
-                    />
+                {!meLoading && meUnavailableReason === 'missing' ? (
+                    <MyttConnectNotice reason="missing" message={t('home.myttNotice')} />
                 ) : null}
 
                 {!meLoading && !meError ? (

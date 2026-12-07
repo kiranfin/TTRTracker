@@ -37,7 +37,9 @@ export function FavoriteRow({ item, editing, onPress, onRemove }: FavoriteRowPro
               ? [item.params?.organizationName, item.params?.organization].filter(Boolean).join(' · ') ||
               item.subtitle ||
               t('search.associationUnknown')
-              : [item.subtitle || t('entities.league'), item.params?.season ? t('favorites.seasonValue', { season: item.params.season }) : undefined]
+              : item.type === 'team'
+                  ? item.subtitle || item.params?.leagueTitle || t('entities.team')
+                  : [item.subtitle || t('entities.league'), item.params?.season ? t('favorites.seasonValue', { season: item.params.season }) : undefined]
                   .filter(Boolean)
                   .join(' · ');
 
@@ -49,6 +51,14 @@ export function FavoriteRow({ item, editing, onPress, onRemove }: FavoriteRowPro
               organization={item.params?.organization}
               clubNumber={item.params?.clubNumber}
               size={40}
+          />
+      ) : item.type === 'team' ? (
+          <ClubLogo
+              organization={item.params?.clubOrganization}
+              clubNumber={item.params?.clubNumber}
+              uri={item.params?.clubLogoUrl || undefined}
+              size={40}
+              fallback={<Avatar icon="team" shape="square" size={40} tone="neutral" />}
           />
       ) : (
           <Avatar icon="trophy-outline" shape="square" size={40} tone="neutral" />

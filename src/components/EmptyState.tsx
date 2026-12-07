@@ -1,10 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
+import { AppIcon, type AppIconName } from './AppIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { font } from '@/src/theme/typography';
 
 type EmptyStateProps = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: AppIconName;
   title: string;
   subtitle?: string;
 };
@@ -15,7 +15,7 @@ export function EmptyState({ icon = 'information-circle-outline', title, subtitl
   return (
       <View style={[styles.wrap, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft, borderColor: 'transparent' }]}>
-          <Ionicons name={icon} size={24} color={colors.primary} />
+          <AppIcon name={icon} size={24} color={colors.primary} />
         </View>
 
         <Text style={[styles.title, { color: colors.text }]}>{title}</Text>

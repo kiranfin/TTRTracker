@@ -1,15 +1,20 @@
 import { buildLocalComparison } from '../features/player-compare/localCompare';
 import { ApiError, apiGet, apiPeek } from './client';
+import { fetchMeetingLiveFromDevice } from './myttLive';
 import { getLocalMyttCookie } from '../storage/myttSession';
 import { withMyttSession } from './myttData';
 import { myttDirect } from './myttDirect';
 import type {
+  AndroGender,
+  AndroPlacementResponse,
+  AndroRankingPageResponse,
   ClubSearchResult,
   HealthResponse,
   LeagueAssociation,
   LeagueClassReference,
   LeagueRegion,
   PlayerRatingResponse,
+  MeetingScoreResponse,
   PlayerSearchResult,
   PlayerTtrEstimateResponse,
   PlayerTtrHistoryResponse,
@@ -17,6 +22,15 @@ import type {
   SharedPlayerResponse,
 } from '../types/tttracker';
 import { getCurrentSeason } from '../utils/dates';
+import { liveToScore } from '../utils/liveMeetings';
+
+// Das Backend kennt /score noch nicht (alte Version, 404 ohne Fehlercode): bis zum Neustart gleich /live nehmen.
+let scoreEndpointMissing = false;
+
+function isMissingRoute(error: unknown) {
+  // Nur die unbekannte Route des Backends, nicht ein Fehler des Spielberichts (der hat einen Code).
+  return error instanceof ApiError && error.status === 404 && !error.code;
+}
 
 function findFirstArray(value: unknown, depth = 0): unknown[] | null {
   if (depth > 6) return null;
@@ -50,6 +64,27 @@ export type PlayerLookup = {
   clubName?: string;
   name?: string;
 };
+
+// Filter der Andro Rangliste. Leere Werte lässt das Backend weg (Standard: Deutschland, alle, alle Jahrgänge).
+export type AndroRankingFilter = {
+  country: 'DE' | 'all';
+  gender: AndroGender;
+  association: string;
+  birthFrom?: number;
+  birthTo?: number;
+  period: 'current' | 'previous';
+};
+
+function androFilterParams(filter: AndroRankingFilter) {
+  return {
+    country: filter.country,
+    gender: filter.gender,
+    association: filter.association,
+    birthFrom: filter.birthFrom,
+    birthTo: filter.birthTo,
+    period: filter.period,
+  };
+}
 
 function segment(value: string) {
   return encodeURIComponent(value);
@@ -180,6 +215,24 @@ export const ttApi = {
     });
   },
 
+  // Andro Rangliste (Q-TTR): eine Seite zu 20 Zeilen, höchstens 15 Seiten. Die Filter gehören zum Cache Key.
+  getAndroRanking(filter: AndroRankingFilter, page: number, options?: { maxAgeMs?: number }) {
+    return apiGet<AndroRankingPageResponse>(
+        '/api/rankings/andro',
+        { ...androFilterParams(filter), page },
+        { maxAgeMs: options?.maxAgeMs }
+    );
+  },
+
+  // Ausschnitt um den eigenen Platz in der deutschen Rangliste, folgt nur dem Geschlechtsfilter.
+  getAndroPlacement(nuid: string, lookup: PlayerLookup, gender: AndroGender, options?: { maxAgeMs?: number }) {
+    return apiGet<AndroPlacementResponse>(
+        '/api/rankings/andro/placement',
+        { nuid, ...lookup, gender },
+        { maxAgeMs: options?.maxAgeMs }
+    );
+  },
+
   // Geschätzter TTR und Verlauf aus öffentlichen Spielberichten, ohne myTischtennis Verbindung.
   getPlayerTtrEstimate(nuid: string, lookup: PlayerLookup) {
     return apiGet<PlayerTtrEstimateResponse>(`/api/players/${segment(nuid)}/ttr-estimate`, lookup);
@@ -252,6 +305,11 @@ export const ttApi = {
     return apiGet<unknown>(
         `/api/clubs/${segment(organization)}/${segment(clubNumber)}/teams`
     );
+  },
+
+  // Die Mannschaften des Vereins, falls sie schon auf dem Gerät liegen (sonst null). Lädt nie, kostet also keinen Request.
+  peekClubTeams(organization: string, clubNumber: string) {
+    return apiPeek<unknown>(`/api/clubs/${segment(organization)}/${segment(clubNumber)}/teams`);
   },
 
   // Logos für mehrere Vereine, refs im Format "TTBW:2055064" (höchstens 30). Siehe storage/clubLogos.
@@ -367,8 +425,40 @@ export const ttApi = {
     );
   },
 
-  getMeetingLive(meetingId: string) {
-    return apiGet<unknown>(`/api/meetings/${segment(meetingId)}/live`);
+  // maxAgeMs: Höchstalter des Standes. Beim regelmäßigen Nachladen laufender Spiele kürzer als die Frische im Cache.
+  getMeetingLive(meetingId: string, options?: { maxAgeMs?: number }) {
+    return apiGet<unknown>(`/api/meetings/${segment(meetingId)}/live`, undefined, options);
+  },
+
+  // Laufende Begegnung frisch von myTischtennis, abgerufen vom Gerät selbst (siehe myttLive). Gleiche Form wie /live.
+  getMeetingLiveFromDevice(meetingId: string, options?: { signal?: AbortSignal }) {
+    return fetchMeetingLiveFromDevice(meetingId, options);
+  },
+
+  // Schlanker Spielstand für Listen und Benachrichtigungen. Kennt das Backend den Endpunkt noch nicht, kommt der
+  // volle Spielbericht und wird in dieselbe Form gebracht.
+  async getMeetingScore(meetingId: string, options?: { maxAgeMs?: number }): Promise<MeetingScoreResponse> {
+    if (!scoreEndpointMissing) {
+      try {
+        return await apiGet<MeetingScoreResponse>(`/api/meetings/${segment(meetingId)}/score`, undefined, options);
+      } catch (error) {
+        if (!isMissingRoute(error)) throw error;
+
+        scoreEndpointMissing = true;
+      }
+    }
+
+    return liveToScore(await ttApi.getMeetingLive(meetingId, options));
+  },
+
+  /** Wie getMeetingLiveFromDevice, aber als schlanker Spielstand (Benachrichtigung, Now Bar, Widget). */
+  async getMeetingScoreFromDevice(
+    meetingId: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<MeetingScoreResponse & { quotaRemaining: number | null }> {
+    const response = await fetchMeetingLiveFromDevice(meetingId, options);
+
+    return { ...liveToScore(response), quotaRemaining: response.quotaRemaining };
   },
 
   async getLeagueAssociations() {

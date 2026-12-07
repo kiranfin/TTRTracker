@@ -1,4 +1,6 @@
+import { router } from 'expo-router';
 import { ScrollView, Text } from 'react-native';
+import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
 import { Screen } from '@/src/components/Screen';
 import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
@@ -26,6 +28,10 @@ export default function PlayerDetailsScreen() {
     const details = usePlayerDetails();
 
     const {
+        nuid,
+        sharePlayer,
+        refreshing,
+        onRefresh,
         displayName,
         clubName,
         history,
@@ -35,6 +41,7 @@ export default function PlayerDetailsScreen() {
         error,
         currentTtr,
         ttrSource,
+        ranks,
         freshness,
         sharedBy,
         unavailableReason,
@@ -73,10 +80,15 @@ export default function PlayerDetailsScreen() {
 
     return (
         <Screen>
-            <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            <ScrollView
+                contentContainerStyle={styles.content}
+                showsVerticalScrollIndicator={false}
+                refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+            >
                 <ScreenHeader
                     right={
                         <>
+                            <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={sharePlayer} />
                             <HeaderIconButton
                                 icon="swap-horizontal"
                                 accessibilityLabel={hasMePlayer && !isMeProfile ? t('player.compareWithMe') : t('player.compareAction')}
@@ -100,6 +112,23 @@ export default function PlayerDetailsScreen() {
                     ttr={currentTtr}
                     ttrDate={history?.ttrDate}
                     ttrSource={ttrSource}
+                    ranks={ranks}
+                    onShowInRanking={() =>
+                        router.push({
+                            pathname: '/rankings',
+                            // Das eigene Profil braucht keinen Spieler, die Rangliste kennt es.
+                            params: isMeProfile || !nuid
+                                ? {}
+                                : {
+                                    nuid,
+                                    name: displayName,
+                                    organization: clubOrganization ?? '',
+                                    clubNumber: clubNumber ?? '',
+                                    clubName: clubName ?? '',
+                                    gender: ranks?.gender ?? '',
+                                },
+                        })
+                    }
                     monthlyDelta={monthlyDelta}
                     loading={loading}
                     claimLoading={mePlayerLoading}

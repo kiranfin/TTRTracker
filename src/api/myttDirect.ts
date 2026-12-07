@@ -2,8 +2,11 @@ import type { PlayerTtrHistoryResponse, PlayerTtrResponse } from '../types/tttra
 import { ApiError } from './client';
 import { isDevicePaused, parseRetryAfterMs } from './devicePause';
 import { noteQuota, runOnDevice } from './deviceQueue';
+import { fetchWithTimeout } from './fetchTimeout';
 
 const MYTT_API_URL = 'https://www.mytischtennis.de';
+// Hängt myTischtennis, soll die App nach dieser Zeit aufgeben und den letzten Stand zeigen.
+const MYTT_TIMEOUT_MS = 20_000;
 
 export type HeadToHeadResult = {
     data: unknown[];
@@ -38,6 +41,38 @@ function looksLikeLoginPage(contentType: string, body: string) {
     return lower.includes('type="password"') && (lower.includes('login') || lower.includes('einloggen') || lower.includes('anmelden'));
 }
 
+// myTischtennis meldet eine fehlende oder abgelaufene Anmeldung nicht mit 401, sondern mit HTTP 200 und
+// {"error":{"code":"PT403","details":"Not logged in",...}}. Ohne diese Prüfung ginge die Antwort als Erfolg durch
+// und die App zeigte überall leere Werte statt des Hinweises zum neu Anmelden.
+const NOT_LOGGED_IN_CODE = 'PT403';
+const NOT_LOGGED_IN_TEXT = /not logged in/i;
+// Störung der Datenbank von myTischtennis, kommt ebenfalls als normale Antwort (wie detectUpstreamOutage im Backend).
+const OUTAGE_CODE = /^PGRST00[0-3]$/;
+const OUTAGE_TEXT = /database|schema cache|FetchError|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up/i;
+
+function textOf(value: unknown) {
+    return typeof value === 'string' ? value : '';
+}
+
+/** Wirft für Fehler Payloads, die keine echte Antwort sind. Andere Fehler (z.B. TTR nicht sichtbar) bleiben Daten. */
+function assertUsablePayload(result: Record<string, unknown>) {
+    const error = result.error;
+
+    if (!error) return;
+
+    const record = asRecord(error);
+    const code = textOf(record.code);
+    const text = typeof error === 'string' ? error : `${textOf(record.message)} ${textOf(record.details)}`;
+
+    if (code === NOT_LOGGED_IN_CODE || NOT_LOGGED_IN_TEXT.test(text)) {
+        throw new ApiError('myTischtennis-Session ist abgelaufen.', 401, 'MYTT_AUTH_EXPIRED');
+    }
+
+    if (OUTAGE_CODE.test(code) || OUTAGE_TEXT.test(text)) {
+        throw new ApiError('myTischtennis hat gerade eine Störung.', 503, 'MYTT_UPSTREAM_ERROR');
+    }
+}
+
 // Direkter Aufruf der drei Login Endpunkte von myTischtennis mit dem Cookie vom Gerät.
 // credentials: 'omit', damit auf iOS nicht der Cookie Speicher der Plattform den Header überschreibt.
 async function requestMytt(params: { method: 'GET' | 'POST'; path: string; cookie: string; body?: URLSearchParams }) {
@@ -49,18 +84,23 @@ async function requestMytt(params: { method: 'GET' | 'POST'; path: string; cooki
     const url = `${MYTT_API_URL}${params.path}`;
 
     const { response, text } = await runOnDevice(async () => {
-        const result = await fetch(url, {
-            method: params.method,
-            credentials: 'omit',
-            headers: {
-                Accept: 'application/json',
-                Cookie: params.cookie,
-                ...(params.body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+        const startedAt = Date.now();
+        const result = await fetchWithTimeout(
+            url,
+            {
+                method: params.method,
+                credentials: 'omit',
+                headers: {
+                    Accept: 'application/json',
+                    Cookie: params.cookie,
+                    ...(params.body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+                },
+                body: params.body?.toString(),
             },
-            body: params.body?.toString(),
-        });
+            MYTT_TIMEOUT_MS,
+        );
 
-        noteQuota(result.headers.get('ratelimit'), { method: params.method, url });
+        noteQuota(result.headers.get('ratelimit'), { method: params.method, url, status: result.status, durationMs: Date.now() - startedAt });
 
         return { response: result, text: await result.text() };
     });
@@ -80,11 +120,17 @@ async function requestMytt(params: { method: 'GET' | 'POST'; path: string; cooki
         throw new ApiError(`myTischtennis-Fehler ${response.status}`, response.status, 'MYTT_UPSTREAM_ERROR');
     }
 
+    let result: Record<string, unknown>;
+
     try {
-        return asRecord(JSON.parse(text));
+        result = asRecord(JSON.parse(text));
     } catch {
         throw new ApiError('myTischtennis lieferte keine gültige Antwort.', 502, 'MYTT_UPSTREAM_ERROR');
     }
+
+    assertUsablePayload(result);
+
+    return result;
 }
 
 export const myttDirect = {

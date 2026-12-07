@@ -1,12 +1,15 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { invalidateApiCache } from '@/src/api/client';
 import { ttApi } from '@/src/api/tttracker';
+import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { addFavorite, favoriteKey, getFavorites, removeFavorite } from '@/src/storage/favorites';
 import type { LeagueClassReference, LeagueRegion } from '@/src/types/tttracker';
 import { getCurrentSeason } from '@/src/utils/dates';
 import { describeApiError } from '@/src/utils/apiErrors';
+import { devOr } from '@/src/utils/errorText';
 
 // Aktuelle Saison (Juli bis Juni), z. B. "26/27".
 export const DEFAULT_SEASON = getCurrentSeason();
@@ -75,20 +78,21 @@ export function useRegionLeagues() {
       }, [loadFavorites]),
   );
 
-  const loadRegions = useCallback(async () => {
+  // silent: Liste bleibt stehen, bis die neue da ist (Ziehen zum Aktualisieren)
+  const loadRegions = useCallback(async (silent = false) => {
     if (!association) {
       setLoadingRegions(false);
-      setError(t('region.associationCodeMissing'));
+      setError(devOr(t, 'region.associationCodeMissing', 'errors.notAvailable'));
       return;
     }
 
-    setLoadingRegions(true);
+    if (!silent) setLoadingRegions(true);
     setError(null);
 
     try {
       setRegions(await ttApi.getLeagueRegions(association, season));
     } catch (loadError) {
-      setRegions([]);
+      if (!silent) setRegions([]);
       setError(describeApiError(loadError, t, 'region.loadRegionsError'));
     } finally {
       setLoadingRegions(false);
@@ -100,10 +104,12 @@ export function useRegionLeagues() {
     loadRegions().catch(() => undefined);
   }, [loadRegions]);
 
-  async function loadClasses(region: LeagueRegion) {
+  async function loadClasses(region: LeagueRegion, silent = false) {
     setSelectedRegion(region);
-    setClasses([]);
-    setLoadingClasses(true);
+    if (!silent) {
+      setClasses([]);
+      setLoadingClasses(true);
+    }
     setError(null);
 
     try {
@@ -115,7 +121,7 @@ export function useRegionLeagues() {
           ),
       );
     } catch (loadError) {
-      setClasses([]);
+      if (!silent) setClasses([]);
       setError(describeApiError(loadError, t, 'region.loadClassesError'));
     } finally {
       setLoadingClasses(false);
@@ -136,6 +142,20 @@ export function useRegionLeagues() {
 
     await loadRegions();
   }
+
+  // Ziehen zum Aktualisieren: Regionen und Klassen des Verbands verwerfen und still neu laden
+  const { refreshing, onRefresh } = usePullToRefresh(async () => {
+    if (!association) return;
+
+    await invalidateApiCache(`/api/leagues/${encodeURIComponent(association)}/`);
+
+    if (selectedRegion) {
+      await loadClasses(selectedRegion, true);
+      return;
+    }
+
+    await loadRegions(true);
+  });
 
   async function toggleFavorite(league: LeagueClassReference) {
     const key = favoriteKey('league', league.id);
@@ -197,6 +217,8 @@ export function useRegionLeagues() {
     loadClasses,
     backToRegions,
     refresh,
+    refreshing,
+    onRefresh,
     toggleFavorite,
     openLeague,
   };

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { openMatch } from '@/src/features/match-details/navigation';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { DateBlock } from '@/src/components/DateBlock';
 import { DeltaText } from '@/src/components/Delta';
@@ -10,6 +10,7 @@ import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { getEventMeetingId, getEventTtr, getEventWinLoss } from '../utils';
 import { styles } from '../styles';
 import { HistoryMatchCard } from './HistoryMatchCard';
+import { devOr } from '@/src/utils/errorText';
 
 type HistoryEventRowProps = {
   event: NormalizedTtrHistoryEvent;
@@ -65,18 +66,13 @@ export function HistoryEventRow({ event, expanded, onPress }: HistoryEventRowPro
               {event.matches.length > 0 ? (
                   event.matches.map((match) => <HistoryMatchCard key={match.id} match={match} />)
               ) : (
-                  <Text style={[typography.meta, { color: colors.mutedText }]}>{t('player.noMatchDetails')}</Text>
+                  <Text style={[typography.meta, { color: colors.mutedText }]}>{devOr(t, 'player.noMatchDetails', 'errors.noDetails')}</Text>
               )}
 
               {meetingId ? (
                   <Pressable
                       accessibilityRole="link"
-                      onPress={() =>
-                          router.push({
-                            pathname: '/match/[meetingId]',
-                            params: { meetingId, homeTeam: '', awayTeam: '' },
-                          })
-                      }
+                      onPress={() => openMatch({ id: meetingId })}
                       hitSlop={{ top: 10, bottom: 10 }}
                       style={styles.reportLink}
                   >

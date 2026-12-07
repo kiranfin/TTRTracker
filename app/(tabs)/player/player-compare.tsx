@@ -18,6 +18,7 @@ import {
 import { usePlayerCompare } from '../../../src/features/player-compare/hooks/usePlayerCompare';
 import { styles } from '../../../src/features/player-compare/styles';
 import { SkeletonList } from '@/src/components/SkeletonRow';
+import { devOr } from '@/src/utils/errorText';
 
 export default function PlayerCompareScreen() {
   const { colors } = useTheme();
@@ -90,7 +91,7 @@ export default function PlayerCompareScreen() {
           ) : null}
 
           {!loading && !error && !unavailableReason && !comparison && (!leftNuid || !rightNuid) ? (
-              <EmptyState icon="swap-horizontal-outline" title={t('compare.missingNuids')} />
+              <EmptyState icon="swap-horizontal-outline" title={devOr(t, 'compare.missingNuids', 'errors.notAvailable')} />
           ) : null}
         </ScrollView>
 
