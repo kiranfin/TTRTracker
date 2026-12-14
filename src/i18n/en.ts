@@ -1231,8 +1231,4 @@ export const en: TranslationResource = {
     privacy: 'Privacy',
     notice: 'Notices',
   },
-  modal: {
-    title: 'Modal',
-    homeLink: 'Go to home screen',
-  },
 };

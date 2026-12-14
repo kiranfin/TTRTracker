@@ -1223,8 +1223,4 @@ export const de = {
     privacy: 'Datenschutz',
     notice: 'Hinweise',
   },
-  modal: {
-    title: 'Dialog',
-    homeLink: 'Zur Startseite',
-  },
 } as const;

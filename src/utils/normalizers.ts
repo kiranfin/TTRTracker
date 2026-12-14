@@ -79,7 +79,7 @@ function rowsFromResponse(value: unknown) {
   return findFirstArray(value) ?? [];
 }
 
-function compactJoin(parts: Array<string | undefined | null>, separator = ', ') {
+function compactJoin(parts: (string | undefined | null)[], separator = ', ') {
   return parts
       .map((part) => (part ? String(part).trim() : ''))
       .filter(Boolean)

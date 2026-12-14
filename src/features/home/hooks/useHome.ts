@@ -234,7 +234,9 @@ export function useHome() {
         return () => {
           active = false;
         };
-      }, [reloadKey, meRefreshKey, settle]),
+        // meRefreshKey is a re-run trigger: a new value creates a new callback, so the focus effect reloads.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [reloadKey, meRefreshKey, settle, t]),
   );
 
   useFocusEffect(
@@ -314,7 +316,9 @@ export function useHome() {
         return () => {
           active = false;
         };
-      }, [eventsRefreshKey, settle]),
+        // eventsRefreshKey is a re-run trigger (see meRefreshKey above).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [eventsRefreshKey, settle, t]),
   );
 
   const displayName = formatPersonName(meHistory?.personName) || meStoredName || t('home.profileFallback');
@@ -415,7 +419,7 @@ export function useHome() {
     return () => {
       active = false;
     };
-  }, [meClub, clubRefreshTick, settle]);
+  }, [meClub, clubRefreshTick, settle, t]);
 
   // Laufende Begegnungen mit dem Stand aus dem Spielbericht, der Spielplan kennt ihn nicht.
   const liveClubMatches = useLiveMatches(clubMatches, { label: 'home' });
