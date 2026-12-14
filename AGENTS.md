@@ -137,8 +137,14 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
 
 - Design system: [TT Tracker Design System](https://claude.ai/artifact/W3Avp2M7NwaGTem4gsz9TQ)
   (Claude Design System artifact). It is the source of truth for tokens and component design.
-  Status: proposal under review (open: type pairing, accent presets, scoreboard hero); the code
-  in `src/theme` still has the previous values until the migration.
+  Status: under review. Decided: type pairing Barlow Semi Condensed + Barlow; six accent
+  presets **in addition to** the free color picker. Open: scoreboard hero dark in the light
+  theme. The code in `src/theme` still has the previous values until the migration.
+- Screen mockups: [TT Tracker Screens](https://claude.ai/artifact/252sJg7BvY5GhJeKNx7Dpw)
+  (Claude Design canvas, one artboard per app screen, light/dark via the Theme tweak). It is
+  the target layout for the migration.
+- Never remove a user-facing feature during design work (free accent picker, background
+  image, light/dark/system mode stay); the design system only adds options.
 - Tokens in code: `src/theme/` (`ThemeProvider.tsx` colors incl. user accent,
   `typography.ts`, `spacing.ts`). Components: `src/components/`. Showcase: none yet.
 - Base library: none; components are custom on React Native primitives (Pressable, Text,
