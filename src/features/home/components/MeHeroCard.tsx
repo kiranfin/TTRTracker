@@ -1,17 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { Button } from '@/src/components/Button';
-import { DeltaPill } from '@/src/components/Delta';
-import { Sparkline } from '@/src/components/Sparkline';
-import { DataFreshness } from '@/src/components/DataFreshness';
+import { Text, View } from 'react-native';
+import { ScoreboardCard } from '@/src/components/ScoreboardCard';
 import type { Freshness } from '@/src/utils/staleness';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric, typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import { formatOptionalNumber } from '../utils';
 import { styles } from '../styles';
-
-const LINE_COLOR = 'rgba(255,255,255,0.22)';
 
 type MeHeroCardProps = {
   currentTtr?: number;
@@ -27,7 +22,9 @@ type MeHeroCardProps = {
   onRetry: () => void;
 };
 
-// Hero-Karte in Akzentfarbe: TTR groß, Änderung der letzten 30 Tage, Verlaufslinie und drei Kennzahlen.
+const PROFILE_CHEVRON_SIZE = 16;
+
+/** The scoreboard of the home screen: own TTR, change over 30 days, history line and three key figures. */
 export function MeHeroCard({
                              currentTtr,
                              qTtr,
@@ -43,67 +40,32 @@ export function MeHeroCard({
                            }: MeHeroCardProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const foreground = colors.primaryForeground;
-  const subtle = { color: foreground, opacity: 0.86 };
-
-  const stats = [
-    { label: t('home.qTtr'), value: formatOptionalNumber(qTtr) },
-    { label: t('home.bestValue'), value: formatOptionalNumber(maxTtr) },
-    { label: t('home.winRate'), value: typeof winRate === 'number' ? `${winRate} %` : '–' },
-  ];
 
   return (
-      <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('home.yourTtr')}
+      <ScoreboardCard
+          label={t('home.yourTtr')}
+          labelRight={
+            <View style={styles.profileLink}>
+              <Text style={[typeStyles.bodySm, font('600'), { color: colors.boardMuted }]}>{t('home.profileLink')}</Text>
+              <Ionicons name="chevron-forward" size={PROFILE_CHEVRON_SIZE} color={colors.boardMuted} />
+            </View>
+          }
+          value={currentTtr}
+          delta={typeof delta30 === 'number' ? delta30 : undefined}
+          deltaSuffix={t('home.in30Days')}
+          series={series}
+          stats={[
+            { label: t('home.qTtr'), value: formatOptionalNumber(qTtr) },
+            { label: t('home.bestValue'), value: formatOptionalNumber(maxTtr) },
+            { label: t('home.winRate'), value: typeof winRate === 'number' ? `${winRate} %` : '–' },
+          ]}
+          freshness={freshness}
+          loading={loading}
+          error={error}
+          onRetry={onRetry}
+          retryLabel={t('common.retry')}
           onPress={onOpenProfile}
-          style={({ pressed }) => [styles.heroCard, { backgroundColor: colors.primary, opacity: pressed ? 0.92 : 1 }]}
-      >
-        <View style={styles.heroHeader}>
-          <Text style={[typography.bodyStrong, styles.heroHeaderLabel, subtle]}>{t('home.yourTtr')}</Text>
-          <View style={styles.heroProfileLink}>
-            <Text style={[typography.metaStrong, subtle]}>{t('home.profileLink')}</Text>
-            <Ionicons name="chevron-forward" size={15} color={foreground} />
-          </View>
-        </View>
-
-        {loading ? (
-            <View style={styles.heroLoading}>
-              <ActivityIndicator color={foreground} />
-              <Text style={[typography.body, subtle]}>{t('home.loadingMyData')}</Text>
-            </View>
-        ) : error ? (
-            <View style={styles.heroError}>
-              <Text style={[typography.body, { color: foreground }]}>{error}</Text>
-              <Button variant="outline" icon="refresh-outline" onPress={onRetry}>
-                {t('common.retry')}
-              </Button>
-            </View>
-        ) : (
-            <>
-              <View style={styles.heroTopRow}>
-                <Text style={[numeric.display, { color: foreground }]}>{formatOptionalNumber(currentTtr)}</Text>
-                {typeof delta30 === 'number' ? (
-                    <View style={styles.heroDelta}>
-                      <DeltaPill value={delta30} suffix={t('home.in30Days')} onBoard />
-                    </View>
-                ) : null}
-              </View>
-
-              <Sparkline values={series} color={foreground} endDot />
-
-              <View style={[styles.heroStats, { borderTopColor: LINE_COLOR }]}>
-                {stats.map((stat) => (
-                    <View key={stat.label} style={styles.heroStat}>
-                      <Text style={[typography.label, subtle]}>{stat.label}</Text>
-                      <Text style={[numeric.medium, { color: foreground }]}>{stat.value}</Text>
-                    </View>
-                ))}
-              </View>
-
-              <DataFreshness freshness={freshness} onBoard />
-            </>
-        )}
-      </Pressable>
+          accessibilityLabel={t('home.yourTtr')}
+      />
   );
 }

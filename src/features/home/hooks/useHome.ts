@@ -542,7 +542,6 @@ export function useHome() {
     refreshing,
     onRefresh,
     meNuid,
-    displayName,
     firstName,
     clubName,
     currentTtr,

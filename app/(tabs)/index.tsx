@@ -8,7 +8,7 @@ import { Screen } from '@/src/components/Screen';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { MyttConnectNotice } from '../../src/features/mytt';
 import { ClubCard, FindYourselfCard, HomeEventsCard, HomeHeader, MeHeroCard, MyttExpiredCard, RecentHistoryRow } from '../../src/features/home/components';
 import { useHome } from '../../src/features/home/hooks/useHome';
@@ -23,7 +23,6 @@ export default function HomeScreen() {
     refreshing,
     onRefresh,
     meNuid,
-    displayName,
     firstName,
     clubName,
     currentTtr,
@@ -62,7 +61,7 @@ export default function HomeScreen() {
             showsVerticalScrollIndicator={false}
             refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <HomeHeader firstName={firstName} displayName={displayName} hasProfile={Boolean(meNuid)} />
+          <HomeHeader firstName={firstName} />
 
           {meNuid ? (
               <>
@@ -101,7 +100,7 @@ export default function HomeScreen() {
                             ))}
                           </ListGroup>
                       ) : (
-                          <Text style={[typography.body, { color: colors.mutedText }]}>
+                          <Text style={[typeStyles.body, { color: colors.inkMuted }]}>
                             {t('home.noHistoryEntries')}
                           </Text>
                       )}

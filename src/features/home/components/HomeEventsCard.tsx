@@ -1,12 +1,14 @@
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Banner } from '@/src/components/Banner';
 import { Card } from '@/src/components/Card';
 import { ListGroup } from '@/src/components/ListGroup';
 import { SectionHeader } from '@/src/components/SectionHeader';
+import { Skeleton } from '@/src/components/SkeletonRow';
 import { EventRow } from '@/src/features/events/components';
 import { formatEventDate } from '@/src/features/events/utils';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { EventSummary } from '@/src/types/events';
 import { styles } from '../styles';
 
@@ -18,7 +20,9 @@ type HomeEventsCardProps = {
   onOpenEvent: (event: EventSummary) => void;
 };
 
-// Eventbereich auf der Startseite: die Events der nächsten drei Tage, aufgebaut wie der Vereinsbereich.
+const SKELETON_HEIGHT = 44;
+
+/** Event section of the home screen: the events of the next three days, built like the club section. */
 export function HomeEventsCard({
                                  events,
                                  loading,
@@ -34,16 +38,15 @@ export function HomeEventsCard({
         <SectionHeader title={t('home.upcomingEvents')} actionLabel={t('common.viewAll')} onActionPress={onOpenAll} />
 
         {loading ? (
-            <Card style={styles.clubMessage}>
-              <ActivityIndicator color={colors.primary} />
+            <Card style={styles.inlineMessage}>
+              <Skeleton height={SKELETON_HEIGHT} />
+              <Skeleton height={SKELETON_HEIGHT} />
             </Card>
         ) : error ? (
-            <Card style={styles.clubMessage}>
-              <Text style={[typography.body, { color: colors.destructive }]}>{error}</Text>
-            </Card>
+            <Banner tone="error" title={error} />
         ) : events.length === 0 ? (
-            <Card style={styles.clubMessage}>
-              <Text style={[typography.body, { color: colors.mutedText }]}>{t('home.eventsEmpty')}</Text>
+            <Card style={styles.inlineMessage}>
+              <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{t('home.eventsEmpty')}</Text>
             </Card>
         ) : (
             <ListGroup>
