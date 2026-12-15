@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
 import { renderWithProviders } from '../../../../test/renderWithProviders';
+import type { MatchTimelineCell } from '../progress';
 import type { MatchRowWithScore, MatchSideLink } from '../types';
 import { MatchHero } from './MatchHero';
 import { MatchSection } from './MatchSection';
@@ -22,6 +23,7 @@ function heroProps(overrides: Partial<Parameters<typeof MatchHero>[0]> = {}) {
     onOpenTeam: jest.fn(),
     stats: [{ label: 'Sätze', value: '21:14' }],
     progress: { played: 10, running: 1, total: 16 },
+    timeline: ['home', 'guest', 'running', 'open'] as MatchTimelineCell[],
     freshness: null,
     ...overrides,
   };
@@ -54,8 +56,14 @@ describe('MatchHero', () => {
     expect(screen.getByText('21:14')).toBeTruthy();
   });
 
+  it('describes the timeline in words', async () => {
+    await renderWithProviders(<MatchHero {...heroProps()} />);
+
+    expect(await screen.findByLabelText('Verlauf der Spiele: 1 für Pleidelsheim II, 1 für Markgröningen')).toBeTruthy();
+  });
+
   it('shows no progress before the start', async () => {
-    await renderWithProviders(<MatchHero {...heroProps({ score: 'vs', live: false, status: 'Geplant', progress: null })} />);
+    await renderWithProviders(<MatchHero {...heroProps({ score: 'vs', live: false, status: 'Geplant', progress: null, timeline: null })} />);
 
     expect(await screen.findByText('vs')).toBeTruthy();
     expect(screen.queryByText(/gespielt/)).toBeNull();
@@ -84,7 +92,16 @@ describe('MatchSection', () => {
     expect(await screen.findByText('Einzelspiele')).toBeTruthy();
     expect(screen.getByText('11:8 · 7:5 läuft')).toBeTruthy();
     expect(screen.getByText('offen')).toBeTruthy();
-    expect(screen.getByText('3:1')).toBeTruthy();
+    expect(screen.getByLabelText('3:1')).toBeTruthy();
+  });
+
+  it('shows both numbers of a finished match on their own', async () => {
+    await renderWithProviders(<MatchSection title="Einzelspiele" rows={[row({ result: '3:2', sets: ['11:7', '9:11', '11:6', '8:11', '11:9'] })]} live={false} />);
+
+    expect(await screen.findByText('3')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.getAllByLabelText('Sieger')).toHaveLength(1);
+    expect(screen.getByText('Stand 1:0')).toBeTruthy();
   });
 
   it('numbers doubles with a D prefix', async () => {

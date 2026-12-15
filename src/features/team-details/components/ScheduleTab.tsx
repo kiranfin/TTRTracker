@@ -12,6 +12,13 @@ import type { TeamContext, ScheduleSummary, TeamScheduleMatch } from '../types';
 import { formatDateLabel } from '../utils';
 import { styles } from '../styles';
 
+// Open matches carry their date in the date block, played ones in the meta line.
+function getMatchMeta(match: TeamScheduleMatch, language: ReturnType<typeof useI18n>['language']) {
+  const showDate = match.status !== 'scheduled' || !match.date;
+
+  return [showDate ? formatDateLabel(match.date, language) : undefined, match.roundName].filter(Boolean).join(' · ');
+}
+
 function MatchList({ matches, team }: { matches: TeamScheduleMatch[]; team: TeamContext }) {
   const { language } = useI18n();
 
@@ -35,7 +42,8 @@ function MatchList({ matches, team }: { matches: TeamScheduleMatch[]; team: Team
                   awayClub={clubForList(team.association, match.awayClubId)}
                   status={match.status}
                   time={match.time}
-                  meta={[formatDateLabel(match.date, language), match.roundName].filter(Boolean).join(' · ')}
+                  date={match.date}
+                  meta={getMatchMeta(match, language)}
                   highlightTeam={ownName}
                   onPress={
                     canOpen

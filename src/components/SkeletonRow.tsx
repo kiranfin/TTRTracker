@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Animated, DimensionValue, Easing, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { useReduceMotion } from '../hooks/useReduceMotion';
@@ -15,14 +15,13 @@ type SkeletonProps = {
   height?: number;
   // Round placeholder, e.g. for an avatar
   circle?: boolean;
-  // Placeholder color; defaults to the sunken surface. On the scoreboard pass the board line color.
+  // Placeholder color; defaults to the sunken surface. On the scoreboard pass its line color.
   color?: string;
   style?: StyleProp<ViewStyle>;
 };
 
-/** Placeholder block that breathes while content loads. Build loading states from these in the content's shape. */
-export function Skeleton({ width = '100%', height = LINE_HEIGHT, circle, color, style }: SkeletonProps) {
-  const { colors } = useTheme();
+// The breathing of every placeholder: full opacity and a bit lower, in a loop. Still when reduce motion is on.
+function useShimmer() {
   const opacity = useRef(new Animated.Value(1)).current;
   const reduceMotion = useReduceMotion();
 
@@ -44,6 +43,14 @@ export function Skeleton({ width = '100%', height = LINE_HEIGHT, circle, color, 
     return () => shimmer.stop();
   }, [opacity, reduceMotion]);
 
+  return opacity;
+}
+
+/** Placeholder block that breathes while content loads. Build loading states from these in the content's shape. */
+export function Skeleton({ width = '100%', height = LINE_HEIGHT, circle, color, style }: SkeletonProps) {
+  const { colors } = useTheme();
+  const opacity = useShimmer();
+
   return (
     <Animated.View
       accessibilityElementsHidden
@@ -59,6 +66,17 @@ export function Skeleton({ width = '100%', height = LINE_HEIGHT, circle, color, 
         style,
       ]}
     />
+  );
+}
+
+/** Lets any placeholder shape breathe like a `Skeleton`, e.g. a drawn line. Hidden from screen readers. */
+export function SkeletonPulse({ children }: { children: ReactNode }) {
+  const opacity = useShimmer();
+
+  return (
+    <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ opacity }}>
+      {children}
+    </Animated.View>
   );
 }
 

@@ -1,4 +1,4 @@
-import { getMatchProgress, getRowState } from './progress';
+import { getMatchProgress, getMatchTimeline, getRowState } from './progress';
 import type { MatchRow } from './types';
 
 function row(overrides: Partial<MatchRow>): MatchRow {
@@ -44,5 +44,22 @@ describe('getMatchProgress', () => {
     ];
 
     expect(getMatchProgress(rows, true)).toEqual({ played: 2, running: 1, total: 4 });
+  });
+});
+
+describe('getMatchTimeline', () => {
+  it('marks each match by its winner, a running match as running and the rest as open', () => {
+    const rows = [
+      row({ winner: 'home', result: '3:0' }),
+      row({ winner: 'guest', result: '1:3' }),
+      row({ sets: ['11:8'], result: '1:0' }),
+      row({}),
+    ];
+
+    expect(getMatchTimeline(rows, true)).toEqual(['home', 'guest', 'running', 'open']);
+  });
+
+  it('shows a scored match without a winner as open when the meeting is not live', () => {
+    expect(getMatchTimeline([row({ sets: ['11:8'], result: '1:1' })], false)).toEqual(['open']);
   });
 });

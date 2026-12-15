@@ -1,4 +1,5 @@
 import { getContrastRatio } from '@/src/theme/colorUtils';
+import { deriveAccentTokens } from '@/src/theme/accentTokens';
 import { darkPalette, lightPalette } from '@/src/theme/tokens';
 import { getSurface } from './theme';
 
@@ -7,10 +8,9 @@ const TEXT_CONTRAST = 4.5;
 const ACCENT_TEXT_CONTRAST = 3;
 
 describe('getSurface', () => {
-  it('draws the scoreboard from the board tokens, whatever the accent is', () => {
-    expect(getSurface('board', false, '#facc15').background).toBe(lightPalette.board);
-    expect(getSurface('board', true, '#111827').background).toBe(darkPalette.board);
-    expect(getSurface('board', false, '#1a5cd6').accentText).toBe(lightPalette.boardAccent);
+  it('draws the tint from the soft accent, like the scoreboard in the app', () => {
+    expect(getSurface('tint', false, '#facc15').background).toBe(deriveAccentTokens('#facc15', false, lightPalette).accentSoft);
+    expect(getSurface('tint', true, '#111827').background).toBe(deriveAccentTokens('#111827', true, darkPalette).accentSoft);
   });
 
   it('draws the plain surface from the surface token and follows the theme', () => {
@@ -20,7 +20,7 @@ describe('getSurface', () => {
 
   it.each(ACCENTS)('keeps text and accent text readable on both surfaces for %s', (accent) => {
     for (const dark of [false, true]) {
-      for (const kind of ['board', 'surface'] as const) {
+      for (const kind of ['tint', 'surface'] as const) {
         const surface = getSurface(kind, dark, accent);
 
         expect(getContrastRatio(surface.text, surface.background)).toBeGreaterThanOrEqual(TEXT_CONTRAST);

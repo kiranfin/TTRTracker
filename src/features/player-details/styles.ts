@@ -1,9 +1,13 @@
 import { StyleSheet } from 'react-native';
-import { space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
+import { radius, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 import { font } from '@/src/theme/typography';
 
 // Date block width (48) plus its gaps: matches and notes inside an expanded entry line up with the entry title.
 const HISTORY_INDENT = space[4] + 48 + space[3];
+
+// The record bar on the profile: wins and losses as two rounded parts with a small gap
+const RECORD_BAR_HEIGHT = 10;
+const RECORD_BAR_GAP = 3;
 
 export const styles = StyleSheet.create({
     content: {
@@ -70,33 +74,43 @@ export const styles = StyleSheet.create({
         minHeight: 36,
     },
 
-    ttrCardWrap: {
+    figures: {
+        gap: space[4],
+    },
+    figurePair: {
+        flexDirection: 'row',
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        paddingVertical: space[3],
+    },
+    figure: {
+        flex: 1,
+        minWidth: 0,
+        gap: space.half,
+    },
+    figureFirst: {
+        paddingRight: space[4],
+    },
+    figureDivided: {
+        borderLeftWidth: 1,
+        paddingLeft: space[4],
+    },
+    record: {
+        gap: space[2],
+    },
+    recordHead: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
         gap: space[3],
     },
-    ttrCard: {
-        padding: space[4],
-        gap: space[2],
-    },
-    ttrCardHead: {
+    recordBar: {
         flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: space[2],
+        gap: RECORD_BAR_GAP,
+        height: RECORD_BAR_HEIGHT,
     },
-    ttrLabel: {
-        flexShrink: 1,
-    },
-    ttrRow: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: space[3],
-    },
-    ttrActions: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: space[2],
-        paddingTop: space[1],
+    recordPart: {
+        borderRadius: radius.full,
     },
 
     chartCard: {

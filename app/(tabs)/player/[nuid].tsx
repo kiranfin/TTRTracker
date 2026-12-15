@@ -6,7 +6,7 @@ import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
 import { Screen } from '@/src/components/Screen';
 import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
-import { StatGrid, StatStrip } from '@/src/components/StatStrip';
+import { StatGrid } from '@/src/components/StatStrip';
 import { MyttConnectNotice } from '@/src/features/mytt';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
@@ -18,7 +18,6 @@ import { styles } from '../../../src/features/player-details/styles';
 import { SkeletonList } from '@/src/components/SkeletonRow';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import {
-    formatOptionalNumber,
     formatSignedAverage,
     formatSignedNumber,
     isFiniteNumber,
@@ -79,6 +78,17 @@ export default function PlayerDetailsScreen() {
         ? peakDate.toLocaleDateString(language === 'de' ? 'de-DE' : 'en-GB', { month: 'short', year: 'numeric' }).replace('.', '')
         : undefined;
     const lost = stats.ratedMatchCount - stats.matchesWon;
+    const showHistory = !loading && !error && (!unavailableReason || historyIsEstimated);
+    const figures = showHistory
+        ? {
+            qTtr: isFiniteNumber(qTtr) ? qTtr : undefined,
+            maxTtr: isFiniteNumber(maxTtr) ? maxTtr : undefined,
+            maxDateLabel: peakHelper,
+            wins: stats.matchesWon,
+            losses: lost,
+            winRate: isFiniteNumber(stats.winRate) ? stats.winRate : undefined,
+        }
+        : null;
 
     return (
         <Screen>
@@ -91,6 +101,11 @@ export default function PlayerDetailsScreen() {
                     right={
                         <>
                             <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={sharePlayer} />
+                            <HeaderIconButton
+                                icon="swap-horizontal"
+                                accessibilityLabel={hasMePlayer && !isMeProfile ? t('player.compareWithMe') : t('player.compareAction')}
+                                onPress={openCompare}
+                            />
                             <StarButton
                                 active={isFavoritePlayer}
                                 accessibilityLabel={isFavoritePlayer ? t('favorites.removeFavorite') : t('player.addFavorite')}
@@ -128,26 +143,24 @@ export default function PlayerDetailsScreen() {
                     onClaimProfile={canClaimProfile ? () => { toggleMeProfile().catch(() => undefined); } : undefined}
                 />
 
-                {!loading ? (
-                    <PlayerTtrCard
-                        ttr={currentTtr}
-                        ttrDate={history?.ttrDate}
-                        ttrSource={ttrSource}
-                        monthlyDelta={monthlyDelta}
-                        isMeProfile={isMeProfile}
-                        compareLabel={hasMePlayer && !isMeProfile ? t('player.compareWithMe') : t('player.compareAction')}
-                        onCompare={openCompare}
-                    />
-                ) : null}
+                <PlayerTtrCard
+                    ttr={currentTtr}
+                    ttrDate={history?.ttrDate}
+                    ttrSource={ttrSource}
+                    monthlyDelta={monthlyDelta}
+                    figures={figures}
+                    loading={loading}
+                    isMeProfile={isMeProfile}
+                />
+                {!loading ? <DataFreshness freshness={freshness} /> : null}
 
                 {!loading && sharedBy ? (
                     <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>
                         {sharedBy.username ? t('player.sharedBy', { name: sharedBy.username }) : t('player.sharedByUnknown')}
                     </Text>
                 ) : null}
-                {!loading ? <DataFreshness freshness={freshness} /> : null}
 
-                {loading ? <SkeletonList count={3} /> : null}
+                {loading ? <SkeletonList count={2} /> : null}
                 {error ? <Banner tone="error" title={error} action={{ label: t('common.retry'), onPress: () => { onRefresh().catch(() => undefined); } }} /> : null}
 
                 {!loading && unavailableReason ? (
@@ -157,25 +170,11 @@ export default function PlayerDetailsScreen() {
                     />
                 ) : null}
 
-                {!loading && !error && (!unavailableReason || historyIsEstimated) ? (
+                {showHistory ? (
                     <>
                         {historyIsEstimated ? (
                             <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{estimatePending ? `${t('player.estimatedHistory')} ${t('player.estimatedHistoryPending')}` : t('player.estimatedHistory')}</Text>
                         ) : null}
-
-                        <StatStrip
-                            items={[
-                                { label: t('home.qTtr'), value: formatOptionalNumber(qTtr) },
-                                { label: t('home.bestValue'), value: formatOptionalNumber(maxTtr), helper: peakHelper },
-                                {
-                                    label: t('player.record'),
-                                    value: stats.ratedMatchCount > 0 ? `${stats.matchesWon}:${lost}` : '–',
-                                    helper: isFiniteNumber(stats.winRate)
-                                        ? t('player.winsPercent', { value: Math.round(stats.winRate) })
-                                        : undefined,
-                                },
-                            ]}
-                        />
 
                         <TtrChartCard range={chartRange} onRangeChange={setChartRange} events={chartEvents} />
 

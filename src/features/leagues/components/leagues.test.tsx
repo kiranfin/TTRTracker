@@ -4,6 +4,7 @@ import { renderWithProviders } from '../../../../test/renderWithProviders';
 import type { LeagueAssociation } from '@/src/types/tttracker';
 import { AssociationsSection } from './AssociationsSection';
 import { RankBadge } from './RankBadge';
+import { RankingsCard } from './RankingsCard';
 
 const associations: LeagueAssociation[] = [
   { id: 'a1', association: 'TTBW', shortName: 'TTBW', name: 'Tischtennis Baden-Württemberg' },
@@ -54,5 +55,33 @@ describe('RankBadge', () => {
     await renderWithProviders(<RankBadge league={league} />);
 
     expect(await screen.findByText('–')).toBeTruthy();
+  });
+});
+
+describe('RankingsCard', () => {
+  it('shows the place in Germany big and every other place in full', async () => {
+    await renderWithProviders(
+      <RankingsCard ranks={{ germany: 123456, germanyGender: 98765, gender: 'm', world: 1234567, club: 4, clubSize: 38 }} hasMe />,
+    );
+
+    expect(await screen.findByText('Dein Platz in Deutschland')).toBeTruthy();
+    expect(screen.getByText('123.456')).toBeTruthy();
+    expect(screen.getByText('98.765')).toBeTruthy();
+    expect(screen.getByText('1.234.567')).toBeTruthy();
+    expect(screen.getByText(' von 38')).toBeTruthy();
+  });
+
+  it('explains where to pick the own player when none is set', async () => {
+    await renderWithProviders(<RankingsCard ranks={null} hasMe={false} />);
+
+    expect(await screen.findByText('Alle Spieler nach Q-TTR')).toBeTruthy();
+    expect(screen.getByText(/Das bin ich/)).toBeTruthy();
+  });
+
+  it('leaves out the hint when the own places could not be loaded', async () => {
+    await renderWithProviders(<RankingsCard ranks={null} hasMe />);
+
+    expect(await screen.findByText('Alle Spieler nach Q-TTR')).toBeTruthy();
+    expect(screen.queryByText(/Das bin ich/)).toBeNull();
   });
 });

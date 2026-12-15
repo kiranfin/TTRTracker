@@ -10,6 +10,7 @@ const baseProps = {
   winRate: 58,
   delta30: 24,
   series: [1500, 1520, 1587],
+  goal: null,
   loading: false,
   error: null,
   onOpenProfile: jest.fn(),
@@ -24,6 +25,26 @@ describe('MeHeroCard', () => {
     expect(screen.getByText('1562')).toBeTruthy();
     expect(screen.getByText('1601')).toBeTruthy();
     expect(screen.getByText('58 %')).toBeTruthy();
+  });
+
+  it('shows the way to the TTR goal when one is set', async () => {
+    await renderWithProviders(<MeHeroCard {...baseProps} goal={{ goal: 1650, reached: false, remaining: 63, fraction: 0.6 }} />);
+
+    expect(await screen.findByText('Ziel 1650')).toBeTruthy();
+    expect(screen.getByText('noch 63')).toBeTruthy();
+  });
+
+  it('says reached once the goal is met', async () => {
+    await renderWithProviders(<MeHeroCard {...baseProps} goal={{ goal: 1550, reached: true, remaining: 0, fraction: 1 }} />);
+
+    expect(await screen.findByText('Erreicht')).toBeTruthy();
+  });
+
+  it('shows no goal bar without a goal', async () => {
+    await renderWithProviders(<MeHeroCard {...baseProps} />);
+
+    expect(await screen.findByText('1587')).toBeTruthy();
+    expect(screen.queryByText(/Ziel/)).toBeNull();
   });
 
   it('opens the profile when the card is pressed', async () => {

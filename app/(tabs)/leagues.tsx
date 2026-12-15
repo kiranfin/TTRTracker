@@ -55,7 +55,7 @@ export default function LeaguesScreen() {
               right={<Chip label={t('leagues.seasonLabel', { season: formatSeasonLong(season) })} onPress={() => setSeasonSheetOpen(true)} />}
           />
 
-          <RankingsCard ranks={myRanks.ranks} />
+          <RankingsCard ranks={myRanks.ranks} hasMe={myRanks.hasMe} />
 
           <MyLeaguesSection leagues={leagues.myLeagues} getStanding={leagues.getStanding} onOpen={leagues.openMyLeague} />
 

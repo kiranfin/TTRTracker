@@ -147,6 +147,17 @@ export function formatRank(value: number | null | undefined, language: string) {
   return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, language === 'de' ? '.' : ',');
 }
 
+// Width of one character of a rank in the row style (17 pt tabular figures) with some room, and the narrowest column
+const RANK_CHAR_WIDTH = 11;
+export const RANK_COLUMN_MIN_WIDTH = 52;
+
+/** Width of the rank column, so the longest rank shown ("12.345") fits on one line in every row. */
+export function getRankColumnWidth(ranks: (number | null | undefined)[], language: string) {
+  const longest = ranks.reduce<number>((max, rank) => Math.max(max, formatRank(rank, language).length), 0);
+
+  return Math.max(RANK_COLUMN_MIN_WIDTH, Math.ceil(longest * RANK_CHAR_WIDTH));
+}
+
 export function entryName(entry: AndroRankingEntry) {
   const full = entry.full_name?.trim();
 

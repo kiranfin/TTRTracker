@@ -12,9 +12,6 @@ export const sectionStyles = StyleSheet.create({
   section: {
     gap: space[2],
   },
-  hint: {
-    paddingHorizontal: space[1],
-  },
   segment: {
     paddingHorizontal: space[4],
     paddingVertical: space[3],

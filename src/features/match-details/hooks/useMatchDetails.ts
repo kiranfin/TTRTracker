@@ -21,7 +21,7 @@ import { buildMatchEvent } from '@/src/features/calendar/event';
 import { deviceLivePollDelay, FOLLOW_BEFORE_START_MS, getPollWindowEnd } from '@/src/utils/liveMeetings';
 import type { StartFollowInput } from '@/src/features/live-follow/api';
 import { buildMatchRouteParams } from '../navigation';
-import { getMatchProgress } from '../progress';
+import { getMatchProgress, getMatchTimeline } from '../progress';
 import { devOr } from '@/src/utils/errorText';
 import { buildShareUrl, withShareLink } from '@/src/utils/shareLinks';
 
@@ -228,6 +228,7 @@ export function useMatchDetails() {
 
   const isLive = Boolean(meeting?.live);
   const progress = getMatchProgress(lines, isLive);
+  const timeline = useMemo(() => getMatchTimeline([...doubles, ...singles], isLive), [doubles, singles, isLive]);
 
   const homeWon = homeMatches !== undefined && guestMatches !== undefined && homeMatches > guestMatches;
   const awayWon = homeMatches !== undefined && guestMatches !== undefined && guestMatches > homeMatches;
@@ -360,6 +361,7 @@ export function useMatchDetails() {
     summaryStats,
     isLive,
     progress,
+    timeline,
     shareMatch,
     calendarEvent,
     addToCalendar,

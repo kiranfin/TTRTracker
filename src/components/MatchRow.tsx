@@ -3,11 +3,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '../i18n/I18nProvider';
 import { radius, size, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { displayText, font, numeralText, typeStyles } from '../theme/typography';
+import { displayText, font, typeStyles } from '../theme/typography';
 import type { ScheduleMatchStatus } from '../types/tttracker';
 import { ClubLogo } from './ClubLogo';
 import { DateBlock } from './DateBlock';
 import { LiveDot } from './LiveDot';
+import { ScorePair } from './ScorePair';
 
 // Club of one side, only for the small logo before the team name
 export type MatchRowClub = {
@@ -91,7 +92,7 @@ export function ResultMarker({ result }: { result: MatchResult }) {
   );
 }
 
-/** Match row for schedules and results: marker or date, both teams (winner in semibold), score on the right. */
+/** Match row for schedules and results: marker or date, both teams (winner in semibold, loser quieter), score on the right. */
 export function MatchRow({
   homeTeam,
   awayTeam,
@@ -126,14 +127,17 @@ export function MatchRow({
       <ClubLogo organization={club.organization} clubNumber={club.clubNumber} size={LOGO_SIZE} fallback="none" />
     ) : null;
 
-  const teamLine = (team: string, club: MatchRowClub | undefined, wins: boolean) => (
+  // The losing side is quieter; the own team keeps its accent color.
+  const teamColor = (team: string, loses: boolean) => (isOwn(team) ? colors.accentInk : loses ? colors.inkMuted : colors.ink);
+
+  const teamLine = (team: string, club: MatchRowClub | undefined, wins: boolean, loses: boolean) => (
     <View style={styles.team}>
       {logo(club)}
       <Text
         style={[
           typeStyles.body,
           styles.teamName,
-          { color: isOwn(team) ? colors.accentInk : colors.ink, ...font(wins || isOwn(team) ? '600' : '400') },
+          { color: teamColor(team, loses), ...font(wins || isOwn(team) ? '600' : '400') },
         ]}
         numberOfLines={1}
       >
@@ -142,9 +146,6 @@ export function MatchRow({
     </View>
   );
 
-  // The side that lost is quieter; a running match shows its score in the live color (next to the Live label).
-  const scoreColor = (otherWins: boolean) => (live ? colors.live : otherWins ? colors.inkSubtle : colors.ink);
-
   const content = (
     <>
       <View style={styles.line}>
@@ -152,8 +153,8 @@ export function MatchRow({
         {!result && status === 'scheduled' && date ? <DateBlock date={date} /> : null}
 
         <View style={styles.teams}>
-          {teamLine(homeTeam, homeClub, homeWins)}
-          {teamLine(awayTeam, awayClub, awayWins)}
+          {teamLine(homeTeam, homeClub, homeWins, awayWins)}
+          {teamLine(awayTeam, awayClub, awayWins, homeWins)}
         </View>
 
         {showScore ? (
@@ -164,8 +165,12 @@ export function MatchRow({
                 <Text style={[typeStyles.caption, { color: colors.live }]}>{t(statusKeys.live)}</Text>
               </View>
             ) : null}
-            <Text style={[styles.score, { color: scoreColor(awayWins) }]}>{homeScore ?? '-'}</Text>
-            <Text style={[styles.score, { color: scoreColor(homeWins) }]}>{awayScore ?? '-'}</Text>
+            <ScorePair
+              home={homeScore ?? '-'}
+              guest={awayScore ?? '-'}
+              winner={homeWins ? 'home' : awayWins ? 'guest' : null}
+              live={live}
+            />
           </View>
         ) : (
           <Text style={[typeStyles.numRow, { color: status === 'scheduled' ? colors.ink : colors.inkMuted }]} numberOfLines={1}>
@@ -236,9 +241,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[1],
-  },
-  score: {
-    ...numeralText(17),
-    textAlign: 'right',
   },
 });

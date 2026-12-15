@@ -40,7 +40,7 @@ function getStreakText(env: WidgetEnv, season: WidgetSeason) {
 
 export function SeasonWidget({ env, dark, width, height }: Props) {
   const { snapshot, t } = env;
-  const s: Surface = getSurface('board', dark, env.accent);
+  const s: Surface = getSurface('tint', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const click = getProfileClick(snapshot);
   const problem = getMeProblem(env);

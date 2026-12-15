@@ -1,7 +1,7 @@
 'use no memo';
 
-import { deriveAccentTokens } from '@/src/theme/accentTokens';
-import { mixColors, withAlpha } from '@/src/theme/colorUtils';
+import { deriveAccentTokens, getTintLine } from '@/src/theme/accentTokens';
+import { mixColors } from '@/src/theme/colorUtils';
 import { getPalette } from '@/src/theme/tokens';
 
 // Spacing and type sizes of the widgets, from the shared CSS of the design canvas. Widgets do not know `color-mix`,
@@ -25,7 +25,7 @@ export const FONT = {
   meta: 11,
 } as const;
 
-export type SurfaceKind = 'board' | 'surface';
+export type SurfaceKind = 'tint' | 'surface';
 
 export type Surface = {
   kind: SurfaceKind;
@@ -33,7 +33,7 @@ export type Surface = {
   text: string;
   muted: string;
   line: string;
-  // Color of the heading (label): muted on the board, accent ink on the surface
+  // Color of the heading (label): muted on the tint, accent ink on the surface
   label: string;
   // Accent as text on the background (adjusted for contrast)
   accentText: string;
@@ -60,42 +60,43 @@ export type Surface = {
 };
 
 /**
- * The background of a widget. The scoreboard (`board`) shows data about the user (TTR, combo, season), the plain
- * `surface` shows club and league things and the goal. Both follow the system theme; the board is dark in both.
+ * The background of a widget. The accent `tint` (like the scoreboard in the app) shows data about the user (TTR,
+ * combo, season), the plain `surface` shows club and league things and the goal. Both follow the system theme.
  */
 export function getSurface(kind: SurfaceKind, dark: boolean, savedAccent: string): Surface {
   const palette = getPalette(dark);
+  const accent = deriveAccentTokens(savedAccent, dark, palette);
 
-  if (kind === 'board') {
+  if (kind === 'tint') {
+    const line = getTintLine(accent.accent, palette.surface, dark);
+
     return {
       kind,
-      background: palette.board,
-      text: palette.onBoard,
-      muted: palette.boardMuted,
-      line: palette.boardLine,
-      label: palette.boardMuted,
-      accentText: palette.boardAccent,
-      pillBg: withAlpha(palette.onBoard, 0.12),
-      pillText: palette.boardPositive,
-      buttonBg: palette.boardAccent,
-      buttonText: palette.board,
-      tileBg: withAlpha(palette.onBoard, 0.12),
-      tileText: palette.onBoard,
-      rowBg: withAlpha(palette.onBoard, 0.12),
-      segWon: palette.boardPositive,
-      segLost: mixColors(palette.onBoard, palette.board, 0.4),
-      segOpen: palette.boardLine,
-      track: palette.boardLine,
-      verticalRule: palette.boardLine,
-      dotLost: palette.boardMuted,
-      up: palette.boardPositive,
-      down: palette.boardNegative,
-      live: palette.boardLive,
-      liveDot: palette.boardLive,
+      background: accent.accentSoft,
+      text: palette.ink,
+      muted: palette.inkMuted,
+      line,
+      label: palette.inkMuted,
+      accentText: accent.accentInk,
+      pillBg: palette.positiveSoft,
+      pillText: palette.positive,
+      buttonBg: accent.accent,
+      buttonText: accent.onAccent,
+      tileBg: palette.surface,
+      tileText: accent.accentInk,
+      rowBg: palette.surface,
+      segWon: accent.accent,
+      segLost: mixColors(accent.accent, palette.surface, 0.32),
+      segOpen: line,
+      track: line,
+      verticalRule: line,
+      dotLost: palette.inkMuted,
+      up: palette.positive,
+      down: palette.negative,
+      live: palette.live,
+      liveDot: palette.live,
     };
   }
-
-  const accent = deriveAccentTokens(savedAccent, dark, palette);
 
   return {
     kind,

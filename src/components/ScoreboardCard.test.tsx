@@ -32,6 +32,16 @@ describe('ScoreboardCard', () => {
     expect(await screen.findByText('–')).toBeTruthy();
   });
 
+  it('shows placeholders instead of the key figures while loading', async () => {
+    await renderWithProviders(
+      <ScoreboardCard label="Dein TTR" value={1587} stats={[{ label: 'Q-TTR', value: '1562' }]} loading />,
+    );
+
+    expect(await screen.findByText('Dein TTR')).toBeTruthy();
+    expect(screen.queryByText('Q-TTR')).toBeNull();
+    expect(screen.queryByText('1562')).toBeNull();
+  });
+
   it('hides the number while loading', async () => {
     await renderWithProviders(<ScoreboardCard label="Dein TTR" value={1587} loading />);
 

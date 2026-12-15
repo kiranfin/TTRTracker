@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
@@ -7,7 +7,6 @@ import { SwitchRow } from '@/src/components/SwitchRow';
 import { languageOptions } from '@/src/i18n';
 import { findAccentPreset } from '@/src/theme/accents';
 import { ThemeMode, useTheme } from '@/src/theme/ThemeProvider';
-import { typeStyles } from '@/src/theme/typography';
 import type { SettingsSectionProps } from '../types';
 import { sectionStyles } from './sectionStyles';
 import { AccentValue, RowIcon, RowValue } from './SettingsRows';
@@ -16,7 +15,6 @@ import { AccentValue, RowIcon, RowValue } from './SettingsRows';
 export function AppearanceSection({ settings, openSheet }: SettingsSectionProps) {
   const { accent } = useTheme();
   const {
-    colors,
     t,
     mode,
     setMode,
@@ -77,6 +75,7 @@ export function AppearanceSection({ settings, openSheet }: SettingsSectionProps)
         <SwitchRow
           leading={<RowIcon icon="calendar-outline" />}
           title={t('settings.eventsWidget')}
+          subtitle={t('settings.eventsWidgetDescription')}
           value={eventsWidgetEnabled}
           onValueChange={(next) => {
             handleToggleEventsWidget(next).catch(() => undefined);
@@ -86,15 +85,13 @@ export function AppearanceSection({ settings, openSheet }: SettingsSectionProps)
         <SwitchRow
           leading={<RowIcon icon="podium-outline" />}
           title={t('settings.rankBadges')}
+          subtitle={t('settings.rankBadgesDescription')}
           value={rankBadgesEnabled}
           onValueChange={(next) => {
             handleToggleRankBadges(next).catch(() => undefined);
           }}
         />
       </ListGroup>
-
-      <Text style={[typeStyles.bodySm, sectionStyles.hint, { color: colors.inkMuted }]}>{t('settings.eventsWidgetDescription')}</Text>
-      <Text style={[typeStyles.bodySm, sectionStyles.hint, { color: colors.inkMuted }]}>{t('settings.rankBadgesDescription')}</Text>
     </View>
   );
 }

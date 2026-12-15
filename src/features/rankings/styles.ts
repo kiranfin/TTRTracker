@@ -1,7 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { radius, size, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 
-export const RANK_COLUMN_WIDTH = 52;
 export const TTR_COLUMN_WIDTH = 50;
 
 export const styles = StyleSheet.create({
@@ -53,9 +52,6 @@ export const styles = StyleSheet.create({
     minHeight: size.touch + space[2],
     paddingHorizontal: space[4],
     paddingVertical: space[2],
-  },
-  rankCell: {
-    width: RANK_COLUMN_WIDTH,
   },
   playerCell: {
     flex: 1,
@@ -117,6 +113,9 @@ export const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: space[3],
+  },
+  placementRank: {
+    flexShrink: 1,
   },
   placementRows: {
     borderTopWidth: 1,

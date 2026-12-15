@@ -138,8 +138,10 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
 - Design system: [TT Tracker Design System](https://claude.ai/artifact/W3Avp2M7NwaGTem4gsz9TQ)
   (Claude Design System artifact). It is the source of truth for tokens and component design.
   Status: migrated (app and widgets). Decided: type
-  pairing Barlow Semi Condensed + Barlow; seven accent presets **in addition to** the free color
-  picker; scoreboard dark in both themes. Plan and per-phase status:
+  font Inter (one family, the font of the old design, replaced Barlow on 2026-12-15); seven accent presets **in addition to** the free color
+  picker; every scoreboard (home, own profile, match report, calculator) and the
+  TTR, combo and season widgets use the light accent tint (`accentSoft`, colors from `useScoreboardColors`, widget
+  surface `tint`); the navy board and its tokens are gone since 2026-12-15; `ink` is softened (light `#222b3a`, dark `#d5dce6`) so text does not glare; switches are the Material 3 look (`SwitchControl`). Plan and per-phase status:
   [docs/design-migration-plan.md](docs/design-migration-plan.md). All screens and shared components
   use tokens only; the old color, typography and spacing aliases are gone.
 - Screen mockups: [TT Tracker Screens](https://claude.ai/artifact/252sJg7BvY5GhJeKNx7Dpw)
@@ -153,7 +155,8 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
   `radius`, `size`, `TAB_BAR_CLEARANCE`), `motion.ts` (durations, easing, spring), `colorUtils.ts` as the
   only color math).
   Components: `src/components/`. Showcase: none yet.
-- Fonts: Barlow Semi Condensed (`displayFont`, headings and numbers) and Barlow (`font`).
+- Font: Inter (`@expo-google-fonts/inter`, 400 to 800), the same font as before the redesign. `displayFont` (headings and numbers) and `font` (text)
+  both use it; keep calling the right one so the two roles stay apart. Results use `ScorePair`.
 - Color keys are the design system names (`canvas`, `surface`, `ink`, `inkMuted`, `line`, `accent`,
   `accentSoft`, `negative`, ...). Use `typeStyles` for text and `space` / `radius` for layout; never
   reintroduce the old names (`colors.background/card/text/primary`, `typography`, `numeric`, `spacing`).

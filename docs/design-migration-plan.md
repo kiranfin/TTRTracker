@@ -31,7 +31,7 @@ and mockups of every screen were made and approved step by step:
 | Topic | Decision |
 | --- | --- |
 | Type | Option A: **Barlow Semi Condensed** (`display`: headings, all numbers) + **Barlow** (`text`) |
-| Scoreboard | Dark navy `board` surface in **both** themes (own TTR hero, live match report, calculator total, TTR and season widgets). Other players' TTR uses a normal `surface` card |
+| Scoreboard | Light accent tint (`accentSoft`) in both themes (own TTR hero, live match report, calculator total, TTR, combo and season widgets). Replaced the dark navy `board` on 2026-12-15. Other players' TTR uses a normal `surface` card |
 | Accent | 7 tuned presets **plus** the free color picker ("Eigene"). No feature is removed |
 | Presets | Tischblau `#1a5cd6`/`#5b9bff`, Hallengrün `#11753a`/`#4fd987`, Pink `#b8216b`/`#ff7ab8`, Violett `#6d3fd1`/`#a98bff`, Petrol `#0b6f7c`/`#4cc7d6`, Graphit `#3d4a5f`/`#a9b6cb`, Orange `#c2410c`/`#ff8f5a` (light/dark) |
 | Old accents | Only exact old preset values are migrated: `#2563eb`→Tischblau, `#0f766e`→Petrol, `#7c3aed`→Violett, `#ea580c`→Orange, legacy `green #16a34a`→Hallengrün, `pink #db2777`→Pink. Every other saved custom color stays unchanged |

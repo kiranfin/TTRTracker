@@ -27,6 +27,7 @@ import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
 import { getFreshness, type Freshness } from '@/src/utils/staleness';
 import type { HomeClubMatch, MyttExpiredShowing } from '../types';
 import { compareMatchesNewestFirst, compareMatchesOldestFirst, formatPersonName, getCurrentBackendSeason, getDefaultSeasonDateRange, getFirstName, getPlayerHistoryData, getTtrDeltaSince, getTtrSeries, getWinRatePercent, isCompletedClubMatch, isUpcomingClubMatch, normalizeHomeClubSchedule, parseOptionalNumber } from '../utils';
+import { useHomeGoal } from './useHomeGoal';
 import { describeApiError } from '@/src/utils/apiErrors';
 
 export function useHome() {
@@ -345,6 +346,7 @@ export function useHome() {
       parseOptionalNumber(meApiHistoryData?.maxTtr);
 
   const events = meHistory?.events;
+  const goal = useHomeGoal(events, currentTtr);
 
   const recentEvents = useMemo(() => {
     return [...(events ?? [])].reverse().slice(0, 3);
@@ -550,6 +552,7 @@ export function useHome() {
     recentEvents,
     ttrSeries,
     ttrDelta30,
+    goal,
     winRate,
     meLoading,
     meError,

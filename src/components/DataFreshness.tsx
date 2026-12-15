@@ -10,8 +10,6 @@ import { formatAge, type Freshness } from '../utils/staleness';
 type DataFreshnessProps = {
   // Age of the shown data; null hides the line (no age known).
   freshness: Freshness | null;
-  // On the dark scoreboard: board colors instead of the surface colors.
-  onBoard?: boolean;
 };
 
 const ICON_SIZE = 14;
@@ -20,13 +18,13 @@ const ICON_SIZE = 14;
  * Always shows how old the data is ("Stand: vor 5 Minuten"). When it comes from the last known state because
  * myTischtennis does not deliver, a note says it may be outdated (warning color, never color alone).
  */
-export function DataFreshness({ freshness, onBoard = false }: DataFreshnessProps) {
+export function DataFreshness({ freshness }: DataFreshnessProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
 
   if (!freshness) return null;
 
-  const color = onBoard ? colors.boardMuted : freshness.stale ? colors.warning : colors.inkMuted;
+  const color = freshness.stale ? colors.warning : colors.inkMuted;
   const age = formatAge(t, freshness.since);
 
   return (

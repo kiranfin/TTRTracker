@@ -30,6 +30,7 @@ export default function HomeScreen() {
     maxTtr,
     recentEvents,
     ttrSeries,
+    goal,
     ttrDelta30,
     winRate,
     meLoading,
@@ -74,6 +75,7 @@ export default function HomeScreen() {
                     winRate={winRate}
                     delta30={ttrDelta30}
                     series={ttrSeries}
+                    goal={goal}
                     loading={meLoading}
                     error={meError}
                     freshness={meFreshness}

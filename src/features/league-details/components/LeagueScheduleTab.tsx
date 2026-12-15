@@ -22,6 +22,13 @@ export function openLeagueMatch(match: ScheduleMatch, league?: LeagueInfo) {
     return () => openMatch(match, league);
 }
 
+// Open matches carry their date in the date block, played ones in the meta line.
+function getMatchMeta(match: ScheduleMatch, language: ReturnType<typeof useI18n>['language']) {
+    const showDate = match.status !== 'scheduled' || !match.date;
+
+    return [showDate ? formatDateLabel(match.date, language) : undefined, match.roundName].filter(Boolean).join(' · ');
+}
+
 /** Matches of one group (a day or a state) as rows of the match list. */
 export function LeagueMatchGroup({
                                      matches,
@@ -47,7 +54,8 @@ export function LeagueMatchGroup({
                     awayClub={clubForList(league.association ?? match.association, match.awayClubId)}
                     status={match.status}
                     time={match.time}
-                    meta={[formatDateLabel(match.date, language), match.roundName].filter(Boolean).join(' · ')}
+                    date={match.date}
+                    meta={getMatchMeta(match, language)}
                     highlightTeam={ownClubName && match.homeTeam.includes(ownClubName) ? match.homeTeam : ownClubName && match.awayTeam.includes(ownClubName) ? match.awayTeam : undefined}
                     onPress={openLeagueMatch(match, league)}
                 />

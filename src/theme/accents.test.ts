@@ -111,7 +111,7 @@ describe('custom accents', () => {
 });
 
 describe('palette contrast', () => {
-  describe.each(THEMES)('$name', ({ palette }) => {
+  describe.each(THEMES)('$name', ({ isDark, palette }) => {
     it('keeps ink text at 4.5:1 on every neutral surface', () => {
       (['ink', 'inkMuted', 'inkSubtle'] as const).forEach((text) => {
         (['canvas', 'surface', 'surfaceSunken'] as const).forEach((background) => {
@@ -125,12 +125,15 @@ describe('palette contrast', () => {
       expect(getContrastRatio(palette.lineStrong, palette.surface)).toBeGreaterThanOrEqual(3);
     });
 
-    it('keeps board text at 4.5:1 on the board', () => {
-      (['onBoard', 'boardMuted', 'boardAccent', 'boardPositive', 'boardNegative', 'boardLive'] as const).forEach(
-        (text) => {
-          expect(getContrastRatio(palette[text], palette.board)).toBeGreaterThanOrEqual(4.5);
-        },
-      );
+    it('keeps text at 4.5:1 on the accent tinted scoreboard for every accent', () => {
+      [...ACCENT_PRESETS.map((preset) => preset.light), ...sampleCustomColors(40)].forEach((saved) => {
+        const { accentSoft, accentInk } = deriveAccentTokens(saved, isDark, palette);
+
+        (['ink', 'inkMuted'] as const).forEach((text) => {
+          expect(getContrastRatio(palette[text], accentSoft)).toBeGreaterThanOrEqual(4.5);
+        });
+        expect(getContrastRatio(accentInk, accentSoft)).toBeGreaterThanOrEqual(4.5);
+      });
     });
 
     it('keeps status text at 4.5:1 on its soft background', () => {

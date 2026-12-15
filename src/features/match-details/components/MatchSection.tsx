@@ -1,11 +1,14 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 import { ListGroup } from '@/src/components/ListGroup';
+import { ScorePair } from '@/src/components/ScorePair';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { openPlayerProfile } from '@/src/navigation/openPlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { font, typeStyles } from '@/src/theme/typography';
 import { getRowState } from '../progress';
+import { splitScore } from '../score';
 import type { MatchPlayer, MatchRowWithScore, MeetingClub } from '../types';
 import { styles } from '../styles';
 
@@ -16,13 +19,26 @@ type PlayerNamesProps = {
   muted: boolean;
 };
 
-// Names of one side on one line ("Müller / Krüger"). Players with a nuid are tappable one by one, the look stays the same.
+const TROPHY_SIZE = 14;
+
+// Names of one side on one line ("Müller / Krüger"), the winning side with a trophy in front. Players with a nuid are
+// tappable one by one, the look stays the same.
 function PlayerNames({ players, club, won, muted }: PlayerNamesProps) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   const textStyle = [typeStyles.body, { color: muted ? colors.inkMuted : colors.ink, ...font(won ? '600' : '400') }];
 
   return (
     <View style={styles.playerNames}>
+      {won ? (
+        <Ionicons
+          name="trophy"
+          size={TROPHY_SIZE}
+          color={colors.accentInk}
+          style={styles.trophy}
+          accessibilityLabel={t('match.winner')}
+        />
+      ) : null}
       {players.map((player, index) => {
         const label = (
           <Text style={textStyle} numberOfLines={1}>
@@ -75,8 +91,24 @@ type MatchLineProps = {
   awayClub?: MeetingClub;
 };
 
-// One match: number, both sides stacked with the sets below, the result on the right. A running match is tinted
-// and says "läuft" in words, so the live state never rests on color alone.
+type MatchResultProps = {
+  result: string;
+  winner: MatchRowWithScore['winner'];
+  running: boolean;
+};
+
+// The result as two numbers, or the raw text when it is not a pair.
+function MatchResult({ result, winner, running }: MatchResultProps) {
+  const { colors } = useTheme();
+  const score = splitScore(result);
+
+  if (!score) return <Text style={[typeStyles.numLg, { color: running ? colors.live : colors.ink }]}>{result}</Text>;
+
+  return <ScorePair home={score.home} guest={score.guest} winner={winner} live={running} />;
+}
+
+// One match: number, both sides stacked (the loser quieter) with the sets below, the result on the right. A running
+// match is tinted and says "läuft" in words, so the live state never rests on color alone.
 function MatchLine({ row, label, live, homeClub, awayClub }: MatchLineProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -93,8 +125,8 @@ function MatchLine({ row, label, live, homeClub, awayClub }: MatchLineProps) {
       <Text style={[typeStyles.numRow, styles.matchNumber, { color: running ? colors.live : colors.inkMuted }]}>{label}</Text>
 
       <View style={styles.matchTeams}>
-        <PlayerNames players={row.homePlayers} club={homeClub} won={row.winner === 'home'} muted={open} />
-        <PlayerNames players={row.awayPlayers} club={awayClub} won={row.winner === 'guest'} muted={open} />
+        <PlayerNames players={row.homePlayers} club={homeClub} won={row.winner === 'home'} muted={open || row.winner === 'guest'} />
+        <PlayerNames players={row.awayPlayers} club={awayClub} won={row.winner === 'guest'} muted={open || row.winner === 'home'} />
         {setsText ? (
           <Text style={[typeStyles.caption, { color: accent }]} numberOfLines={1}>
             {setsText}
@@ -107,7 +139,7 @@ function MatchLine({ row, label, live, homeClub, awayClub }: MatchLineProps) {
           <Text style={[typeStyles.bodySm, font('500'), { color: colors.inkMuted }]}>{t('match.open')}</Text>
         ) : (
           <>
-            <Text style={[typeStyles.numMd, { color: running ? colors.live : colors.ink }]}>{row.result}</Text>
+            <MatchResult result={row.result} winner={row.winner} running={running} />
             <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>{t('match.standing', { score: row.runningScore })}</Text>
           </>
         )}

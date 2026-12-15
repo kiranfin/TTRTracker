@@ -1,51 +1,36 @@
 import type { TextStyle } from 'react-native';
 
-// Barlow (text) and Barlow Semi Condensed (display: headings and all numbers) are loaded in app/_layout.tsx.
+// Inter (the font of the old design) is the one family of the app, loaded in app/_layout.tsx. Headings and numbers use the display helpers so
+// they can get their own face again later without touching every screen.
 // Every weight is its own font family, so never set fontWeight: use font('700') or displayFont('600').
-export const fontFamilies = {
-  text: {
-    regular: 'Barlow_400Regular',
-    medium: 'Barlow_500Medium',
-    semibold: 'Barlow_600SemiBold',
-    bold: 'Barlow_700Bold',
-  },
-  display: {
-    medium: 'BarlowSemiCondensed_500Medium',
-    semibold: 'BarlowSemiCondensed_600SemiBold',
-    bold: 'BarlowSemiCondensed_700Bold',
-  },
+const fontFamilies = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+  extrabold: 'Inter_800ExtraBold',
 } as const;
 
 export type FontWeightToken = '400' | '500' | '600' | '700' | '800' | '900';
 
-// Barlow has no heavier cut than bold in the app, so 800 and 900 resolve to bold.
-const textFamilyByWeight: Record<FontWeightToken, string> = {
-  '400': fontFamilies.text.regular,
-  '500': fontFamilies.text.medium,
-  '600': fontFamilies.text.semibold,
-  '700': fontFamilies.text.bold,
-  '800': fontFamilies.text.bold,
-  '900': fontFamilies.text.bold,
+// Only 400 to 800 are loaded, so 900 resolves to extra bold.
+const familyByWeight: Record<FontWeightToken, string> = {
+  '400': fontFamilies.regular,
+  '500': fontFamilies.medium,
+  '600': fontFamilies.semibold,
+  '700': fontFamilies.bold,
+  '800': fontFamilies.extrabold,
+  '900': fontFamilies.extrabold,
 };
 
-// The display face starts at medium, lighter weights resolve to medium.
-const displayFamilyByWeight: Record<FontWeightToken, string> = {
-  '400': fontFamilies.display.medium,
-  '500': fontFamilies.display.medium,
-  '600': fontFamilies.display.semibold,
-  '700': fontFamilies.display.bold,
-  '800': fontFamilies.display.bold,
-  '900': fontFamilies.display.bold,
-};
-
-/** Text face (Barlow) in the given weight. */
+/** Text face in the given weight. */
 export function font(weight: FontWeightToken = '400'): Pick<TextStyle, 'fontFamily'> {
-  return { fontFamily: textFamilyByWeight[weight] };
+  return { fontFamily: familyByWeight[weight] };
 }
 
-/** Display face (Barlow Semi Condensed) in the given weight: headings and numbers. */
+/** Display face in the given weight: headings and numbers. Starts at medium, lighter weights resolve to medium. */
 export function displayFont(weight: FontWeightToken = '600'): Pick<TextStyle, 'fontFamily'> {
-  return { fontFamily: displayFamilyByWeight[weight] };
+  return { fontFamily: familyByWeight[weight === '400' ? '500' : weight] };
 }
 
 export const tabularNums: Pick<TextStyle, 'fontVariant'> = {

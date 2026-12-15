@@ -32,3 +32,15 @@ export function getMatchProgress(rows: MatchRow[], live: boolean): MatchProgress
     total: rows.length,
   };
 }
+
+/** One square of the meeting timeline: who won the match, or that it is still running or open. */
+export type MatchTimelineCell = 'home' | 'guest' | 'running' | 'open';
+
+/** The matches in the order they are played (doubles first), as squares for the timeline on the scoreboard. */
+export function getMatchTimeline(rows: MatchRow[], live: boolean): MatchTimelineCell[] {
+  return rows.map((row) => {
+    if (row.winner) return row.winner;
+
+    return getRowState(row, live) === 'running' ? 'running' : 'open';
+  });
+}

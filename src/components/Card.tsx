@@ -11,7 +11,7 @@ type CardProps = {
   onPress?: () => void;
 };
 
-/** Content surface with a hairline border. Cards carry no shadow, only the scoreboard and the tab bar do. */
+/** Content surface with a hairline border. Cards carry no shadow, only the tab bar does. */
 export function Card({ children, style, pressable, onPress }: CardProps) {
   const { colors, isDark } = useTheme();
   const base = { backgroundColor: colors.surface, borderColor: colors.line };

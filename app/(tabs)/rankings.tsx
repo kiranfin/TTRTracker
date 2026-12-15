@@ -27,7 +27,7 @@ import { type RankedEntry, useAndroRanking } from '../../src/features/rankings/h
 import { useRankingFilter } from '../../src/features/rankings/hooks/useRankingFilter';
 import { styles } from '../../src/features/rankings/styles';
 import type { RankingFilter } from '../../src/features/rankings/types';
-import { countActiveFilters, isDefaultFilter } from '../../src/features/rankings/utils';
+import { countActiveFilters, getRankColumnWidth, isDefaultFilter } from '../../src/features/rankings/utils';
 
 // The number of places myTischtennis shows per filter without a login.
 const RANKING_LIMIT = 300;
@@ -41,7 +41,7 @@ type ListItem = { kind: 'header' } | ({ kind: 'row' } & RankedEntry);
 
 export default function RankingsScreen() {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const listRef = useRef<FlatList<ListItem>>(null);
 
   // Opened from another profile ("Show in ranking"): the placement then belongs to that player.
@@ -157,10 +157,11 @@ export default function RankingsScreen() {
   );
 
   const lastIndex = items.length - 1;
+  const rankWidth = useMemo(() => getRankColumnWidth(ranking.entries.map((item) => item.rank), language), [language, ranking.entries]);
 
   const renderItem = useCallback(
       ({ item, index }: { item: ListItem; index: number }) => {
-        if (item.kind === 'header') return showTable ? <RankingTableHeader framed /> : <View />;
+        if (item.kind === 'header') return showTable ? <RankingTableHeader framed rankWidth={rankWidth} /> : <View />;
 
         return (
             <View style={{ opacity: ranking.loading ? LOADING_OPACITY : 1 }}>
@@ -170,12 +171,13 @@ export default function RankingsScreen() {
                   first={index === 1}
                   last={index === lastIndex}
                   highlighted={Boolean(subjectNuid) && item.entry.person_id === subjectNuid}
+                  rankWidth={rankWidth}
                   onPress={item.entry.person_id ? () => openEntry(item.entry) : undefined}
               />
             </View>
         );
       },
-      [lastIndex, openEntry, ranking.loading, showTable, subjectNuid],
+      [lastIndex, openEntry, rankWidth, ranking.loading, showTable, subjectNuid],
   );
 
   const header = (

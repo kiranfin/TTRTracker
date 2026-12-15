@@ -44,6 +44,7 @@ export default function MatchDetailsScreen() {
     summaryStats,
     isLive,
     progress,
+    timeline,
     shareMatch,
     calendarEvent,
     addToCalendar,
@@ -87,6 +88,7 @@ export default function MatchDetailsScreen() {
           onOpenTeam={openTeam}
           stats={summaryStats}
           progress={showLineup && progress.total > 0 ? progress : null}
+          timeline={showLineup ? timeline : null}
           freshness={ready ? freshness : null}
         />
 

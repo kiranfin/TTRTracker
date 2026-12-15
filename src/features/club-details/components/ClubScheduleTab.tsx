@@ -76,6 +76,7 @@ export function ClubScheduleTab({ club }: { club: ClubDetailsController }) {
                                 awayClub={clubForList(match.association, match.awayClubId, ownClub)}
                                 status={match.status}
                                 time={match.time}
+                                date={match.date}
                                 meta={match.leagueName || undefined}
                                 highlightTeam={match.clubTeamName}
                                 onPress={

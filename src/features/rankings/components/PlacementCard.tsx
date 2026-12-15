@@ -12,7 +12,7 @@ import type { AndroGender, AndroPlacementResponse, AndroRankingEntry } from '@/s
 import { hapticSelection } from '@/src/utils/haptics';
 import type { Freshness } from '@/src/utils/staleness';
 import { styles } from '../styles';
-import { formatRank } from '../utils';
+import { formatRank, getRankColumnWidth } from '../utils';
 import { RankingRow, RankingTableHeader } from './RankingTable';
 
 type PlacementCardProps = {
@@ -40,6 +40,8 @@ const NOTE_ICON_SIZE = 18;
 const CHEVRON_SIZE = 22;
 const LINK_HIT_SLOP = 8;
 const RANK_FONT_SIZE = 36;
+// A long place ("Platz 123.456") shrinks a little instead of being cut off
+const PLACEMENT_RANK_MIN_SCALE = 0.7;
 
 function LinkButton({ icon, label, onPress, busy }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; busy?: boolean }) {
   const { colors } = useTheme();
@@ -147,6 +149,8 @@ export function PlacementCard({
   const title = subjectName ? t('rankings.placementTitleOf', { name: subjectName }) : t('rankings.placementTitle');
   const scope = t(`rankings.placementScope.${gender}`);
 
+  const rankWidth = getRankColumnWidth(data.rows.map((row) => row.rank), language);
+
   return (
       <View style={[styles.placementCard, { backgroundColor: colors.accentSoft }]}>
         <Pressable
@@ -165,7 +169,12 @@ export function PlacementCard({
             </Text>
 
             <View style={styles.placementHeadTop}>
-              <Text style={[numeralText(RANK_FONT_SIZE), { color: colors.accentInk }]} numberOfLines={1}>
+              <Text
+                  style={[numeralText(RANK_FONT_SIZE), styles.placementRank, { color: colors.accentInk }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={PLACEMENT_RANK_MIN_SCALE}
+              >
                 {t('rankings.placementRank', { rank: formatRank(data.rank, language) })}
               </Text>
               {data.ttr !== null ? (
@@ -184,7 +193,7 @@ export function PlacementCard({
 
         {expanded ? (
             <View style={[styles.placementRows, { backgroundColor: colors.surface, borderTopColor: colors.line }]}>
-              {data.rows.length > 0 ? <RankingTableHeader /> : null}
+              {data.rows.length > 0 ? <RankingTableHeader rankWidth={rankWidth} /> : null}
 
               {data.rows.map((row, index) => (
                   <Fragment key={`${row.entry.person_id ?? 'row'}:${index}`}>
@@ -193,6 +202,7 @@ export function PlacementCard({
                         rank={row.rank}
                         entry={row.entry}
                         highlighted={row.is_self}
+                        rankWidth={rankWidth}
                         onPress={row.entry.person_id ? () => onPressEntry(row.entry) : undefined}
                     />
                   </Fragment>

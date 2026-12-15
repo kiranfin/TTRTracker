@@ -4,17 +4,19 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { typeStyles } from '@/src/theme/typography';
 import type { AndroRankingEntry } from '@/src/types/tttracker';
 import { styles } from '../styles';
-import { entryName, entryTtr, formatRank } from '../utils';
+import { entryName, entryTtr, formatRank, RANK_COLUMN_MIN_WIDTH } from '../utils';
 
 type RankingRowProps = {
   rank: number | null;
   entry: AndroRankingEntry;
   highlighted?: boolean;
   onPress?: () => void;
+  // Width of the rank column, the same in every row of a table (see getRankColumnWidth)
+  rankWidth?: number;
 };
 
 /** Rank, player with club below, Q-TTR. The own row is tinted with the soft accent. */
-export function RankingRow({ rank, entry, highlighted, onPress }: RankingRowProps) {
+export function RankingRow({ rank, entry, highlighted, onPress, rankWidth = RANK_COLUMN_MIN_WIDTH }: RankingRowProps) {
   const { colors } = useTheme();
   const { language } = useI18n();
   const ttr = entryTtr(entry);
@@ -24,7 +26,7 @@ export function RankingRow({ rank, entry, highlighted, onPress }: RankingRowProp
   const content = (
       <>
         <Text
-            style={[typeStyles.numRow, styles.rankCell, { color: highlighted ? colors.accentInk : colors.inkMuted }]}
+            style={[typeStyles.numRow, { width: rankWidth, color: highlighted ? colors.accentInk : colors.inkMuted }]}
             numberOfLines={1}
         >
           {formatRank(rank, language)}
@@ -62,7 +64,7 @@ export function RankingRow({ rank, entry, highlighted, onPress }: RankingRowProp
 }
 
 /** Header row of the table. In the list it stays at the top while scrolling, hence the upper corners and border. */
-export function RankingTableHeader({ framed }: { framed?: boolean }) {
+export function RankingTableHeader({ framed, rankWidth = RANK_COLUMN_MIN_WIDTH }: { framed?: boolean; rankWidth?: number }) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const label = [typeStyles.overline, { color: colors.inkSubtle }];
@@ -75,7 +77,7 @@ export function RankingTableHeader({ framed }: { framed?: boolean }) {
             framed && [styles.listHeaderFrame, { borderColor: colors.line }],
           ]}
       >
-        <Text style={[...label, styles.rankCell]} numberOfLines={1}>{t('rankings.columnRank')}</Text>
+        <Text style={[...label, { width: rankWidth }]} numberOfLines={1}>{t('rankings.columnRank')}</Text>
         <Text style={[...label, styles.playerCell]} numberOfLines={1}>{t('rankings.columnPlayer')}</Text>
         <Text style={[...label, styles.ttrCell]} numberOfLines={1}>{t('rankings.columnTtr')}</Text>
       </View>

@@ -110,7 +110,7 @@ describe('ConnectionsSection', () => {
       <WithSettings overrides={signedOut} render={(settings) => <ConnectionsSection settings={settings} openSheet={openSheet} />} />,
     );
 
-    expect(await screen.findByText(/Ein Konto brauchst du nur zum Teilen/)).toBeTruthy();
+    expect(await screen.findByText('Nur zum Teilen nötig, alles andere geht ohne Konto')).toBeTruthy();
     expect(screen.getByText('Nicht verbunden')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Freigaben'));

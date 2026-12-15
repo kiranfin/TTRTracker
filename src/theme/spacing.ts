@@ -72,7 +72,7 @@ const darkElevation: Elevation = {
   },
 };
 
-/** `raised`: scoreboard and floating tab bar. `overlay`: dialogs, sheets, menus, toasts. */
+/** `raised`: floating tab bar. `overlay`: dialogs, sheets, menus, toasts. */
 export function getElevation(isDark: boolean): Elevation {
   return isDark ? darkElevation : lightElevation;
 }

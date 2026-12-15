@@ -4,13 +4,13 @@ import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
-import { StatStrip } from '@/src/components/StatStrip';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typeStyles } from '@/src/theme/typography';
 import type { TeamBalance, RoundFilter } from '../types';
-import { formatPercent, roundFilterLabel } from '../utils';
+import { formatPercent } from '../utils';
 import { styles } from '../styles';
+import { BalanceStatStrip } from './BalanceStatStrip';
 import { PositionBadge } from './PositionBadge';
 
 /** Balances: overview for the chosen period, below it per player appearances, record and quote. */
@@ -32,12 +32,11 @@ export function BalancesTab({
 
   return (
       <View style={styles.stack}>
-        <StatStrip
-            items={[
-              { label: t('team.period'), value: roundFilterLabel(roundFilter, t) },
-              { label: t('team.points'), value: `${summary.pointsWon}:${summary.pointsLost}` },
-              { label: t('team.quote'), value: formatPercent(summary.quote) },
-            ]}
+        <BalanceStatStrip
+            roundFilter={roundFilter}
+            pointsWon={summary.pointsWon}
+            pointsLost={summary.pointsLost}
+            quote={summary.quote}
         />
 
         <View style={styles.section}>

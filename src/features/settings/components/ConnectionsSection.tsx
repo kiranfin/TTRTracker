@@ -1,16 +1,13 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
-import { useTheme } from '@/src/theme/ThemeProvider';
-import { typeStyles } from '@/src/theme/typography';
 import type { SettingsSectionProps } from '../types';
 import { sectionStyles } from './sectionStyles';
 import { RowIcon, RowValue, StatusBadge } from './SettingsRows';
 
 /** myTischtennis, the app account and sharing. myTischtennis comes first: it needs no account, the account is only for sharing. */
 export function ConnectionsSection({ settings, openSheet }: SettingsSectionProps) {
-  const { colors } = useTheme();
   const { t, user, isAuthenticated, myttStatus, grants } = settings;
 
   const connected = Boolean(myttStatus?.hasSession && !myttStatus.expired);
@@ -37,6 +34,7 @@ export function ConnectionsSection({ settings, openSheet }: SettingsSectionProps
         <ListRow
           leading={<RowIcon icon="person-outline" />}
           title={isAuthenticated ? t('settings.signedIn') : t('settings.signIn')}
+          subtitle={isAuthenticated ? undefined : t('settings.accountOptionalHint')}
           trailing={<RowValue>{isAuthenticated && user ? user.username : t('settings.notLoggedIn')}</RowValue>}
           onPress={() => openSheet('account')}
         />
@@ -49,10 +47,6 @@ export function ConnectionsSection({ settings, openSheet }: SettingsSectionProps
           onPress={() => openSheet(isAuthenticated ? 'grants' : 'account')}
         />
       </ListGroup>
-
-      {!isAuthenticated ? (
-        <Text style={[typeStyles.bodySm, sectionStyles.hint, { color: colors.inkMuted }]}>{t('settings.accountOptionalHint')}</Text>
-      ) : null}
     </View>
   );
 }

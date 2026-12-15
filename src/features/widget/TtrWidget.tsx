@@ -104,7 +104,7 @@ function RecentRows({ env, s, entries, click }: { env: WidgetEnv; s: Surface; en
 
 export function TtrWidget({ env, dark, width, height }: Props) {
   const { snapshot, t } = env;
-  const s = getSurface('board', dark, env.accent);
+  const s = getSurface('tint', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const click = getClick(snapshot);
 

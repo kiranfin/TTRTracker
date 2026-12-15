@@ -86,6 +86,9 @@ export const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
   },
+  trophy: {
+    marginRight: space[1],
+  },
   matchScore: {
     minWidth: SCORE_MIN_WIDTH,
     alignItems: 'flex-end',

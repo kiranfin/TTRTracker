@@ -5,6 +5,7 @@ import { getMeProblem, getProfileClick, getSettingsClick, MeMessage } from './me
 import { localeFor } from '@/src/features/notifications/texts';
 import { DESIGN_HEIGHT, getWidgetLayout, type WidgetLayout } from './ui/layout';
 import { BigNumber, Col, Frame, Grow, Label, Meta, Pill, ProgressBar, Ring, Row } from './ui/parts';
+import { getTtrGoalProgress } from '@/src/utils/ttrGoal';
 import { FONT, getSurface } from './ui/theme';
 
 // Das Widget "TTR Ziel" nach dem Board "Goal": das Ziel aus den Einstellungen, der Start ist der Wert zum Saisonbeginn.
@@ -62,10 +63,7 @@ export function GoalWidget({ env, dark, width, height }: Props) {
 
   const ttr = snapshot.ttr ?? 0;
   const start = snapshot.season?.startTtr ?? ttr;
-  const reached = ttr >= goal;
-  const remaining = Math.max(0, goal - ttr);
-  const span = goal - start;
-  const fraction = reached ? 1 : span > 0 ? Math.min(1, Math.max(0, (ttr - start) / span)) : 0;
+  const { reached, remaining, fraction } = getTtrGoalProgress(ttr, start, goal);
   // Erst beim Erreichen 100 Prozent, davor höchstens 99
   const percent = reached ? 100 : Math.min(99, Math.round(fraction * 100));
   const click = reached ? settings : profile;

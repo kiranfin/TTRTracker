@@ -137,7 +137,7 @@ function describeRight(env: WidgetEnv): Right {
 
 export function ComboWidget({ env, dark, width, height }: Props) {
   const { snapshot, t } = env;
-  const s = getSurface('board', dark, env.accent);
+  const s = getSurface('tint', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const profile = getProfileClick(snapshot);
   const problem = getMeProblem(env);

@@ -1,78 +1,41 @@
-import { Text, View } from 'react-native';
 import { Badge } from '@/src/components/Badge';
-import { Button } from '@/src/components/Button';
-import { Card } from '@/src/components/Card';
-import { DeltaPill } from '@/src/components/Delta';
 import { ScoreboardCard } from '@/src/components/ScoreboardCard';
 import { useI18n } from '@/src/i18n/I18nProvider';
-import { useTheme } from '@/src/theme/ThemeProvider';
-import { typeStyles } from '@/src/theme/typography';
 import type { PlayerRatingSource } from '@/src/types/tttracker';
 import { formatDate } from '@/src/utils/normalizers';
-import { styles } from '../styles';
+import { PlayerTtrFigures, type PlayerTtrFiguresData } from './PlayerTtrFigures';
 
 type PlayerTtrCardProps = {
   ttr?: number;
   ttrDate?: string;
   ttrSource?: PlayerRatingSource;
   monthlyDelta?: number;
-  // The own profile gets the scoreboard, other players a normal card.
+  // Q-TTR, best value and record; null while the history is missing
+  figures: PlayerTtrFiguresData | null;
+  // Shows the card's skeleton
+  loading?: boolean;
+  // The own profile is tinted in the accent, other players sit on a normal surface.
   isMeProfile: boolean;
-  compareLabel: string;
-  onCompare: () => void;
 };
 
-/** The TTR of the shown player: scoreboard for the own profile, surface card for everyone else. */
-export function PlayerTtrCard({ ttr, ttrDate, ttrSource, monthlyDelta, isMeProfile, compareLabel, onCompare }: PlayerTtrCardProps) {
-  const { colors } = useTheme();
+/**
+ * The TTR of the shown player: date line, the big number with the change of 30 days, then Q-TTR and best value with
+ * their distance to the TTR and the record as a bar. A badge only marks a value that is not official.
+ */
+export function PlayerTtrCard({ ttr, ttrDate, ttrSource, monthlyDelta, figures, loading, isMeProfile }: PlayerTtrCardProps) {
   const { t } = useI18n();
-
-  const label = ttrDate ? t('player.ttrAsOf', { date: formatDate(ttrDate) }) : 'TTR';
-  const delta = typeof monthlyDelta === 'number' ? monthlyDelta : undefined;
-  const sourceTone = ttrSource === 'official' ? 'pos' : 'neutral';
-  const sourceBadge = (onBoard: boolean) =>
-      ttr !== undefined && ttrSource ? (
-          <Badge tone={sourceTone} onBoard={onBoard}>
-            {t(`player.ratingSource.${ttrSource}`)}
-          </Badge>
-      ) : undefined;
-
-  const compareButton = (
-      <Button variant="secondary" size="sm" icon="swap-horizontal" onPress={onCompare}>
-        {compareLabel}
-      </Button>
-  );
-
-  if (isMeProfile) {
-    return (
-        <View style={styles.ttrCardWrap}>
-          <ScoreboardCard
-              label={label}
-              labelRight={sourceBadge(true)}
-              value={ttr}
-              delta={delta}
-              deltaSuffix={t('home.in30Days')}
-          />
-          <View style={styles.ttrActions}>{compareButton}</View>
-        </View>
-    );
-  }
+  const tone = isMeProfile ? 'accent' : 'plain';
 
   return (
-      <Card style={styles.ttrCard}>
-        <View style={styles.ttrCardHead}>
-          <Text style={[typeStyles.bodySm, styles.ttrLabel, { color: colors.inkMuted }]} numberOfLines={1}>
-            {label}
-          </Text>
-          {sourceBadge(false)}
-        </View>
-
-        <View style={styles.ttrRow}>
-          <Text style={[typeStyles.numXl, { color: colors.ink }]}>{ttr !== undefined ? ttr : '–'}</Text>
-          {delta !== undefined ? <DeltaPill value={delta} suffix={t('home.in30Days')} /> : null}
-        </View>
-
-        <View style={styles.ttrActions}>{compareButton}</View>
-      </Card>
+    <ScoreboardCard
+      tone={tone}
+      label={ttrDate ? t('player.ttrAsOf', { date: formatDate(ttrDate) }) : 'TTR'}
+      labelRight={ttr !== undefined && ttrSource && ttrSource !== 'official' ? <Badge>{t(`player.ratingSource.${ttrSource}`)}</Badge> : undefined}
+      value={ttr}
+      delta={typeof monthlyDelta === 'number' ? monthlyDelta : undefined}
+      deltaSuffix={t('home.in30Days')}
+      loading={loading}
+      footer={figures ? <PlayerTtrFigures {...figures} ttr={ttr} tone={tone} /> : undefined}
+    />
   );
 }

@@ -2,14 +2,15 @@ import { Pressable, Text, View } from 'react-native';
 import { getInitials } from '@/src/components/Avatar';
 import { Badge } from '@/src/components/Badge';
 import { ClubLogo } from '@/src/components/ClubLogo';
-import { ScoreboardCard, type ScoreboardStat } from '@/src/components/ScoreboardCard';
+import { ScoreboardCard, useScoreboardColors, type ScoreboardStat } from '@/src/components/ScoreboardCard';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { displayText, font, numeralText, typeStyles } from '@/src/theme/typography';
 import type { Freshness } from '@/src/utils/staleness';
-import type { MatchProgress } from '../progress';
+import type { MatchProgress, MatchTimelineCell } from '../progress';
 import type { MatchSideLink, MeetingClub } from '../types';
 import { LOGO_SIZE, SCORE_SIZE, styles } from '../styles';
+import { MatchTimeline } from './MatchTimeline';
 
 const INITIALS_SIZE = 15;
 
@@ -23,13 +24,14 @@ type TeamSideProps = {
   onOpenTeam: (link: MatchSideLink) => void;
 };
 
-// A team with its club logo. Without a logo the initials show on a board tile. Tappable when a league context exists.
+// A team with its club logo. Without a logo the initials show on a round tile. Tappable when a league context exists.
 function TeamSide({ name, won, lost, club, link, onOpenTeam }: TeamSideProps) {
   const { colors } = useTheme();
+  const board = useScoreboardColors();
 
   const initialsBadge = (
-    <View style={[styles.heroBadge, { backgroundColor: colors.boardLine }]}>
-      <Text style={[displayText(INITIALS_SIZE, '700'), { color: colors.onBoard }]}>{getInitials(name)}</Text>
+    <View style={[styles.heroBadge, { backgroundColor: colors.surface }]}>
+      <Text style={[displayText(INITIALS_SIZE, '700'), { color: board.number }]}>{getInitials(name)}</Text>
     </View>
   );
 
@@ -43,7 +45,7 @@ function TeamSide({ name, won, lost, club, link, onOpenTeam }: TeamSideProps) {
         fallback={initialsBadge}
       />
       <Text
-        style={[typeStyles.h6, styles.heroTeam, { color: lost ? colors.boardMuted : colors.onBoard, ...font(won ? '700' : '600') }]}
+        style={[typeStyles.h6, styles.heroTeam, { color: lost ? board.muted : board.text, ...font(won ? '700' : '600') }]}
         numberOfLines={3}
       >
         {name}
@@ -84,10 +86,12 @@ type MatchHeroProps = {
   stats: ScoreboardStat[];
   // null before the start, when there is nothing to count yet
   progress: MatchProgress | null;
+  // One square per match in playing order; null before the lineup is known
+  timeline: MatchTimelineCell[] | null;
   freshness: Freshness | null;
 };
 
-/** The scoreboard of a match report: league and live badge, both teams around the score, progress and totals. */
+/** The scoreboard of a match report: league and live badge, both teams around the score, timeline, progress and totals. */
 export function MatchHero({
   league,
   homeTeam,
@@ -104,9 +108,10 @@ export function MatchHero({
   onOpenTeam,
   stats,
   progress,
+  timeline,
   freshness,
 }: MatchHeroProps) {
-  const { colors } = useTheme();
+  const board = useScoreboardColors();
   const { t } = useI18n();
 
   const progressParts = progress
@@ -120,7 +125,7 @@ export function MatchHero({
     <ScoreboardCard
       label={league ?? t('match.detailsTitle')}
       labelRight={
-        <Badge tone={live ? 'live' : 'neutral'} onBoard>
+        <Badge tone={live ? 'live' : 'neutral'}>
           {status}
         </Badge>
       }
@@ -131,16 +136,18 @@ export function MatchHero({
         <TeamSide name={homeTeam} won={homeWon} lost={awayWon} club={homeClub} link={homeLink} onOpenTeam={onOpenTeam} />
 
         <View style={styles.heroScore}>
-          <Text style={[numeralText(SCORE_SIZE), { color: score === 'vs' ? colors.boardMuted : colors.onBoard }]}>{score}</Text>
+          <Text style={[numeralText(SCORE_SIZE), { color: score === 'vs' ? board.muted : board.number }]}>{score}</Text>
         </View>
 
         <TeamSide name={awayTeam} won={awayWon} lost={homeWon} club={awayClub} link={awayLink} onOpenTeam={onOpenTeam} />
       </View>
 
+      {timeline && timeline.length > 0 ? <MatchTimeline cells={timeline} homeTeam={homeTeam} awayTeam={awayTeam} /> : null}
+
       {progressParts.length > 0 ? (
         <View style={styles.heroProgress}>
           {progressParts.map((part) => (
-            <Text key={part} style={[typeStyles.bodySm, { color: colors.boardMuted }]}>
+            <Text key={part} style={[typeStyles.bodySm, { color: board.muted }]}>
               {part}
             </Text>
           ))}

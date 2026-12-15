@@ -23,6 +23,12 @@ const MIN_FOCUS_CONTRAST = 3;
 const SOFT_SHARE_LIGHT = 0.1;
 const SOFT_SHARE_DARK = 0.16;
 const ADJUST_STEP = 0.02;
+// Share of the accent in the hairline and dividers of the accent tinted scoreboard
+const TINT_LINE_SHARE_LIGHT = 0.22;
+const TINT_LINE_SHARE_DARK = 0.3;
+// Share of the accent in the empty part of bars on the tinted scoreboard
+const TINT_TRACK_SHARE_LIGHT = 0.2;
+const TINT_TRACK_SHARE_DARK = 0.28;
 
 /**
  * Moves `color` toward `target` in small steps until it has `minContrast` against every background.
@@ -89,4 +95,14 @@ export function deriveAccentTokens(savedAccent: string, isDark: boolean, palette
     accentInk,
     focus: !isDark && accentFitsFocus ? accent : accentInk,
   };
+}
+
+/** Hairline and divider on the accent tinted scoreboard (`accentSoft`), for the app and the widgets. */
+export function getTintLine(accent: string, surface: string, isDark: boolean) {
+  return mixColors(accent, surface, isDark ? TINT_LINE_SHARE_DARK : TINT_LINE_SHARE_LIGHT);
+}
+
+/** Empty part of a bar (goal, record) on the accent tinted scoreboard. */
+export function getTintTrack(accent: string, surface: string, isDark: boolean) {
+  return mixColors(accent, surface, isDark ? TINT_TRACK_SHARE_DARK : TINT_TRACK_SHARE_LIGHT);
 }

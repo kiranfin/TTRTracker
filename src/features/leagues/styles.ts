@@ -3,6 +3,8 @@ import { radius, size, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 
 const RANK_BADGE_SIZE = 36;
 const ASSOCIATION_BADGE_WIDTH = 48;
+// Same pressed look as the scoreboard cards
+const PRESSED_OPACITY = 0.92;
 
 export const styles = StyleSheet.create({
   content: {
@@ -34,18 +36,38 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rankingsCard: {
-    overflow: 'hidden',
-  },
-  rankingsStats: {
-    flexDirection: 'row',
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    padding: space[4],
     gap: space[3],
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-    borderTopWidth: 1,
   },
-  rankingsStat: {
+  rankingsCardPressed: {
+    opacity: PRESSED_OPACITY,
+  },
+  rankingsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  rankingsHeaderTitle: {
+    flex: 1,
+  },
+  rankingsFigures: {
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    paddingTop: space[3],
+  },
+  rankingsFigure: {
     flex: 1,
     gap: space.half,
+    paddingRight: space[3],
+  },
+  rankingsFigureDivided: {
+    borderLeftWidth: 1,
+    paddingLeft: space[3],
+  },
+  rankingsEmpty: {
+    gap: space[1],
   },
   groupLabel: {
     paddingHorizontal: space[1],

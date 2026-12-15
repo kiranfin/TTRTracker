@@ -8,11 +8,10 @@ import { Screen } from '@/src/components/Screen';
 import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
 import { SkeletonList } from '@/src/components/SkeletonRow';
-import { StatStrip } from '@/src/components/StatStrip';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { openTeamClub, openTeamLeague, shareTeam } from '../../../src/features/team-details/actions';
-import { BalancesTab, InfosTab, LineupTab, ScheduleTab, TeamHeader } from '../../../src/features/team-details/components';
+import { BalancesTab, InfosTab, LineupTab, ScheduleTab, TeamHeader, TeamStatStrip } from '../../../src/features/team-details/components';
 import { useTeamDetails } from '../../../src/features/team-details/hooks/useTeamDetails';
 import { styles } from '../../../src/features/team-details/styles';
 
@@ -91,13 +90,14 @@ export default function TeamDetailsScreen() {
                     onOpenClub={details.canOpenClub ? () => openTeamClub(details.clubOrganization, details.clubNumber, team.teamName) : undefined}
                 />
 
-                <StatStrip
-                    items={[
-                        { label: t('team.players'), value: String(lineup.length) },
-                        { label: t('team.games'), value: String(details.scheduleSummary.played) },
-                        { label: t('team.open'), value: String(details.scheduleSummary.open) },
-                        { label: t('team.record'), value: `${details.balanceSummary.pointsWon}:${details.balanceSummary.pointsLost}` },
-                    ]}
+                <TeamStatStrip
+                    players={lineup.length}
+                    played={details.scheduleSummary.played}
+                    open={details.scheduleSummary.open}
+                    pointsWon={details.balanceSummary.pointsWon}
+                    pointsLost={details.balanceSummary.pointsLost}
+                    quote={details.balanceSummary.quote}
+                    onSelect={setActiveTab}
                 />
 
                 <SegmentedTabs value={activeTab} onChange={setActiveTab} options={tabOptions} />

@@ -12,8 +12,53 @@ export const CHANGELOG: ChangelogRelease[] = [
     items: [
       {
         type: 'design',
-        de: 'Neues Design: Anzeigetafel, Barlow, abgestimmte Farben',
-        en: 'New design: scoreboard, Barlow, tuned colors',
+        de: 'Neues Design: Anzeigetafel, abgestimmte Farben',
+        en: 'New design: scoreboard, tuned colors',
+      },
+      {
+        type: 'design',
+        de: 'Anzeigetafeln und Widgets in deiner Akzentfarbe, auf der Startseite mit Fortschritt zum TTR Ziel',
+        en: 'Scoreboards and widgets in your accent color, on the home screen with progress to your TTR goal',
+      },
+      {
+        type: 'design',
+        de: 'Spielbericht mit Verlauf aller Spiele, Ergebnisse mit Pokal und hervorgehobenem Sieger',
+        en: 'Match report with a timeline of all matches, results with a trophy and the winner highlighted',
+      },
+      {
+        type: 'fixed',
+        de: 'Lange Plätze in der Andro Rangliste und auf der Ligen Seite werden nicht mehr abgeschnitten',
+        en: 'Long places in the Andro ranking and on the leagues page are no longer cut off',
+      },
+      {
+        type: 'design',
+        de: 'Mannschaft: Spieler, Spiele, Offen und Bilanz im getönten Streifen mit kleinen Balken, ein Tipp öffnet den passenden Tab; Bilanzen Übersicht schlichter mit Trennlinien',
+        en: 'Team: players, games, open and record in a tinted strip with small bars, a tap opens the matching tab; simpler balances overview with dividers',
+      },
+      {
+        type: 'design',
+        de: 'Offene Spiele in Spielplänen mit Datumsblock wie auf der Startseite',
+        en: 'Open matches in schedules with a date block like on the home screen',
+      },
+      {
+        type: 'design',
+        de: 'Spielerprofil: neues TTR Widget mit Abstand zu Q-TTR und Bestwert und Bilanzbalken, Vergleichen oben neben Teilen',
+        en: 'Player profile: new TTR widget with the distance to Q-TTR and best value and a record bar, compare next to share',
+      },
+      {
+        type: 'design',
+        de: 'Ligen: Andro Rangliste als Karte in deiner Akzentfarbe, dein Platz in Deutschland groß',
+        en: 'Leagues: Andro ranking as a card in your accent color, your place in Germany shown big',
+      },
+      {
+        type: 'design',
+        de: 'Weichere Textfarbe, vor allem im dunklen Design',
+        en: 'Softer text color, especially in the dark theme',
+      },
+      {
+        type: 'design',
+        de: 'Deutlichere Schalter, auch im dunklen Design',
+        en: 'Clearer switches, in the dark theme too',
       },
       {
         type: 'new',
