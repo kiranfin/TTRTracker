@@ -1,6 +1,6 @@
 import { Linking, Platform } from 'react-native';
 
-// Alles, was für Karten und Routen von einer Adresse gebraucht wird. ClubAddress erfüllt den Typ.
+// Everything needed for maps and routes from an address. ClubAddress satisfies the type.
 export type PostalAddress = {
   name?: string;
   street?: string;
@@ -13,7 +13,7 @@ export function formatAddress(address: PostalAddress) {
   return [address.street, cityLine].filter(Boolean).join(', ') || undefined;
 }
 
-// Suchtext für Karten: Name (z. B. Halle) und Adresse
+// Search text for maps: name (e.g. hall) and address
 function buildMapQuery(address: PostalAddress) {
   return [address.name, formatAddress(address)].filter(Boolean).join(', ');
 }

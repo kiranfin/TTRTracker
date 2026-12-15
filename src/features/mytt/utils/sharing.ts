@@ -8,14 +8,14 @@ import type { PlayerTtrHistoryResponse } from '@/src/types/tttracker';
 
 type Translate = ReturnType<typeof useI18n>['t'];
 
-// Geteilt wird der Stand, den das Gerät von myTischtennis geholt hat (Snapshot), nicht die Anmeldung.
-// Der Server bekommt ihn nur mit Einwilligung, nur solange eine Freigabe lebt und höchstens einmal pro Stunde.
+// What is shared is the state the device fetched from myTischtennis (snapshot), not the login.
+// The server only gets it with consent, only while a grant is alive and at most once per hour.
 
 const CONSENT_KEY = 'tttracker.snapshotConsent';
 const UPLOADED_AT_KEY = 'tttracker.snapshotUploadedAt';
 
 const MIN_UPLOAD_INTERVAL_MS = 60 * 60 * 1000;
-// So lange gilt die Antwort auf "gibt es eine aktive Freigabe?", damit nicht jeder Abruf nachfragt.
+// For this long the answer to "is there an active grant?" counts, so not every fetch asks.
 const STATUS_TTL_MS = 10 * 60 * 1000;
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -23,15 +23,15 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 let activeGrantsCache: { value: boolean; checkedAt: number } | null = null;
-// Die Einwilligung wird pro App Start höchstens einmal erfragt.
+// The consent is asked at most once per app start.
 let consentAsked = false;
 
-/** Nach dem Erstellen oder Widerrufen einer Freigabe, damit der nächste Upload neu nachfragt. */
+/** After creating or revoking a grant, so the next upload asks anew. */
 export function forgetSharingStatus() {
   activeGrantsCache = null;
 }
 
-/** Nach dem Löschen des Kontos: Einwilligung und Upload Zeitpunkt vergessen, damit nichts erneut hochgeladen wird. */
+/** After deleting the account: forget consent and upload time so nothing is uploaded again. */
 export async function resetSharingState() {
   activeGrantsCache = null;
   consentAsked = false;
@@ -39,7 +39,7 @@ export async function resetSharingState() {
   try {
     await AsyncStorage.multiRemove([CONSENT_KEY, UPLOADED_AT_KEY]);
   } catch {
-    // Ohne Zugriff auf den Speicher bleibt der Marker, ohne Konto lädt die App ohnehin nichts hoch.
+    // Without access to storage the marker stays, without an account the app uploads nothing anyway.
   }
 }
 
@@ -55,13 +55,12 @@ async function setSnapshotConsent(value: boolean) {
   try {
     await AsyncStorage.setItem(CONSENT_KEY, String(value));
   } catch {
-    // Ohne gespeicherte Einwilligung fragt die App beim nächsten Mal erneut.
+    // Without a stored consent the app asks again next time.
   }
 }
 
-// Einwilligung "Snapshots teilen". Antwort true bei "Teilen", gemerkt wird sie auf dem Gerät.
-// Bewusst der native Dialog: er kommt aus dem Freigabe Sheet heraus und muss sicher darüber stehen. Der
-// App Dialog hängt im Root Layout und kann hinter einem offenen Sheet verschwinden, dann wartet die App endlos.
+// Consent "share snapshots". Answer true on "Share", remembered on the device.
+// Deliberately the native dialog: it comes out of the grant sheet and must surely be above it. The app dialog hangs in the root layout and can vanish behind an open sheet, then the app waits forever.
 export function confirmSnapshotSharing(t: Translate) {
   return new Promise<boolean>((resolve) => {
     const done = (value: boolean) => {
@@ -82,7 +81,7 @@ export function confirmSnapshotSharing(t: Translate) {
   });
 }
 
-/** Gibt es eine lebende Freigabe von mir an jemanden? Ohne App Konto oder Netz: nein. */
+/** Is there a living grant from me to someone? Without an app account or network: no. */
 async function hasActiveGrants() {
   if (activeGrantsCache && Date.now() - activeGrantsCache.checkedAt < STATUS_TTL_MS) {
     return activeGrantsCache.value;
@@ -115,16 +114,16 @@ async function setUploadedAt(value: number) {
   try {
     await AsyncStorage.setItem(UPLOADED_AT_KEY, String(value));
   } catch {
-    // Dann kann es einen Upload mehr geben, der Server drosselt ohnehin.
+    // Then there may be one more upload, the server throttles anyway.
   }
 }
 
 export type UploadResult = 'uploaded' | 'skipped' | 'throttled' | 'failed';
 
 /**
- * Lädt den eben vom Gerät geholten Verlauf hoch (der aktuelle TTR steckt darin). Nur mit Einwilligung, nur
- * mit roher Antwort von myTischtennis (also direkt geholt, nicht aus dem Speicher) und höchstens einmal pro
- * Stunde, außer mit `force` (nach einer neuen Freigabe). Fehler bleiben stumm, die Freigabe selbst steht.
+ * Uploads the history just fetched by the device (the current TTR is in it). Only with consent, only with the
+ * raw response of myTischtennis (so fetched directly, not from storage) and at most once per hour, except
+ * with `force` (after a new grant). Errors stay silent, the grant itself stands.
  */
 export async function uploadOwnSnapshot(params: {
   nuid: string;
@@ -146,7 +145,7 @@ export async function uploadOwnSnapshot(params: {
     try {
       await uploadMyttSnapshot(body);
     } catch (error) {
-      // Der Spieler im Profil ist die Wahrheit: ein anderer hinterlegter Spieler wird ersetzt.
+      // The player in the profile is the truth: a different stored player is replaced.
       if (!(error instanceof ApiError) || error.code !== 'PLAYER_MISMATCH') throw error;
 
       await uploadMyttSnapshot({ ...body, replacePlayer: true });
@@ -163,7 +162,7 @@ export async function uploadOwnSnapshot(params: {
         return 'throttled';
       }
 
-      // Keine Freigabe mehr: nichts hochladen, bis eine neue entsteht.
+      // No grant anymore: upload nothing until a new one arises.
       if (error.code === 'NOT_SHARING') forgetSharingStatus();
     }
 
@@ -172,9 +171,8 @@ export async function uploadOwnSnapshot(params: {
 }
 
 /**
- * Nach einem erfolgreichen Abruf des eigenen Verlaufs: teilen, falls jemand eine Freigabe hat. Hatte der
- * Nutzer noch nicht eingewilligt (z.B. Freigabe aus der Zeit mit Cookie Upload), fragt die App einmal pro
- * Start nach.
+ * After a successful fetch of the own history: share if someone has a grant. If the user has not consented
+ * yet (e.g. grant from the time with cookie upload), the app asks once per start.
  */
 export async function shareSnapshotIfNeeded(params: { nuid: string; history: PlayerTtrHistoryResponse; t: Translate }) {
   if (!params.history.raw || !(await hasActiveGrants())) return;
@@ -191,8 +189,8 @@ export async function shareSnapshotIfNeeded(params: { nuid: string; history: Pla
 }
 
 /**
- * Der Server braucht keinen Cookie mehr. Ein Altbestand (aus der Zeit mit Cookie Upload) wird gelöscht.
- * Fehler (kein App Konto, Server nicht erreichbar) bleiben stumm.
+ * The server needs no cookie anymore. Legacy data (from the time with cookie upload) is deleted.
+ * Errors (no app account, server not reachable) stay silent.
  */
 export async function cleanupServerSession() {
   try {

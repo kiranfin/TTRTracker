@@ -1,16 +1,16 @@
 import * as LiveFollow from '@/modules/live-follow';
 
-// Weckruf für die Schleife des Headless Tasks. Auf Samsung pausiert One UI in bestimmten Hintergrundzuständen
-// React Natives Choreographer-basierte JS-Timer. Deshalb kommt der Zeitablauf zusätzlich aus einem nativen
-// Handler im Foreground Service. Der lokale Verteiler bleibt für sofortige Weckrufe aus der App erhalten.
+// Wake-up call for the loop of the headless task. On Samsung, One UI pauses the Choreographer-based JS timers
+// of React Native in certain background states. So the passage of time additionally comes from a native
+// handler in the foreground service. The local dispatcher stays for immediate wake-ups from the app.
 
 const listeners = new Set<() => void>();
 
-// Zählt die Weckrufe. Kam einer, während die Schleife gerade arbeitete (nicht wartete), darf sie nicht schlafen gehen.
+// Counts the wake-ups. If one came while the loop was working (not waiting), it must not go to sleep.
 let version = 0;
 
-// Der native Timer meldet sich über ein Event zurück. Anders als setTimeout hängt Handler.postDelayed nicht am
-// Choreographer und kann daher auch laufen, wenn One UI die Frame-Callbacks im Hintergrund pausiert.
+// The native timer reports back through an event. Unlike setTimeout, Handler.postDelayed does not depend on
+// the Choreographer and can therefore run even when One UI pauses the frame callbacks in the background.
 LiveFollow.addScheduledWakeListener(wakeLiveFollow);
 
 export function getWakeVersion() {
@@ -24,7 +24,7 @@ export function wakeLiveFollow() {
   listeners.forEach((listener) => listener());
 }
 
-/** Wartet `ms` Millisekunden oder bis wakeLiveFollow gerufen wird. Der JS-Timer ist nur ein Fallback. */
+/** Waits `ms` milliseconds or until wakeLiveFollow is called. The JS timer is only a fallback. */
 export function sleepUntilWoken(ms: number, seenVersion: number): Promise<void> {
   if (version !== seenVersion) return Promise.resolve();
 
@@ -44,7 +44,7 @@ export function sleepUntilWoken(ms: number, seenVersion: number): Promise<void> 
 
     listeners.add(done);
 
-    // Verhindert ein verlorenes Wake-up zwischen der ersten Versionsprüfung und dem Registrieren des Listeners.
+    // Prevents a lost wake-up between the first version check and registering the listener.
     if (version !== seenVersion) {
       done();
       return;

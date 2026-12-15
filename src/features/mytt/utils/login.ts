@@ -1,12 +1,11 @@
 export const MYTT_BASE_URL = 'https://www.mytischtennis.de';
 
-// /login leitet ohne Session auf "/?status=unauthenticated" um. Dort ist der Login ein Dialog auf der Startseite,
-// das Formular schickt per POST an /login und danach geht es auf die Zielseite (z. B. /community).
+// /login redirects to "/?status=unauthenticated" without a session. There the login is a dialog on the home
+// page, the form sends by POST to /login and afterwards it goes to the target page (e.g. /community).
 export const MYTT_LOGIN_URL = `${MYTT_BASE_URL}/login?next=%2F`;
 
-// Der modale Login Dialog setzt pointer-events: none auf den body, das Cookie Banner erbt es und lässt sich nicht
-// antippen. Das Banner wird wieder bedienbar gemacht, die Entscheidung bleibt beim Nutzer.
-// Ein MutationObserver stellt den Style wieder her, falls die Seite beim Aufbau den head ersetzt.
+// The modal login dialog sets pointer-events: none on the body, the cookie banner inherits it and cannot be tapped. The banner is made usable again, the decision stays with the user.
+// A MutationObserver restores the style in case the page replaces the head while building up.
 export const CONSENT_BANNER_FIX_SCRIPT = `
 (function () {
   var css = '#cmpbox, #cmpbox *, #cmpwrapper, #cmpwrapper * { pointer-events: auto !important; }';
@@ -23,7 +22,7 @@ export const CONSENT_BANNER_FIX_SCRIPT = `
 true;
 `;
 
-// Auf diesen Seiten ist man noch nicht eingeloggt, auch wenn man den Login schon verlassen hat.
+// On these pages one is not logged in yet, even if the login has already been left.
 const AUTH_PATH_PREFIXES = ['/login', '/register', '/registrierung', '/passwort', '/password', '/forgot'];
 
 type CookieValue = {
@@ -38,7 +37,7 @@ export function cookiesToHeader(cookies: Record<string, CookieValue>) {
       .join('; ');
 }
 
-// Pfad der URL, wenn sie zu myTischtennis gehört, sonst null (z. B. Weiterleitung auf einen Login Anbieter).
+// Path of the URL if it belongs to myTischtennis, otherwise null (e.g. redirect to a login provider).
 export function getMyttPath(url: string) {
   const match = /^https?:\/\/(?:www\.)?mytischtennis\.de(\/[^?#]*)?/i.exec(url);
 
@@ -47,7 +46,7 @@ export function getMyttPath(url: string) {
   return (match[1] ?? '/').toLowerCase();
 }
 
-// Die Startseite mit diesem Status zeigt den Login Dialog.
+// The home page with this status shows the login dialog.
 export function hasUnauthenticatedStatus(url: string) {
   return /[?&]status=unauthenticated(?:&|#|$)/i.test(url);
 }

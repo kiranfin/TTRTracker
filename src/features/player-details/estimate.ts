@@ -7,11 +7,11 @@ import type {
   PlayerTtrEstimate,
 } from '@/src/types/tttracker';
 
-// Die Schätzung erzeugt im Backend viele myTischtennis Requests und ist dort vorerst abgeschaltet
-// (TTR_ESTIMATE_ENABLED). Solange bleibt der öffentliche TTR aus der Andro Rangliste der Fallback.
+// The estimate causes many myTischtennis requests in the backend and is switched off there for now
+// (TTR_ESTIMATE_ENABLED). As long as that holds, the public TTR from the Andro ranking stays the fallback.
 export const TTR_ESTIMATE_ENABLED = false;
 
-// Nur der öffentliche Wert, ohne Verlauf.
+// Only the public value, without history.
 export function publicRatingToHistory(nuid: string, rating: PlayerRating): NormalizedPlayerTtrHistory {
   return {
     nuid,
@@ -34,8 +34,8 @@ function toMatch(single: EstimatedTtrEvent, index: number): NormalizedTtrHistory
   };
 }
 
-// Die Schätzung liegt pro Einzel vor, die Profilansicht zeigt pro Mannschaftskampf einen Eintrag.
-// Deshalb werden die Einzel eines Spiels zu einem Eintrag zusammengefasst, wie beim offiziellen Verlauf.
+// The estimate exists per single, the profile view shows one entry per team match.
+// So the singles of a match are combined into one entry, like in the official history.
 export function estimateToHistory(estimate: PlayerTtrEstimate): NormalizedPlayerTtrHistory {
   const groups = new Map<string, EstimatedTtrEvent[]>();
 

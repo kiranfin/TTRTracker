@@ -40,12 +40,14 @@ data). Never add other direct myTischtennis calls.
 - `src/features/<feature>/`: the real work, one folder per feature, typically with
   `components/`, `hooks/`, `styles.ts`, `types.ts`, `utils.ts`.
 - `src/api/`: network layer. `client.ts` (fetch wrapper, `ApiError`, auth header),
-  `tttracker.ts` (`ttApi.*` typed endpoint helpers, normalizers `findFirstArray`,
-  `normalizeList`), `auth.ts`, `mytt.ts`, `responseCache.ts`. Add endpoints here, never inline.
+  `tttracker/` (`ttApi.*` typed endpoint helpers, one file per area: player, club, league,
+  meeting, team), `auth.ts`, `mytt.ts`, `responseCache/` (stale-while-revalidate cache for GET
+  responses). Add endpoints here, never inline. Response normalizers (`findFirstArray`,
+  `normalizeList`, ...) live in `src/utils/normalizers/`.
 - `src/components/`: shared UI components (the component library). `src/theme/`: tokens
   and `ThemeProvider`.
-- `src/i18n/` (de/en, German default), `src/storage/`, `src/types/tttracker.ts`,
-  `src/utils/`.
+- `src/i18n/` (de/en, German default), `src/storage/`, `src/types/tttracker/`,
+  `src/utils/` (`teamKey.ts` holds the one shared team key normalizer).
 - Path alias `@/*` maps to the project root.
 
 ## Conventions
@@ -110,9 +112,17 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
 
 - **Clean code**: clear names, single responsibility, small units. Guideline: files under
   ~300 lines, functions under ~40 lines, components with one job. Split before they grow.
-  Large files (`club-details/utils.ts`, `settings/hooks/useSettings.ts`,
-  `team-details/utils.ts`, `player-details/hooks/usePlayerDetails.ts`, `app/(tabs)/settings.tsx`)
-  get split when you work in them.
+  A module that outgrows that becomes a folder `x/` with an `index.ts` that re-exports the
+  public names, so import paths stay unchanged (done for the `utils` of club, team, home,
+  league and player details, `api/tttracker`, `api/responseCache`, `types/tttracker`,
+  `utils/normalizers`, the notification match checks and the widget and live follow state
+  modules). Still above the guideline: the big feature hooks (`settings/hooks/useSettings.ts`,
+  `player-details/hooks/usePlayerDetails.ts`, `home/hooks/useHome.ts`,
+  `club-details/hooks/useClubDetails.ts`, `match-details/hooks/useMatchDetails.ts`),
+  `app/(tabs)/settings.tsx`, `responseCache/cache.ts` (one 380 line factory function), the
+  widget components and the i18n dictionaries. Split them when you work in them.
+- **Comments**: English only. German text only appears in i18n dictionaries, UI strings and
+  quoted data.
 - **No dead code**: no unused files, exports, imports, variables, dependencies, feature flags
   or commented-out code. When you replace something, delete the old version.
 - **Types**: TypeScript `strict`, no `any`, no non-null assertions without reason.

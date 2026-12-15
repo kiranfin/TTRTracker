@@ -35,7 +35,7 @@ import {
 } from '../utils';
 import { devOr } from '@/src/utils/errorText';
 
-// all: ganze Saison, upcoming/past: relativ zu heute, custom: frei gewählter Zeitraum
+// all: whole season, upcoming/past: relative to today, custom: freely chosen period
 export type ScheduleFilter = 'all' | 'upcoming' | 'past' | 'custom';
 
 export function isUpcomingMatch(match: ClubScheduleMatch) {
@@ -70,7 +70,7 @@ export function useClubDetails() {
   const [scheduleLoading, setScheduleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [playersError, setPlayersError] = useState<string | null>(null);
-  // Stand der Rangliste, wenn sie aus einem älteren Stand kommt (sonst null).
+  // State of the ranking if it comes from an older state (otherwise null).
   const [playersFreshness, setPlayersFreshness] = useState<Freshness | null>(null);
   const [scheduleFreshness, setScheduleFreshness] = useState<Freshness | null>(null);
   const [scheduleError, setScheduleError] = useState<string | null>(null);
@@ -87,7 +87,7 @@ export function useClubDetails() {
   const [favoriteClubLoading, setFavoriteClubLoading] = useState(false);
   const [isFavoriteClub, setIsFavoriteClub] = useState(false);
 
-  // Laufende Begegnungen mit dem Stand aus dem Spielbericht, der Spielplan kennt ihn nicht.
+  // Running meetings with the score from the match report, the schedule does not know it.
   const scheduleMatches = useLiveMatches(loadedScheduleMatches, { label: 'club' });
 
   const parsedClubKey = useMemo(() => parseClubKey(params.clubKey), [params.clubKey]);
@@ -102,7 +102,7 @@ export function useClubDetails() {
   );
   const clubFavoriteId = clubFavoriteIds[0] ?? '';
 
-  // Hinweis "Als meinen Verein festlegen" nur, solange noch gar kein Verein gespeichert ist.
+  // Hint "Set as my club" only as long as no club is stored at all.
   const canClaimClub = meClubChecked && !savedMeClub;
   const isMyClub =
       Boolean(organization && clubNumber && savedMeClub) &&
@@ -123,7 +123,7 @@ export function useClubDetails() {
     setAppliedDateEnd(defaultRange.dateEnd);
   }, [scheduleSeason]);
 
-  // silent: Daten bleiben stehen und werden erst bei Ankunft der neuen ausgetauscht (Ziehen zum Aktualisieren)
+  // silent: data stays and is only replaced when the new data arrives (pull to refresh)
   async function loadClub(silent: boolean) {
     if (!organization || !clubNumber) {
       setLoading(false);
@@ -164,7 +164,7 @@ export function useClubDetails() {
         setPlayersError(describeApiError(playersLoadError, t, 'club.playersLoadError'));
       }
     } catch (loadError) {
-      // Beim stillen Neuladen bleibt der alte Stand sichtbar
+      // On a silent reload the old state stays visible
       if (!silent) {
         setError(describeApiError(loadError, t, 'club.clubDataLoadError'));
         setTeamsLoaded(false);
@@ -215,7 +215,7 @@ export function useClubDetails() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organization, clubNumber, teams, teamsLoaded, error, scheduleSeason, appliedDateStart, appliedDateEnd]);
 
-  // Hat die App Spieler oder Spielplan im Hintergrund aktualisiert, still neu lesen (kommt aus dem Zwischenspeicher).
+  // If the app refreshed players or schedule in the background, reread quietly (comes from the cache).
   const clubPath = organization && clubNumber ? `/api/clubs/${encodeURIComponent(organization)}/${encodeURIComponent(clubNumber)}` : null;
 
   useApiUpdates(clubPath ? `${clubPath}/players` : null, () => {
@@ -244,7 +244,7 @@ export function useClubDetails() {
         .catch(() => undefined);
   });
 
-  // Vereinsinfos laufen neben Mannschaften und Spielern. Fehlt etwas, zeigt der Kopf einfach weniger.
+  // Club info runs alongside teams and players. If something is missing, the header just shows less.
   async function loadInfo(silent: boolean) {
     if (!silent) setInfo(null);
     if (!organization || !clubNumber) return;
@@ -253,7 +253,7 @@ export function useClubDetails() {
       const response = await ttApi.getClubInfo(organization, clubNumber, initialSeason, params.clubSlug);
       setInfo(normalizeClubInfo(response));
     } catch {
-      // Ohne Infos zeigt der Kopf einfach weniger
+      // Without info the header just shows less
     }
   }
 
@@ -262,8 +262,8 @@ export function useClubDetails() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organization, clubNumber]);
 
-  // Ziehen zum Aktualisieren: alle Pfade des Vereins verwerfen, Mannschaften, Spieler und Infos still neu laden.
-  // Der Spielplan lädt von selbst nach, sobald die Mannschaften neu da sind.
+  // Pull to refresh: discard all paths of the club, reload teams, players and info quietly.
+  // The schedule reloads by itself as soon as the teams are there again.
   const { refreshing, onRefresh } = usePullToRefresh(async () => {
     if (!organization || !clubNumber) return;
 
@@ -339,7 +339,7 @@ export function useClubDetails() {
       setSavedMeClub(saved);
       hapticLight();
     } catch {
-      // Keine sichtbare Statusmeldung: Der Button bleibt einfach im bisherigen Zustand.
+      // No visible status message: the button just stays in its previous state.
     } finally {
       setMeClubLoading(false);
     }
@@ -389,13 +389,13 @@ export function useClubDetails() {
       setIsFavoriteClub(true);
       hapticLight();
     } catch {
-      // Keine sichtbare Statusmeldung: Der Button bleibt einfach im bisherigen Zustand.
+      // No visible status message: the button just stays in its previous state.
     } finally {
       setFavoriteClubLoading(false);
     }
   }
 
-  // Kommend und Vergangen filtern die geladene Saison lokal, nur ein eigener Zeitraum lädt neu.
+  // Upcoming and past filter the loaded season locally, only a custom period reloads.
   const filteredMatches = useMemo(() => {
     if (scheduleFilter === 'upcoming') return scheduleMatches.filter(isUpcomingMatch);
     if (scheduleFilter === 'past') return scheduleMatches.filter(isPastMatch);
@@ -442,7 +442,7 @@ export function useClubDetails() {
     setScheduleFilter('all');
   }
 
-  // Kommend/Vergangen/Alle brauchen die volle Saison. War vorher ein eigener Zeitraum aktiv, wird zurückgesetzt.
+  // Upcoming/past/all need the full season. If a custom period was active before, it is reset.
   function selectScheduleFilter(filter: ScheduleFilter) {
     if (filter === 'custom') return;
 

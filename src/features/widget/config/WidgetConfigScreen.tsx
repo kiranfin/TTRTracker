@@ -117,7 +117,8 @@ function TableConfig({ widgetInfo, renderWidget, setResult }: Props) {
 
     setSaving(true);
     await setTableConfig(widgetInfo.widgetId, ref);
-    // Die Tabelle gleich laden, damit das Widget nicht leer erscheint. Gelingt es nicht, holt der Hintergrundtask sie nach.
+    // Load the table right away so the widget does not appear empty. If that fails, the background task
+    // fetches it later.
     await updateWidgetTable(ref);
     renderWidget(await renderWidgetFor(widgetInfo.widgetName, widgetInfo));
     setResult('ok');
@@ -252,7 +253,8 @@ function FavoritesConfig({ widgetInfo, renderWidget, setResult }: Props) {
 
     setSaving(true);
     await setFavoritesConfig(widgetInfo.widgetId, selected);
-    // Die Werte gleich holen, damit das Widget nicht ohne Zahlen erscheint. Gelingt es nicht, holt der Hintergrundtask sie nach.
+    // Fetch the values right away so the widget does not appear without numbers. If that fails, the
+    // background task fetches them later.
     await refreshFavoritePlayers([selected], { meNuid: (await getMePlayerNuid()) ?? undefined }).catch(() => false);
     renderWidget(await renderWidgetFor(widgetInfo.widgetName, widgetInfo));
     setResult('ok');

@@ -26,8 +26,8 @@ import {
 } from './ui/parts';
 import { FONT, PAD_H, PAD_H_ONE_ROW, getSurface } from './ui/theme';
 
-// Das Widget "Kombi" nach dem Board "Combo": dein TTR und das nächste Spiel auf einer Akzentfläche. Wird das Spiel
-// verfolgt, zeigt die Spielhälfte den Live Stand. Reine Funktion der Daten (kein Hook, deshalb "use no memo").
+// The "Combo" widget after the board "Combo": your TTR and the next match on an accent surface. If the match
+// is followed, the match half shows the live score. Pure function of the data (no hook, hence "use no memo").
 
 type Props = {
   env: WidgetEnv;
@@ -38,7 +38,7 @@ type Props = {
 
 type Variant = '4x1' | '3x2' | '4x2' | '4x3';
 
-// Nicht gezeichnete Größen fallen auf die nächstkleinere zurück: schmal und mittel auf die übereinander gestellte 3x2
+// Sizes that are not drawn fall back to the next smaller one: narrow and medium to the stacked 3x2
 function pickVariant({ w, rows }: WidgetLayout): Variant {
   if (rows === 1) return '4x1';
   if (w !== 'wide') return '3x2';
@@ -46,17 +46,17 @@ function pickVariant({ w, rows }: WidgetLayout): Variant {
   return rows === 2 ? '4x2' : '4x3';
 }
 
-// Was die Spielhälfte zeigt
+// What the match half shows
 type Right = {
-  // Tipp auf die Spielhälfte
+  // Tap on the match half
   click: WidgetClick;
-  // Kein Spiel zu zeigen: Meldung statt Spiel
+  // No match to show: message instead of a match
   message: boolean;
-  // Der Live Stand (verfolgt) oder Endstand
+  // The live score (followed) or final score
   score?: string;
   finished: boolean;
   games: ('won' | 'lost' | 'open')[];
-  // "gegen SV Musterstadt" oder die Meldung
+  // "against SV Musterstadt" or the message
   title: string;
   // "Sa 06.12. · 18:30"
   dateLine: string;
@@ -64,7 +64,7 @@ type Right = {
   when: string;
   // "Heim · Platz 3 gegen 5"
   detail: string;
-  // "Heim", leer wenn unklar
+  // "Home", empty if unclear
   tag: string;
   followUri: string | null;
   canFollow: boolean;
@@ -101,7 +101,7 @@ function describeRight(env: WidgetEnv): Right {
   const tag = match.isHome === undefined ? '' : match.isHome ? t('widget.home') : t('widget.away');
   const time = match.time ?? '';
   const parts = startMs === null ? null : getDateParts(env, startMs);
-  // Die Plätze aus Sicht der eigenen Mannschaft: eigene zuerst
+  // The places from the view of the own team: own first
   const ownRank = match.isHome === false ? match.awayRank : match.homeRank;
   const otherRank = match.isHome === false ? match.homeRank : match.awayRank;
   const ranks = ownRank && otherRank ? t('widget.rankVs', { own: ownRank, other: otherRank }) : '';
@@ -149,7 +149,7 @@ export function ComboWidget({ env, dark, width, height }: Props) {
   const variant = pickVariant(layout);
   const ttr = String(snapshot.ttr);
   const asOf = formatAsOf(env, snapshot.meAt);
-  // Ohne myTischtennis oder bei abgelaufener Verbindung gibt es keine Änderung und keinen Verlauf
+  // Without myTischtennis or with an expired connection there is no change and no history
   const note = snapshot.needsLogin ? t('widget.needsLogin') : snapshot.source === 'public' ? t('widget.publicOnly') : null;
   const delta = note ? null : formatDelta(snapshot.delta30);
   const pillText = delta ? t('widget.days30Pill', { delta }) : null;
@@ -157,12 +157,12 @@ export function ComboWidget({ env, dark, width, height }: Props) {
   const right = describeRight(env);
   const board = right.score !== undefined;
 
-  // Die Zeile unter dem Wert: der Hinweis, sonst "Stand 14:20"
+  // The row below the value: the hint, otherwise "As of 14:20"
   const meta = note ?? asOf ?? ' ';
   const padX = variant === '4x1' ? PAD_H_ONE_ROW : PAD_H;
   const innerWidth = Math.max(0, width - padX * 2);
 
-  // Der Spielteil rechts: Meldung, Anzeigetafel (verfolgt oder beendet) oder das geplante Spiel
+  // The match part on the right: message, scoreboard (followed or finished) or the planned match
   const liveHead = <LiveTag s={s} text={t('widget.liveShort')} />;
   const boardHead = right.finished ? <Label s={s} text={right.outcome} /> : liveHead;
 
@@ -270,7 +270,7 @@ export function ComboWidget({ env, dark, width, height }: Props) {
     );
   }
 
-  // 4x3 (und 4x4 mit Rand): dein TTR oben mit Verlauf und Kennzahlen, das Spiel unten
+  // 4x3 (and 4x4 with margin): your TTR on top with history and key figures, the match below
   const sparkWidth = Math.round(Math.min(130, innerWidth * 0.4));
   const stats = [
     { label: t('widget.qttr'), value: snapshot.qttr !== undefined ? String(snapshot.qttr) : '–' },
@@ -279,7 +279,7 @@ export function ComboWidget({ env, dark, width, height }: Props) {
   ];
   const hasStats = snapshot.qttr !== undefined || snapshot.maxTtr !== undefined || snapshot.winRate !== undefined;
   const headLabel = asOf ? t('widget.yourTtrAsOf', { asOf }) : t('widget.yourTtr');
-  // Platz für die Verlaufslinie neben den drei Zeilen links
+  // Room for the history line next to the three rows on the left
   const showSpark = series.length >= 2 && sparkWidth >= 40 && estimateTextWidth(ttr, FONT.num2, true) + sparkWidth + 8 < innerWidth;
 
   return (

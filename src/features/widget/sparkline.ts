@@ -1,17 +1,18 @@
-// Verlaufslinie als SVG Text für das Widget (SvgWidget). Ohne Bibliothek: ein Pfad, wie im Design ohne Punkt am Ende.
+// History line as SVG text for the widget (SvgWidget). Without a library: a path, like in the design without
+// a dot at the end.
 
 const PADDING = 4;
-// Über die ganze Breite: nur die halbe Strichstärke Rand, damit die Linie nicht abgeschnitten wird
+// Across the whole width: only half the stroke width of margin so the line is not cut off
 const FULL_WIDTH_PADDING_X = 1.5;
 
 type SparklineOptions = {
-  // Die Linie läuft von Rand zu Rand (sonst mit etwas Rand links und rechts)
+  // The line runs from edge to edge (otherwise with some margin left and right)
   fullWidth?: boolean;
 };
 
 /**
- * Die Werte als Linie in einer Fläche von width mal height (dp). Mit weniger als zwei Werten null, dann zeigt das
- * Widget keine Linie.
+ * The values as a line in an area of width times height (dp). With fewer than two values null, then the
+ * widget shows no line.
  */
 export function buildSparklineSvg(
   values: number[],
@@ -27,7 +28,7 @@ export function buildSparklineSvg(
 
   const min = Math.min(...points);
   const max = Math.max(...points);
-  // Alle Werte gleich: eine waagerechte Linie in der Mitte
+  // All values equal: a horizontal line in the middle
   const range = max - min || 1;
   const stepX = (width - paddingX * 2) / (points.length - 1);
 

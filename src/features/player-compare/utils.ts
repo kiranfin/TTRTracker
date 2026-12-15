@@ -125,7 +125,7 @@ export function buildRecentStats(player: PlayerCompareSide): RecentStats {
   };
 }
 
-// Siegwahrscheinlichkeit von Spieler A gegen B: 1 / (1 + 10^((b - a) / 150))
+// Win probability of player A against B: 1 / (1 + 10^((b - a) / 150))
 export function getWinChance(a?: number | null, b?: number | null) {
   if (!isFiniteNumber(a) || !isFiniteNumber(b)) return undefined;
 
@@ -134,7 +134,7 @@ export function getWinChance(a?: number | null, b?: number | null) {
   return { left, right: 1 - left };
 }
 
-// Höher ist besser. Fehlende Werte machen den Vergleich unklar.
+// Higher is better. Missing values make the comparison unclear.
 export function getLeader(left?: number | null, right?: number | null): Leader {
   if (!isFiniteNumber(left) || !isFiniteNumber(right)) return 'unknown';
   if (left > right) return 'left';

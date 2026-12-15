@@ -3,26 +3,24 @@ import { getDevicePausedUntil, isDevicePaused, parseRetryAfterMs, pauseDevice } 
 import { noteQuota, parseQuota } from './deviceQueue';
 import { xhrFetch } from './xhrFetch';
 
-// Live Stand einer Begegnung direkt von myTischtennis, abgerufen vom Gerät selbst.
+// Live score of a match directly from myTischtennis, fetched by the device itself.
 //
-// Laufende Spiele fragt nur das Handy ab: mit seiner eigenen IP und seinem eigenen Kontingent, so wie die Seite von
-// myTischtennis im Browser. Der Server würde bei so häufigen Abrufen gesperrt (Verifizierung), und dann bekämen alle
-// Nutzer nur noch alte Stände. Der Abruf läuft über xhrFetch, also auch im Hintergrund ohne JS Timer. Pausen und
-// Kontingent teilt er sich mit dem Device Relay und den Login Daten (devicePause, noteQuota).
+// Running matches are only polled by the phone: with its own IP and its own quota, like the myTischtennis page in the browser. The server would be blocked (verification) by such frequent requests, and then all users would only get old scores. The request runs through xhrFetch, so also in the background without JS timers. Pauses and quota are shared with the device relay and the login data (devicePause, noteQuota).
 
-// Fest im Code: nur diese Adresse wird gefragt, nie eine aus Daten oder vom Backend.
+// Fixed in code: only this address is asked, never one from data or from the backend.
 const MYTT_ORIGIN = 'https://www.mytischtennis.de';
 const REQUEST_TIMEOUT_MS = 15 * 1000;
-// Leitet myTischtennis auf die Verifizierung um, bleibt das Gerät so lange ruhig (wie das Device Relay).
+// If myTischtennis redirects to the verification, the device stays quiet for that long (like the device
+// relay).
 const VERIFY_PAUSE_MS = 30 * 60 * 1000;
-// Benachrichtigung und offene Spielseite fragen oft fast gleichzeitig: dann gilt ein Abruf für beide.
+// A notification and an open match page often ask almost at the same time: then one request serves both.
 const SHARE_MS = 8 * 1000;
 
-/** Gleiche Form wie die Antwort von /api/meetings/:id/live des Backends, damit alle Leser sie verstehen. */
+/** Same shape as the response of /api/meetings/:id/live of the backend so all readers understand it. */
 export type DeviceLiveResponse = {
   data: unknown;
   meta: { source: 'device'; fetchedAt: string };
-  // Restkontingent von myTischtennis für diese IP, null ohne Angabe
+  // Remaining quota of myTischtennis for this IP, null without information
   quotaRemaining: number | null;
 };
 
@@ -98,7 +96,7 @@ async function load(meetingId: string): Promise<DeviceLiveResponse> {
   };
 }
 
-/** Wartet auf `promise`, gibt aber bei einem Abbruch sofort auf (der geteilte Abruf läuft für andere weiter). */
+/** Waits for `promise` but gives up immediately on an abort (the shared request keeps running for others). */
 function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
 
@@ -120,7 +118,7 @@ function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> 
   });
 }
 
-/** Der volle Spielbericht einer laufenden Begegnung, frisch von myTischtennis. */
+/** The full match report of a running match, fresh from myTischtennis. */
 export function fetchMeetingLiveFromDevice(meetingId: string, options?: { signal?: AbortSignal }) {
   const now = Date.now();
   const current = shared.get(meetingId);
@@ -131,7 +129,7 @@ export function fetchMeetingLiveFromDevice(meetingId: string, options?: { signal
   const entry = { startedAt: now, promise };
 
   shared.set(meetingId, entry);
-  // Ein Fehler wird nicht geteilt, der nächste Aufruf versucht es neu.
+  // An error is not shared, the next call tries again.
   promise.catch(() => {
     if (shared.get(meetingId) === entry) shared.delete(meetingId);
   });

@@ -4,7 +4,7 @@ type Listener = () => void;
 
 const listeners = new Set<Listener>();
 
-// Nach einem erfolgreichen Login laden Screens, die auf die offiziellen Werte warten, ihre Daten neu.
+// After a successful login, screens that wait for the official values reload their data.
 export function notifyMyttConnected() {
   listeners.forEach((listener) => listener());
 }

@@ -37,9 +37,8 @@ import {
 } from './ui/parts';
 import { FONT, PAD_H, PAD_H_ONE_ROW, getSurface, type Surface } from './ui/theme';
 
-// Das Widget "Nächstes Spiel" nach dem Board "NextMatch" im Design Canvas: neutrale Fläche (hell oder dunkel wie das
-// System), geplant, bald (mit Knopf), live verfolgt (Anzeigetafel), beendet und die leeren Zustände.
-// Reine Funktion der Daten (kein Hook, deshalb "use no memo").
+// The "Next match" widget after the board "NextMatch" in the design canvas: neutral surface (light or dark like the system), planned, soon (with button), followed live (scoreboard), finished and the empty states.
+// Pure function of the data (no hook, hence "use no memo").
 
 type Props = {
   env: WidgetEnv;
@@ -50,7 +49,7 @@ type Props = {
 
 type Live = Extract<NextMatchView, { match: WidgetNextMatch }>;
 
-// Die Zeilen eines Mannschaftspaars, der Verein zuerst, wenn bekannt
+// The rows of a team pairing, the club first if known
 function getTeams(match: WidgetNextMatch) {
   const home = { name: match.home, short: match.homeShort ?? match.home, rank: match.homeRank };
   const away = { name: match.away, short: match.awayShort ?? match.away, rank: match.awayRank };
@@ -61,7 +60,7 @@ function getTeams(match: WidgetNextMatch) {
 function MessageView({ env, s, layout, view }: { env: WidgetEnv; s: Surface; layout: WidgetLayout; view: Exclude<NextMatchView, { match: WidgetNextMatch }> }) {
   const { t, snapshot } = env;
   const text = view.kind === 'noClub' ? t('widget.noClub') : view.kind === 'none' ? t('widget.noMatch') : t('widget.notLoaded');
-  // Ohne Verein führt der Tipp zur Suche, sonst in die App
+  // Without a club the tap leads to the search, otherwise into the app
   const click: WidgetClick = view.kind === 'noClub' ? appLink(snapshot.scheme, 'search') : 'app';
 
   if (layout.rows > 1 && view.kind === 'notLoaded') {
@@ -119,7 +118,7 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
       : { top: parts.weekday, big: parts.day, bottom: parts.month }
     : null;
 
-  // Die Simulation hat keinen Spielbericht, der Tipp führt zu den Einstellungen (dort steht "Live testen")
+  // The simulation has no match report, the tap leads to the settings (where "Test live" is)
   const matchUri = test
     ? appLink(snapshot.scheme, 'settings')
     : match.meetingId
@@ -133,10 +132,10 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
   const states = match.games ?? [];
   const played = states.filter((state) => state !== 'open').length;
 
-  // Die Balken je Spiel, nur wenn der Stand sie kennt
+  // The bars per match, only if the score knows them
   const segments = states.length > 0 ? <Segments s={s} states={states} /> : null;
 
-  // Vorderseite: ein "Läuft gerade" statt der Zeit, wenn das Spiel schon begonnen hat
+  // Front: a "Running now" instead of the time if the match has already begun
   const liveTag = <LiveTag s={s} text={t('widget.live')} />;
 
   const followButton = (short: boolean) =>
@@ -152,9 +151,9 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
     </Row>
   );
 
-  // Anzeigetafel: Wappen und Kurzname rechts und links, der Stand in der Mitte
+  // Scoreboard: crest and short name left and right, the score in the middle
   const sideWidth = Math.max(56, Math.min(92, Math.round((innerWidth - 110) / 2)));
-  // Auf einem mittleren Widget ist für die Namen kein Platz, dann bleibt das Wappen allein
+  // On a medium widget there is no room for the names, then the crest stays alone
   const showNames = sideWidth >= 70;
   const side = (name: string, short: string) => (
     <Col width={sideWidth} align="center" gap={4}>
@@ -170,7 +169,7 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
     </Row>
   );
 
-  // Ein beendetes Spiel: "Beendet · Sieg"
+  // A finished match: "Finished · Win"
   const outcomeText =
     match.outcome === 'win'
       ? t('widget.finishedWin')
@@ -249,7 +248,7 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
       </Row>
     );
 
-    // 4x3: dazu die letzten drei entschiedenen Einzel (nur beim Live Stand, beendet bleibt es bei der 4x2 Fassung)
+    // 4x3: plus the last three decided singles (only with the live score, finished stays at the 4x2 variant)
     if (wideList && !finished && (match.lastGames?.length ?? 0) > 0) {
       return (
         <Frame surface={s} gap={10} click={click}>
@@ -289,7 +288,7 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
     );
   }
 
-  // ---- Bald oder läuft, noch nicht verfolgt: Knopf "Live verfolgen" ----
+  // ---- Soon or running, not followed yet: button "Follow live" ----
   if (canFollow && !oneRow) {
     if (narrow) {
       return (
@@ -416,7 +415,7 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
     );
   }
 
-  // 4x2 (und 3x2): beide Mannschaften mit Kürzel und Platz
+  // 4x2 (and 3x2): both teams with abbreviation and place
   return (
     <Frame surface={s} justify="space-between" click={click} height={height} designHeight={DESIGN_HEIGHT[2]}>
       <Row width="match_parent" gap={8}>

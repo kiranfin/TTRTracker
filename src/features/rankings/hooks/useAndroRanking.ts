@@ -12,9 +12,9 @@ const RANKING_PATH = '/api/rankings/andro';
 
 export type RankedEntry = { rank: number; entry: AndroRankingEntry };
 
-// Die Andro Rangliste zum Filter als durchgehende Liste. Seiten zu 20 Zeilen kommen beim Scrollen dazu,
-// höchstens 15 (300 Plätze). Seiten 1 bis 5 teilen sich einen Abruf (100 Zeilen), das Backend und der
-// Zwischenspeicher der App fangen den Rest ab.
+// The Andro ranking for the filter as a continuous list. Pages of 20 rows are added while scrolling, at most
+// 15 (300 places). Pages 1 to 5 share one fetch (100 rows), the backend and the cache of the app catch the
+// rest.
 export function useAndroRanking(filter: RankingFilter, enabled = true) {
   const { t } = useI18n();
 
@@ -24,12 +24,12 @@ export function useAndroRanking(filter: RankingFilter, enabled = true) {
   const [error, setError] = useState<string | null>(null);
   const [moreError, setMoreError] = useState<string | null>(null);
 
-  // Die geladenen Seiten auch als Ref, damit "bis zu einem Spieler nachladen" den aktuellen Stand sieht.
+  // The loaded pages also as a ref so "load until a player" sees the current state.
   const pagesRef = useRef<AndroRankingPageResponse[]>([]);
-  // Jeder neue Filter bekommt eine neue Generation, Antworten zu einem alten Filter fallen weg.
+  // Every new filter gets a new generation, responses for an old filter are dropped.
   const generation = useRef(0);
   const inflight = useRef<Promise<boolean> | null>(null);
-  // Solange die erste Seite zu einem neuen Filter lädt, stehen noch die alten Seiten da: nichts anhängen.
+  // As long as the first page for a new filter loads, the old pages are still there: append nothing.
   const resetting = useRef(false);
 
   const setPages = useCallback((next: AndroRankingPageResponse[]) => {
@@ -38,7 +38,7 @@ export function useAndroRanking(filter: RankingFilter, enabled = true) {
   }, []);
 
   const key = filterKey(filter);
-  // Der Schlüssel ersetzt das Filter Objekt als Abhängigkeit, damit nur echte Änderungen neu laden.
+  // The key replaces the filter object as a dependency so only real changes reload.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const apiFilter = useMemo(() => toApiFilter(filter), [key]);
 
@@ -81,7 +81,7 @@ export function useAndroRanking(filter: RankingFilter, enabled = true) {
   const totalPages = pages[0]?.data.pages ?? 0;
   const hasMore = pages.length > 0 && pages.length < totalPages;
 
-  // Die nächste Seite holen. true, wenn eine dazukam. Läuft schon ein Abruf, wartet der Aufruf auf diesen.
+  // Fetch the next page. true if one was added. If a fetch is already running, the call waits for it.
   const fetchNext = useCallback((): Promise<boolean> => {
     if (inflight.current) return inflight.current;
     if (resetting.current) return Promise.resolve(false);
@@ -143,7 +143,7 @@ export function useAndroRanking(filter: RankingFilter, enabled = true) {
       [pages],
   );
 
-  // Lädt Seiten nach, bis ein Spieler in der Liste steht. Gibt seine Zeile zurück, -1 wenn er nicht drin ist.
+  // Loads pages until a player is in the list. Returns their row, -1 if they are not in it.
   const loadUntil = useCallback(
       async (nuid: string) => {
         const find = () =>
@@ -160,7 +160,7 @@ export function useAndroRanking(filter: RankingFilter, enabled = true) {
       [fetchNext],
   );
 
-  // Alle geladenen Seiten still neu lesen (nach einem Update im Hintergrund oder geleertem Zwischenspeicher).
+  // Reread all loaded pages quietly (after a background update or an emptied cache).
   const rereadLoaded = useCallback(async () => {
     const count = Math.max(1, pagesRef.current.length);
     const id = generation.current;
@@ -189,7 +189,7 @@ export function useAndroRanking(filter: RankingFilter, enabled = true) {
     rereadLoaded().catch(() => undefined);
   });
 
-  // Für das Ziehen zum Aktualisieren: Zwischenspeicher leeren und still neu laden.
+  // For pull to refresh: empty the cache and reload quietly.
   const refresh = useCallback(async () => {
     await invalidateApiCache(RANKING_PATH);
     await rereadLoaded();

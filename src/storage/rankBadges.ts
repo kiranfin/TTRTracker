@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const RANK_BADGES_KEY = 'tttracker.rankBadgesEnabled';
 
-// Standardmäßig an: nur ein gespeichertes "false" schaltet die Ranglisten-Badges aus.
+// On by default: only a stored "false" switches the ranking badges off.
 export async function getRankBadgesEnabled(): Promise<boolean> {
   const stored = await AsyncStorage.getItem(RANK_BADGES_KEY);
   return stored !== 'false';

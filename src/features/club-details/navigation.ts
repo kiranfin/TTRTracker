@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-/** Öffnet die Vereinsseite. Ohne Verband oder Nummer passiert nichts. */
+/** Opens the club page. Without association or number nothing happens. */
 export function openClub({ organization, clubNumber, title }: { organization?: string; clubNumber?: string; title?: string }) {
   if (!organization || !clubNumber) return;
 

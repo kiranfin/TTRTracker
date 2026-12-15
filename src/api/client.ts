@@ -7,16 +7,16 @@ import { cachedGet, peekCachedGet } from './responseCache';
 
 export { clearApiCache, invalidateApiCache } from './responseCache';
 
-// So lange wartet die App auf eine Antwort des Backends, bevor sie mit einem Fehler abbricht.
+// How long the app waits for a backend response before it aborts with an error.
 const REQUEST_TIMEOUT_MS = 30_000;
 
 export class ApiError extends Error {
   status?: number;
   code?: string;
   details?: unknown;
-  // Bei einem 429: so lange bittet das Backend zu warten.
+  // On a 429: how long the backend asks to wait.
   retryAfterSeconds?: number;
-  // Bei einem 429 vom Backend: was gebremst hat (z.B. "kind_budget_exhausted" für gekappte Live Stände).
+  // On a 429 from the backend: what throttled (e.g. "kind_budget_exhausted" for capped live scores).
   reason?: string;
 
   constructor(
@@ -42,16 +42,17 @@ type ApiRequestOptions = {
   params?: Record<string, string | number | undefined>;
   body?: unknown;
   authenticated?: boolean;
-  // Zusätzliche Header, z.B. x-tt-relay für das Device Relay.
+  // Additional headers, e.g. x-tt-relay for the device relay.
   headers?: Record<string, string>;
 };
 
 type ApiGetOptions = {
   authenticated?: boolean;
-  // false schaltet den Zwischenspeicher für diesen Aufruf ab.
+  // false switches the cache off for this call.
   cache?: boolean;
-  // Höchstalter der Daten für diesen Aufruf (z.B. Startseite: 5 Minuten). Ältere Einträge der App werden im
-  // Hintergrund neu geladen, und das Backend bekommt das Höchstalter als x-tt-max-age (gilt dort nur im Relay).
+  // Maximum age of the data for this call (e.g. home screen: 5 minutes). Older entries of the app are
+  // reloaded in the background, and the backend receives the maximum age as x-tt-max-age (only applies there
+  // in the relay).
   maxAgeMs?: number;
 };
 
@@ -172,7 +173,8 @@ export async function apiRequest<T>(
         error.message,
         response.status,
         error.code,
-        // Beim Relay gehören die abzurufenden Requests dazu (relay.requests), der Relay Client liest sie hier.
+        // With the relay, the requests to fetch belong to it (relay.requests), the relay client reads them
+        // here.
         error.code === 'RELAY_REQUIRED' ? (data as { relay?: unknown } | null)?.relay : error.details,
         error.retryAfterSeconds ?? (Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? retryAfterHeader : undefined),
         error.reason
@@ -187,7 +189,7 @@ export async function apiGet<T>(
     params?: Record<string, string | number | undefined>,
     options?: ApiGetOptions
 ): Promise<T> {
-  // Mit Höchstalter bekommt jeder GET dieses Aufrufs den Header, auch die Wiederholungen im Device Relay.
+  // With a maximum age every GET of this call gets the header, also the retries in the device relay.
   const maxAgeHeader: Record<string, string> =
       options?.maxAgeMs !== undefined && options.maxAgeMs > 0
           ? { 'x-tt-max-age': String(Math.ceil(options.maxAgeMs / 1000)) }
@@ -201,8 +203,8 @@ export async function apiGet<T>(
         headers: { ...maxAgeHeader, ...headers },
       });
 
-  // Öffentliche Daten holt bei einem Cache Miss im Backend das Gerät selbst (Device Relay), mit dem Server
-  // als Fallback. Angemeldete Anfragen laufen wie bisher direkt über das Backend.
+  // On a cache miss in the backend the device fetches public data itself (device relay), with the server as
+  // fallback. Signed-in requests run directly through the backend as before.
   const load = () =>
       options?.authenticated
           ? loadPlain()
@@ -216,13 +218,13 @@ export async function apiGet<T>(
     return load();
   }
 
-  // Die Basis URL gehört zum Cache Key, also muss das API Ziel schon geladen sein.
+  // The base URL is part of the cache key, so the API target must already be loaded.
   await ensureApiTargetLoaded();
 
   return cachedGet<T>({ baseUrl: getApiBaseUrl(), path, params, load, maxAgeMs: options?.maxAgeMs });
 }
 
-/** Liest nur, was schon auf dem Gerät liegt (gleicher Pfad und gleiche Parameter wie apiGet), ohne Anfrage. */
+/** Only reads what is already on the device (same path and parameters as apiGet), without a request. */
 export async function apiPeek<T>(path: string, params?: Record<string, string | number | undefined>) {
   await ensureApiTargetLoaded();
 

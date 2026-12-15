@@ -5,17 +5,17 @@ export type MyLeague = {
   groupId: string;
   season: string;
   leagueSlug?: string;
-  // favorite: als Liga gemerkt, club: Liga einer Mannschaft des gespeicherten Vereins
+  // favorite: saved as a league, club: league of a team of the stored club
   source: 'favorite' | 'club';
   teamName?: string;
   teamId?: string;
-  // Stand der Mannschaft aus der Mannschaftsliste des Vereins (source: 'club'), ohne Tabellenabruf
+  // State of the team from the team list of the club (source: 'club'), without a table fetch
   tableRank?: string;
   pointsWon?: string;
   pointsLost?: string;
 };
 
-// Platz und Punkte der eigenen Mannschaft in "Deine Ligen", size = Anzahl Mannschaften (falls bekannt)
+// Place and points of the own team in "Your leagues", size = number of teams (if known)
 export type LeagueStanding = {
   size?: number;
   rank?: string;

@@ -3,8 +3,8 @@ import type { PlayerTtrHistoryResponse, PlayerTtrResponse } from '@/src/types/tt
 import type { HeadToHeadData, PlayerCompareSide, PlayerComparisonData, RecentEvent } from './types';
 import { isRecord, numberFromUnknown } from './utils';
 
-// Gegenstück zum Vergleich im Backend (playerRoutes.ts), für den Fall, dass die myTischtennis Session
-// auf dem Gerät liegt und das Backend keinen Cookie hat. Liefert dieselbe Form wie das Backend.
+// Counterpart of the comparison in the backend (playerRoutes.ts), for the case that the myTischtennis session
+// is on the device and the backend has no cookie. Returns the same shape as the backend.
 
 function eventTimestamp(event: unknown) {
   const value = isRecord(event) ? event.event_date_time : undefined;
@@ -13,7 +13,7 @@ function eventTimestamp(event: unknown) {
   return Number.isFinite(timestamp) ? timestamp : null;
 }
 
-// Die letzten zehn Events, ältestes zuerst. Ohne Datum bleibt die Reihenfolge von myTischtennis.
+// The last ten events, oldest first. Without a date the order of myTischtennis stays.
 function getRecentEvents(events: unknown[]): RecentEvent[] {
   const sorted = events
       .map((event, index) => ({ event, index, timestamp: eventTimestamp(event) }))

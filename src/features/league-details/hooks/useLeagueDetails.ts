@@ -33,7 +33,7 @@ function normalizeName(value?: string | null) {
   return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-// Spielt der gespeicherte Verein mit? Vereinsnummer, sonst der Vereinsname im Mannschaftsnamen (wie in der Tabelle).
+// Does the stored club take part? Club number, otherwise the club name in the team name (like in the table).
 function isMeClubMatch(match: EnrichedScheduleMatch, meClub: MeClub | null) {
   if (!meClub) return false;
 
@@ -52,8 +52,8 @@ export function useLeagueDetails() {
   const [tableRows, setTableRows] = useState<TableRow[]>([]);
   const [loadedMatches, setMatches] = useState<EnrichedScheduleMatch[]>([]);
   const [meClub, setMeClub] = useState<MeClub | null>(null);
-  // Laufende Begegnungen mit dem Stand aus dem Spielbericht, der Spielplan kennt ihn nicht. Live abgefragt werden nur
-  // Spiele des eigenen Vereins (jede Begegnung ist eine eigene Abfrage), ohne eigenen Verein gar keine.
+  // Running meetings with the score from the match report, the schedule does not know it. Only matches of the
+  // own club are polled live (every meeting is a separate request), without an own club none at all.
   const isOwnClubMatch = useCallback((match: EnrichedScheduleMatch) => isMeClubMatch(match, meClub), [meClub]);
   const matches = useLiveMatches(loadedMatches, { isRelevant: isOwnClubMatch, label: 'league' });
   const [periodFilter, setPeriodFilter] = useState<SchedulePeriodFilter>('all');
@@ -149,11 +149,11 @@ export function useLeagueDetails() {
       setFavoriteLeagueIds([league.favoriteId]);
       setIsFavoriteLeague(true);
     } catch {
-      // Keine sichtbare Statusmeldung: Der Stern bleibt einfach im bisherigen Zustand.
+      // No visible status message: the star just stays in its previous state.
     }
   }
 
-  // Lädt Tabelle und Spielplan. Ohne Ladeanzeige, wenn die App sie im Hintergrund aktualisiert hat.
+  // Loads table and schedule. Without a loading indicator if the app refreshed them in the background.
   const readLeague = useCallback(async () => {
     if (!league.association || !league.groupId) return;
 
@@ -191,7 +191,7 @@ export function useLeagueDetails() {
     loadLeague().catch(() => undefined);
   }, [league.association, league.groupId, readLeague, t]);
 
-  // Ziehen zum Aktualisieren: Tabelle und Spielplan der Liga verwerfen und still neu lesen
+  // Pull to refresh: discard table and schedule of the league and reread quietly
   const { refreshing, onRefresh } = usePullToRefresh(async () => {
     if (!league.association || !league.groupId) return;
 
@@ -220,7 +220,7 @@ export function useLeagueDetails() {
 
   const scheduleStatsByTeam = useMemo(() => buildScheduleStats(matches), [matches]);
 
-  // Alle abgeschlossenen Begegnungen vom jüngsten Spieltag, aus dem schon geladenen Spielplan
+  // All finished meetings of the latest match day, from the already loaded schedule
   const lastMatchday = useMemo(() => {
     const done = matches.filter((match) => match.status === 'completed' && parseMatchDate(match.date));
     if (done.length === 0) return [];
@@ -230,7 +230,7 @@ export function useLeagueDetails() {
     return done.filter((match) => parseMatchDate(match.date)!.getTime() === latest);
   }, [matches]);
 
-  // Die kombinierte Chip-Zeile setzt Zeitraum und Halbserie gemeinsam zurück
+  // The combined chip row resets period and half-season together
   function resetScheduleFilters() {
     setPeriodFilter('all');
     setRoundFilter('all');

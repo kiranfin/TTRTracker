@@ -3,8 +3,8 @@ import * as Calendar from 'expo-calendar';
 import type { MatchEvent } from './event';
 
 /**
- * Trägt ein Spiel über den Systemdialog des Kalenders ein. Dafür braucht die App keine Berechtigung, der Nutzer
- * wählt Kalender und bestätigt selbst. `saved`: eingetragen, `canceled`: abgebrochen, `failed`: Dialog nicht verfügbar.
+ * Adds a match via the system dialog of the calendar. The app needs no permission for this, the user picks
+ * the calendar and confirms themself. `saved`: added, `canceled`: aborted, `failed`: dialog not available.
  */
 export async function addMatchToCalendar(event: MatchEvent): Promise<'saved' | 'canceled' | 'failed'> {
   try {

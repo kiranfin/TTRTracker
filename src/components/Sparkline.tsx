@@ -14,7 +14,7 @@ type SparklineProps = {
 
 const PADDING = 6;
 
-// Kompakte Verlaufslinie ohne Achsen. Misst die eigene Breite, damit die Linie nicht verzerrt wird.
+// Compact history line without axes. Measures its own width so the line is not distorted.
 export function Sparkline({ values, color, height = 56, fillOpacity = 0, endDot }: SparklineProps) {
   const [width, setWidth] = useState(0);
 

@@ -5,7 +5,7 @@ export function normalizeTeamName(value?: string) {
     return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-// Eigene Mannschaft: Vereinsnummer passt oder der Mannschaftsname enthält den gespeicherten Vereinsnamen.
+// Own team: club number matches or the team name contains the stored club name.
 export function isOwnTeam(row: TableRow, teamName: string, meClub: MeClub | null) {
     if (!meClub) return false;
 
@@ -17,8 +17,8 @@ export function isOwnTeam(row: TableRow, teamName: string, meClub: MeClub | null
 }
 
 /**
- * Die Zeile einer bekannten Mannschaft (etwa die im Widget gewählte): zuerst über die Mannschafts-ID, dann über den
- * Namen. Fehlt beides, gilt die Regel der Tabellenseite (Verein stimmt). -1, wenn keine Zeile passt.
+ * The row of a known team (for example the one chosen in the widget): first via the team ID, then via the
+ * name. If both are missing, the rule of the table page applies (club matches). -1 if no row fits.
  */
 export function findOwnRowIndex(rows: TableRow[], team: { teamId?: string; teamName: string }, meClub: MeClub | null) {
     if (team.teamId) {

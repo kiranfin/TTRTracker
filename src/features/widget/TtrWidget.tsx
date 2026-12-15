@@ -22,8 +22,8 @@ import {
 } from './ui/parts';
 import { FONT, PAD_H, PAD_H_ONE_ROW, getSurface, type Surface } from './ui/theme';
 
-// Das Widget "TTR" nach dem Board "TtrWidget" im Design Canvas: Akzentfläche, Zahl groß, je nach Größe mit Verlauf,
-// Kennzahlen und den letzten Spielen. Reine Funktion der Daten (kein Hook, deshalb "use no memo").
+// The "TTR" widget after the board "TtrWidget" in the design canvas: accent surface, big number, depending on size with history, key figures and the last matches.
+// Pure function of the data (no hook, hence "use no memo").
 
 type Props = {
   env: WidgetEnv;
@@ -34,8 +34,8 @@ type Props = {
 
 type Variant = '2x1' | '2x2' | '3x2' | '4x1' | '4x2' | '4x3' | '4x4';
 
-// Welche gezeichnete Fassung zur Größe passt. Was nicht gezeichnet ist (3x1, 3x3, schmal und hoch), fällt auf die
-// nächstkleinere zurück.
+// Which drawn variant fits the size. What is not drawn (3x1, 3x3, narrow and tall) falls back to the next
+// smaller one.
 function pickVariant({ w, rows }: WidgetLayout): Variant {
   if (rows === 1) return w === 'narrow' ? '2x1' : '4x1';
   if (w === 'narrow') return '2x2';
@@ -50,7 +50,7 @@ function shortDate(value?: string) {
   return match ? `${match[2]}.${match[1]}.` : '';
 }
 
-// Tipp auf die Fläche: das eigene Profil, ohne Spieler die Suche
+// Tap on the surface: the own profile, without a player the search
 function getClick(snapshot: WidgetSnapshot): WidgetClick {
   return snapshot.nuid ? appLink(snapshot.scheme, `player/${encodeURIComponent(snapshot.nuid)}`) : appLink(snapshot.scheme, 'search');
 }
@@ -119,11 +119,12 @@ export function TtrWidget({ env, dark, width, height }: Props) {
   const variant = pickVariant(layout);
   const ttr = String(snapshot.ttr);
   const asOf = formatAsOf(env, snapshot.meAt);
-  // Ohne myTischtennis (nur der öffentliche Wert) oder bei abgelaufener Verbindung gibt es keine Änderung und keinen Verlauf
+  // Without myTischtennis (only the public value) or with an expired connection there is no change and no
+  // history
   const note = snapshot.needsLogin ? t('widget.needsLogin') : snapshot.source === 'public' ? t('widget.publicOnly') : null;
   const delta = note ? null : formatDelta(snapshot.delta30);
   const series = note ? [] : snapshot.series;
-  // Bei abgelaufener Verbindung steht das Datum des letzten Werts in der Überschrift
+  // With an expired connection the date of the last value is in the heading
   const staleLabel = snapshot.needsLogin && asOf ? `${t('widget.ttr')} · ${asOf}` : t('widget.ttr');
   const labelWithAsOf = asOf ? `${t('widget.ttr')} · ${asOf}` : t('widget.ttr');
   const pillText = delta ? `${delta} · ${t('widget.days30')}` : null;
@@ -136,7 +137,7 @@ export function TtrWidget({ env, dark, width, height }: Props) {
     { label: t('widget.winRate'), value: snapshot.winRate !== undefined ? `${snapshot.winRate} %` : '–' },
   ];
 
-  // Ohne einen einzigen Wert (nur öffentlicher Wert) bleibt die Reihe weg statt dreimal "–" zu zeigen
+  // Without a single value (only the public value) the row is left out instead of showing three "-"
   const hasStats = snapshot.qttr !== undefined || snapshot.maxTtr !== undefined || snapshot.winRate !== undefined;
   const statsRow = hasStats ? (
     <Row width="match_parent" justify="space-between" align="flex-start">
@@ -225,7 +226,7 @@ export function TtrWidget({ env, dark, width, height }: Props) {
     );
   }
 
-  // Ab hier breit: Kopf mit Zahl, Pille oder Hinweis und Verlauf
+  // From here wide: header with number, pill or hint and history
   const sparkWidth = Math.round(Math.min(140, innerWidth * 0.42));
   const head = (
     <Row width="match_parent" align="flex-start" gap={8}>
@@ -267,7 +268,7 @@ export function TtrWidget({ env, dark, width, height }: Props) {
     );
   }
 
-  // 4x4: der Verlauf über die ganze Breite, vier letzte Spiele
+  // 4x4: the history across the whole width, four last matches
   const recent = note ? [] : snapshot.recent.slice(0, 4);
 
   return (

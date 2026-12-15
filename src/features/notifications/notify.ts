@@ -5,7 +5,7 @@ import { getTranslator } from './texts';
 
 export type NotificationChannel = 'ttr' | 'matches' | 'qttr' | 'results';
 
-// Was ein Tipp auf eine Nachricht öffnet. Steht in den Daten der Nachricht, damit es auch aus dem kalten Start geht.
+// What a tap on a message opens. It is in the data of the message so it also works from a cold start.
 export type NotificationTarget =
     | { type: 'player'; nuid: string }
     | { type: 'match'; meetingId: string; homeTeam?: string; awayTeam?: string; homeTeamId?: string; awayTeamId?: string }
@@ -18,13 +18,14 @@ const CHANNEL_NAME_KEYS = {
     results: 'notifications.channelResults',
 } as const;
 
-// Spielerinnerung mit der Aktion "Live verfolgen". Der Tipp auf die Aktion öffnet die App (Spielseite mit follow=1).
+// Match reminder with the action "Follow live". The tap on the action opens the app (match page with
+// follow=1).
 export const REMINDER_CATEGORY = 'matchReminder';
 export const FOLLOW_ACTION = 'follow';
 
 export const isNotificationsSupported = Platform.OS !== 'web';
 
-// Nachrichten erscheinen auch dann als Banner, wenn die App gerade offen ist.
+// Messages also appear as a banner when the app is open.
 if (isNotificationsSupported) {
     Notifications.setNotificationHandler({
         handleNotification: async () => ({
@@ -38,7 +39,7 @@ if (isNotificationsSupported) {
 
 let channelsReady: Promise<void> | null = null;
 
-// Android: eigene Kanäle, damit sich jede Art im System getrennt steuern lässt. Auf iOS ohne Wirkung.
+// Android: own channels so every kind can be controlled separately in the system. No effect on iOS.
 export function ensureChannels() {
     if (!isNotificationsSupported || Platform.OS !== 'android') return Promise.resolve();
 
@@ -60,7 +61,10 @@ export function ensureChannels() {
     return channelsReady;
 }
 
-/** Legt die Kategorie der Spielerinnerung an. Die Beschriftung der Aktion ist übersetzt, deshalb bei jedem Planen neu. */
+/**
+ * Creates the category of the match reminder. The label of the action is translated, so it is created anew on
+ * every planning.
+ */
 export async function ensureReminderCategory(followLabel: string) {
     if (!isNotificationsSupported) return;
 

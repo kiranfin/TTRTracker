@@ -1,5 +1,4 @@
 import { ttApi } from '@/src/api/tttracker';
-import { useTheme } from '@/src/theme/ThemeProvider';
 import type { ScheduleMatch } from '@/src/types/tttracker';
 
 export type ClubTab = 'teams' | 'players' | 'schedule';
@@ -22,7 +21,7 @@ export type ClubPlayer = {
     matchCount?: string;
 };
 
-// Adresse eines Spiellokals oder die Kontaktadresse des Vereins.
+// Address of a venue or the contact address of the club.
 export type ClubAddress = {
     label?: string;
     name?: string;
@@ -84,4 +83,3 @@ export type ClubApiWithOptionalEndpoints = typeof ttApi & {
     ) => Promise<unknown>;
 };
 
-export type ThemeColors = ReturnType<typeof useTheme>['colors'];

@@ -7,8 +7,8 @@ import type { WidgetTable, WidgetTableRow } from '../tables';
 import { COMBO_WIDGET, FAVORITES_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, SHORTCUTS_WIDGET, TABLE_WIDGET, TTR_WIDGET } from '../names';
 import type { WidgetGameState, WidgetNextMatch, WidgetRecentMatch, WidgetSeason, WidgetSnapshot } from '../snapshot';
 
-// Beispieldaten für die Vorschau der Widgets (Entwicklung): jeder Zustand, den die Boards im Design Canvas zeigen.
-// Zeiten sind relativ zu "jetzt", damit "Heute", "in 3 Tagen" und "Stand 14:20" immer stimmen.
+// Sample data for the widget preview (development): every state the boards show in the design canvas.
+// Times are relative to "now" so "Today", "in 3 days" and "As of 14:20" are always right.
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -27,15 +27,15 @@ export const PREVIEW_SIZES = [
 export const TTR_STATES = ['normal', 'noPlayer', 'noValue', 'public', 'needsLogin'] as const;
 export const NEXT_MATCH_STATES = ['planned', 'soon', 'running', 'live', 'finished', 'test', 'none', 'noClub', 'notLoaded'] as const;
 
-// Kombi: die TTR Zustände und die Spielzustände (links der Wert, rechts das Spiel)
+// Combo: the TTR states and the match states (value on the left, match on the right)
 export const COMBO_STATES = ['normal', 'soon', 'live', 'finished', 'public', 'noPlayer', 'noMatch', 'noClub', 'notLoaded'] as const;
 export const SEASON_STATES = ['normal', 'streak', 'noStreak', 'empty', 'public', 'noPlayer'] as const;
 export const GOAL_STATES = ['normal', 'reached', 'noGoal', 'noPace', 'public', 'noPlayer'] as const;
-// Favoriten: fünf Spieler, mehr als in das große Widget passen, ohne eigenen Wert, ohne Favoriten
+// Favorites: five players, more than fit into the large widget, without own value, without favorites
 export const FAVORITES_STATES = ['normal', 'many', 'noMe', 'empty'] as const;
-// Tabelle: eigene Mannschaft in der Mitte, an der Spitze, kurze Liga, keine Mannschaft gewählt, noch nicht geladen
+// Table: own team in the middle, at the top, short league, no team chosen, not loaded yet
 export const TABLE_STATES = ['normal', 'top', 'short', 'none', 'notLoaded'] as const;
-// Schnellzugriff: die Voreinstellung (vier Ziele) und eine andere Auswahl
+// Quick access: the default (four targets) and another choice
 export const SHORTCUTS_STATES = ['normal', 'other'] as const;
 
 export type PreviewState =
@@ -135,7 +135,7 @@ function laterMatches(now: number): WidgetNextMatch[] {
   ];
 }
 
-/** Der Stand des Widgets für einen Zustand. */
+/** The state of the widget for one state. */
 export function buildSampleSnapshot(widget: string, state: PreviewState, now: number): WidgetSnapshot {
   const me: Partial<WidgetSnapshot> = {
     nuid: '1234567',
@@ -203,7 +203,7 @@ export function buildSampleSnapshot(widget: string, state: PreviewState, now: nu
   return buildMatchSnapshot({ ...snapshot, ...me, matchAt: now - 20 * MINUTE_MS }, state, now);
 }
 
-// Der Teil des Stands, der das nächste Spiel betrifft (alle Zustände des Widgets "Nächstes Spiel")
+// The part of the state that concerns the next match (all states of the "Next match" widget)
 function buildMatchSnapshot(snapshot: WidgetSnapshot, state: PreviewState, now: number): WidgetSnapshot {
   if (state === 'noClub') return { ...snapshot, hasClub: false, nextMatch: null };
   if (state === 'notLoaded') return snapshot;
@@ -212,7 +212,7 @@ function buildMatchSnapshot(snapshot: WidgetSnapshot, state: PreviewState, now: 
   let first: WidgetNextMatch;
 
   if (state === 'test') {
-    // Die Debug Simulation "Live testen" ersetzt das nächste Spiel
+    // The debug simulation "Test live" replaces the next match
     const simMatch: WidgetNextMatch = {
       meetingId: 'sim-1',
       home: 'Test Heim',
@@ -334,11 +334,11 @@ function sampleShortcuts(state: PreviewState): ShortcutTarget[] {
   return state === 'other' ? ['favorites', 'leagues', 'rankings', 'search'] : DEFAULT_SHORTCUTS;
 }
 
-/** Das Umfeld, mit dem ein Widget in der Vorschau gezeichnet wird. */
+/** The environment with which a widget is drawn in the preview. */
 export function buildSampleEnv(widget: string, state: PreviewState, options: { accent: string; language: AppLanguage }): WidgetEnv {
   const now = Date.now();
   const snapshot = buildSampleSnapshot(widget, state, now);
-  // Ohne eigenen Wert (noch kein Spieler gewählt) fehlt die Zeile "Du"
+  // Without an own value (no player chosen yet) the row "You" is missing
   const withoutMe = widget === FAVORITES_WIDGET && state === 'noMe';
 
   return {
@@ -346,12 +346,12 @@ export function buildSampleEnv(widget: string, state: PreviewState, options: { a
     t: createTranslator(options.language),
     language: options.language,
     accent: options.accent,
-    // Der Zustand "live" ist ein verfolgtes Spiel, "running" läuft ohne Verfolgen
+    // The state "live" is a followed match, "running" runs without following
     followedIds: state === 'live' ? ['m1'] : state === 'test' ? ['sim-1'] : [],
-    // Ohne Ziel zeigt das Widget die Aufforderung, das "erreicht" Ziel liegt unter dem Wert
+    // Without a goal the widget shows the prompt, the "reached" goal is below the value
     goal: widget === GOAL_WIDGET ? (state === 'noGoal' ? null : state === 'reached' ? 1540 : 1600) : 1600,
     club: { organization: 'TTBW', clubNumber: '123' },
-    // Tabelle: noch keine Mannschaft gewählt, oder gewählt aber noch nicht geladen
+    // Table: no team chosen yet, or chosen but not loaded yet
     tableTeam: widget === TABLE_WIDGET && state === 'none' ? null : SAMPLE_TABLE_TEAM,
     table: widget === TABLE_WIDGET && state !== 'none' && state !== 'notLoaded' ? sampleTable(state, now) : null,
     shortcuts: sampleShortcuts(state),

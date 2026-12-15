@@ -69,32 +69,32 @@ export function usePlayerDetails() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [unavailableReason, setUnavailableReason] = useState<MyttUnavailableReason | null>(null);
-  // Wird nach einem Login erhöht, damit der offizielle Verlauf neu geladen wird.
+  // Is raised after a login so the official history is reloaded.
   const [reloadKey, setReloadKey] = useState(0);
-  // Ziehen zum Aktualisieren: öffentlichen Wert neu holen, ohne den angezeigten vorher zu leeren.
+  // Pull to refresh: fetch the public value anew without emptying the displayed one first.
   const [ratingReloadKey, setRatingReloadKey] = useState(0);
   const keepRatingOnReload = useRef(false);
   const [publicRating, setPublicRating] = useState<PlayerRating | null>(null);
-  // Plätze aus derselben Antwort wie der öffentliche TTR, ohne eigenen Abruf.
+  // Places from the same response as the public TTR, without a separate fetch.
   const [publicRanks, setPublicRanks] = useState<PlayerRanks | null>(null);
   const [rankBadgesEnabled, setRankBadgesEnabled] = useState(true);
-  // Stand je Quelle, wenn sie aus einem älteren Stand kommt (sonst null).
+  // State per source if it comes from an older state (otherwise null).
   const [historyFreshness, setHistoryFreshness] = useState<Freshness | null>(null);
-  // Von wem der angezeigte Verlauf geteilt wurde (Snapshot einer Freigabe), sonst null.
+  // By whom the displayed history was shared (snapshot of a grant), otherwise null.
   const [sharedBy, setSharedBy] = useState<{ username: string | null } | null>(null);
   const [ratingFreshness, setRatingFreshness] = useState<Freshness | null>(null);
   const [estimateFreshness, setEstimateFreshness] = useState<Freshness | null>(null);
 
   const [storedMePlayerNuid, setStoredMePlayerNuid] = useState<string | null>(null);
   const [mePlayerLoading, setMePlayerLoading] = useState(false);
-  // Verhindert, dass der "Bist du das?" Hinweis kurz aufblitzt, bevor der Speicher gelesen ist.
+  // Prevents the "Is this you?" hint from flashing briefly before the storage is read.
   const [mePlayerChecked, setMePlayerChecked] = useState(false);
 
   const [isFavoritePlayer, setIsFavoritePlayer] = useState(false);
   const [comparePickerOpen, setComparePickerOpen] = useState(false);
 
   const reloadAfterConnect = useCallback(() => {
-    // Ein bewusstes Neuladen soll auch die zwischengespeicherten öffentlichen Werte neu holen.
+    // A deliberate reload should also fetch the cached public values anew.
     invalidateApiCache('/api/players').catch(() => undefined);
     setReloadKey((current) => current + 1);
   }, []);
@@ -109,14 +109,14 @@ export function usePlayerDetails() {
   const canClaimProfile = mePlayerChecked && !hasMePlayer && normalizedCurrentNuid.length > 0;
   const title = params.title ?? params.name ?? t('player.defaultTitle');
 
-  // Ohne offiziellen Verlauf zeigt das Profil den aus öffentlichen Spielberichten geschätzten.
+  // Without the official history the profile shows the one estimated from public match reports.
   const estimatedHistory = useMemo(() => (estimate && estimate.events.length > 0 ? estimateToHistory(estimate) : null), [estimate]);
   const history = officialHistory ?? estimatedHistory;
   const historyIsEstimated = officialHistory === null && estimatedHistory !== null;
   const estimatePending = historyIsEstimated && (estimate?.coverage.pending ?? 0) > 0;
 
   const displayName = history?.personName ?? title;
-  // Name für die Vereinssuche im Backend, nur wenn es ein echter Name und kein Platzhalter ist.
+  // Name for the club search in the backend, only if it is a real name and not a placeholder.
   const lookupName = officialHistory?.personName ?? params.title ?? params.name ?? undefined;
   const clubName = history?.clubName ?? params.clubName;
 
@@ -137,7 +137,7 @@ export function usePlayerDetails() {
   const clubOrganization = clubRouteParams?.organization || params.organization || undefined;
   const clubNumber = clubRouteParams?.clubNumber || params.clubNumber || undefined;
 
-  // silent: Daten bleiben stehen und werden erst bei Ankunft der neuen ausgetauscht (Ziehen zum Aktualisieren)
+  // silent: data stays and is only replaced when the new data arrives (pull to refresh)
   async function loadHistory(silent: boolean) {
     if (!nuid) {
       setLoading(false);
@@ -170,7 +170,7 @@ export function usePlayerDetails() {
       const reason = getMyttUnavailableReason(loadError);
 
       if (reason) {
-        // Ohne eigene Verbindung kann jemand den Stand mit dir teilen (Freigabe).
+        // Without an own connection someone can share the state with you (grant).
         const shared = await ttApi.getSharedPlayer(nuid).catch(() => null);
         const sharedHistory = shared ? sharedToHistory(shared) : null;
 
@@ -196,8 +196,8 @@ export function usePlayerDetails() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nuid, reloadKey]);
 
-  // Ziehen zum Aktualisieren: nur die öffentlichen Pfade werden verworfen. Der persönliche Verlauf kommt vom Gerät
-  // und behält seine eigene Frische (15 Minuten), damit ein Ziehen nicht zusätzliche myTT Anfragen auslöst.
+  // Pull to refresh: only the public paths are discarded. The personal history comes from the device and
+  // keeps its own freshness (15 minutes) so a pull does not trigger additional myTT requests.
   const { refreshing, onRefresh } = usePullToRefresh(async () => {
     if (!nuid) return;
 
@@ -211,7 +211,7 @@ export function usePlayerDetails() {
     await loadHistory(true);
   });
 
-  // Ohne Vereinsschlüssel in den Route-Parametern wird der Verein über den Namen gesucht.
+  // Without a club key in the route parameters the club is searched by name.
   useEffect(() => {
     let active = true;
 
@@ -267,7 +267,7 @@ export function usePlayerDetails() {
     };
   }, [routeClubKey, clubName]);
 
-  // Die Einstellung kann in den Einstellungen wechseln, also bei jedem Anzeigen des Profils neu lesen.
+  // The setting can change in the settings, so reread it each time the profile is shown.
   useFocusEffect(
       useCallback(() => {
         let active = true;
@@ -284,7 +284,7 @@ export function usePlayerDetails() {
       }, []),
   );
 
-  // Öffentlicher Wert aus der Vereinsliste. Schlägt das fehl, bleibt einfach der Wert aus den Route-Parametern.
+  // Public value from the club list. If that fails, the value from the route parameters simply stays.
   useEffect(() => {
     let active = true;
 
@@ -314,8 +314,8 @@ export function usePlayerDetails() {
     };
   }, [nuid, clubOrganization, clubNumber, clubName, lookupName, ratingReloadKey]);
 
-  // Ohne myTischtennis Verbindung wird der Verlauf aus öffentlichen Spielberichten geschätzt.
-  // Vorerst aus: dann bleibt der öffentliche Wert (publicRating) aus dem Effekt darüber.
+  // Without a myTischtennis connection the history is estimated from public match reports.
+  // Off for now: then the public value (publicRating) from the effect above stays.
   useEffect(() => {
     let active = true;
 
@@ -388,11 +388,11 @@ export function usePlayerDetails() {
   const fallbackRating = estimate?.rating ?? publicRating;
   const currentTtr = officialTtr ?? fallbackRating?.value ?? parseOptionalNumber(params.ttr);
 
-  // Der Wert aus den Route-Parametern hat keine bekannte Quelle und bekommt deshalb kein Badge.
+  // The value from the route parameters has no known source and therefore gets no badge.
   const ttrSource: PlayerRatingSource | undefined =
       officialTtr !== undefined ? 'official' : fallbackRating ? fallbackRating.source : undefined;
 
-  // Hinweis nur für die Quelle, deren Wert gerade angezeigt wird.
+  // Hint only for the source whose value is currently displayed.
   const freshness: Freshness | null =
       officialTtr !== undefined
           ? historyFreshness
@@ -405,7 +405,7 @@ export function usePlayerDetails() {
   const qTtr = parseOptionalNumber(history?.qttr) ?? parseOptionalNumber(apiHistoryData?.qttr);
   const maxTtr = parseOptionalNumber(history?.maxTtr) ?? parseOptionalNumber(apiHistoryData?.maxTtr);
 
-  // Teilen als Text mit Link auf die Seite des Backends: "Max Mustermann (TTV X): TTR 1520, QTTR 1498"
+  // Share as text with a link to the page of the backend: "Max Mustermann (TTV X): TTR 1520, QTTR 1498"
   function sharePlayer() {
     const who = clubName ? `${displayName} (${clubName})` : displayName;
     const ratings = [
@@ -437,7 +437,7 @@ export function usePlayerDetails() {
       setStoredMePlayerNuid(saved);
       hapticLight();
     } catch {
-      // Keine sichtbare Statusmeldung: Der Hinweis bleibt einfach im bisherigen Zustand.
+      // No visible status message: the hint just stays in its previous state.
     } finally {
       setMePlayerLoading(false);
     }
@@ -472,7 +472,7 @@ export function usePlayerDetails() {
       setIsFavoritePlayer(true);
       hapticLight();
     } catch {
-      // Keine sichtbare Statusmeldung: Der Stern bleibt einfach im bisherigen Zustand.
+      // No visible status message: the star just stays in its previous state.
     }
   }
 
@@ -488,7 +488,7 @@ export function usePlayerDetails() {
     });
   }
 
-  // Ohne "Ich" wird erst der Gegner gewählt, statt eine Fehlermeldung zu zeigen.
+  // Without "me" the opponent is chosen first instead of showing an error message.
   function openCompare() {
     if (!normalizedCurrentNuid) {
       setError(devOr(t, 'player.missingNuid', 'errors.notAvailable'));
@@ -533,7 +533,7 @@ export function usePlayerDetails() {
 
   const allEventsNewestFirst = useMemo(() => [...(history?.events ?? [])].reverse(), [history?.events]);
 
-  // Reihenfolge nach letzter Teilnahme, damit die aktuelle Saison oben im Liga-Filter steht.
+  // Order by last participation so the current season is at the top of the league filter.
   const leagueOptions = useMemo<LeagueOption[]>(() => {
     const counts = new Map<string, number>();
 
@@ -662,7 +662,7 @@ export function usePlayerDetails() {
     onRefresh,
     displayName,
     clubName,
-    // Nur mit eingeschaltetem Ranglisten-Badge (Einstellungen > Darstellung).
+    // Only with the ranking badge switched on (Settings > Appearance).
     ranks: rankBadgesEnabled ? publicRanks : null,
     history,
     historyIsEstimated,

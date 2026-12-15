@@ -8,19 +8,18 @@ import { OnboardingScreen } from '../../src/features/onboarding/components/Onboa
 import { useOnboardingGate } from '../../src/features/onboarding/useOnboarding';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
-// Tabs und Detailseiten liegen in einem Stack, damit Zurück immer zur Herkunft führt und die Push
-// Animation samt Wischgeste funktioniert. Die Leiste wird darunter selbst gerendert.
+// Tabs and detail pages live in one stack so Back always leads to where the user came from and the push
+// animation with the swipe gesture works. The bar is rendered by itself below it.
 export default function TabsLayout() {
     const { colors } = useTheme();
     const onboarding = useOnboardingGate();
 
-    // Erst prüfen, ob die Willkommensseite kommt, damit Home nicht schon darunter lädt.
+    // Check first whether the welcome page comes, so Home does not already load underneath.
     if (onboarding.state === 'checking') {
         return <View style={{ flex: 1, backgroundColor: colors.canvas }} />;
     }
 
-    // Die Willkommensseite steht an der Stelle der Tabs. Danach wird der Stack eingeblendet wie bei einem
-    // normalen App Start.
+    // The welcome page takes the place of the tabs. Afterwards the stack fades in like on a normal app start.
     if (onboarding.state === 'needed') {
         return <OnboardingScreen onFinished={onboarding.complete} />;
     }

@@ -39,26 +39,26 @@ export function useHome() {
   const [meError, setMeError] = useState<string | null>(null);
   const [meStoredName, setMeStoredName] = useState<string | null>(null);
   const [meUnavailableReason, setMeUnavailableReason] = useState<MyttUnavailableReason | null>(null);
-  // Was die TTR Karte bei abgelaufener Anmeldung zeigt, damit die Warnung genau dazu passt.
+  // What the TTR card shows when the login has expired, so the warning fits exactly.
   const [meExpiredShowing, setMeExpiredShowing] = useState<MyttExpiredShowing>('nothing');
-  // Stand der angezeigten Werte, wenn sie aus einem älteren Stand kommen (sonst null).
+  // State of the displayed values if they come from an older state (otherwise null).
   const [meFreshness, setMeFreshness] = useState<Freshness | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  // Ziehen zum Aktualisieren: lädt die Daten der Startseite neu, ohne wie "Erneut versuchen" die Frische der
-  // persönlichen Daten (vom Gerät) zu umgehen.
+  // Pull to refresh: reloads the data of the home screen without bypassing the freshness of the personal data
+  // (from the device) like "Try again" does.
   const [meRefreshKey, setMeRefreshKey] = useState(0);
   const [eventsRefreshKey, setEventsRefreshKey] = useState(0);
   const settlers = useRef<Partial<Record<'me' | 'club' | 'events', () => void>>>({});
-  // Zuletzt verarbeiteter reloadKey: eine Änderung heißt "wirklich neu laden" (Erneut versuchen, Login).
+  // Last processed reloadKey: a change means "really reload" (try again, login).
   const handledReloadKey = useRef(reloadKey);
 
   const [meClub, setMeClub] = useState<MeClub | null>(null);
-  // Alle Begegnungen der Saison. Die zwei letzten Ergebnisse und die zwei nächsten Spiele werden erst nach dem
-  // Live Stand ausgewählt, damit ein laufendes oder gerade beendetes Spiel an der richtigen Stelle steht.
+  // All meetings of the season. The last two results and the next two matches are only picked after the live
+  // score so a running or just finished match is in the right place.
   const [clubMatches, setClubMatches] = useState<HomeClubMatch[]>([]);
   const [clubLoading, setClubLoading] = useState(false);
   const [clubError, setClubError] = useState<string | null>(null);
-  // Wird erhöht, wenn die App den Vereinsspielplan im Hintergrund aktualisiert hat. Dann wird still neu gelesen.
+  // Is raised when the app has refreshed the club schedule in the background. Then it rereads quietly.
   const [clubRefreshTick, setClubRefreshTick] = useState(0);
   const clubSilentRef = useRef(false);
 
@@ -67,7 +67,7 @@ export function useHome() {
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
 
-  // Meldet, dass ein Lader fertig ist, falls das Ziehen zum Aktualisieren darauf wartet.
+  // Reports that a loader is done in case the pull to refresh is waiting for it.
   const settle = useCallback((kind: 'me' | 'club' | 'events') => {
     settlers.current[kind]?.();
     settlers.current[kind] = undefined;
@@ -86,7 +86,7 @@ export function useHome() {
           setMeUnavailableReason(null);
           setMeFreshness(null);
 
-          // Auch im catch gebraucht, für den letzten gespeicherten Stand.
+          // Also needed in the catch, for the last stored state.
           let storedNuid: string | null = null;
 
           try {
@@ -104,9 +104,9 @@ export function useHome() {
               return;
             }
 
-            // Ein Verlauf, der höchstens HOME_FRESH_MS alt ist, wird ohne Anfrage gezeigt (Tab Wechsel). Sonst wird
-            // neu geholt, "Erneut versuchen" und ein neuer Login holen immer neu. Die Prüfung gegen den auf dem
-            // Gerät gespeicherten Stand macht withMyttSession.
+            // A history that is at most HOME_FRESH_MS old is shown without a request (tab switch). Otherwise
+            // it is fetched anew, "Try again" and a new login always fetch anew. The check against the state
+            // stored on the device is done by withMyttSession.
             const response = await ttApi.getPlayerTtrHistory(storedNuid, { maxAgeMs: forced ? 0 : HOME_FRESH_MS });
 
             if (!active) return;
@@ -119,16 +119,16 @@ export function useHome() {
             setMeHistory(normalizedHistory);
             setMeFreshness(freshness);
 
-            // Die Widgets zeigen dieselben Werte (kein eigener Abruf).
+            // The widgets show the same values (no own fetch).
             publishMe(normalizedHistory, getPlayerHistoryData(response), { source: 'history', asOf: freshness?.since }).catch(() => undefined);
 
-            // Gesehene Punkte sollen keine Nachricht mehr auslösen. Ein gespeicherter Stand zählt dafür nicht.
+            // Seen points should no longer trigger a message. A stored state does not count for that.
             if (response.meta?.source !== 'stale') {
               acknowledgeSeenTtr(normalizedHistory.ttr).catch(() => undefined);
             }
 
-            // Der Stand wird beim Abruf auf dem Gerät gespeichert (withMyttSession). Teilt der Nutzer ihn, geht er
-            // jetzt, höchstens einmal pro Stunde, an den Server.
+            // The state is stored on the device on fetch (withMyttSession). If the user shares it, it now
+            // goes to the server, at most once per hour.
             shareSnapshotIfNeeded({ nuid: storedNuid, history: response, t }).catch(() => undefined);
           } catch (error) {
             if (!active) return;
@@ -139,8 +139,8 @@ export function useHome() {
             const reason = getMyttUnavailableReason(error);
 
             if (reason) {
-              // Ohne myTischtennis Verbindung zeigt die Startseite den öffentlichen Wert und einen Hinweis. Ist die
-              // Anmeldung nur abgelaufen, bleibt ohne öffentlichen Wert wenigstens der letzte gespeicherte Stand.
+              // Without a myTischtennis connection the home screen shows the public value and a hint. If the
+              // login has only expired, the last stored state remains without a public value.
               setMeUnavailableReason(reason);
 
               if (await loadPublicRatingFallback()) {
@@ -154,8 +154,8 @@ export function useHome() {
               return;
             }
 
-            // myTischtennis bremst oder hängt und es gibt keinen gespeicherten Stand (den liefert withMyttSession
-            // selbst als "stale"): wenigstens der öffentliche Wert.
+            // myTischtennis throttles or hangs and there is no stored state (withMyttSession itself delivers
+            // it as "stale"): at least the public value.
             if (await loadPublicRatingFallback()) return;
 
             if (!active) return;
@@ -170,7 +170,7 @@ export function useHome() {
           }
         }
 
-        // Letzter auf dem Gerät gespeicherter Verlauf, als alter Stand markiert (die Karte zeigt dann "Stand vom").
+        // Last history stored on the device, marked as an old state (the card then shows "As of").
         async function loadLastKnownHistory(nuid: string | null) {
           if (!nuid) return false;
 
@@ -192,7 +192,8 @@ export function useHome() {
           }
         }
 
-        // Öffentlicher TTR aus der Andro Rangliste. Der Verein kommt aus dem gespeicherten Ich-Verein, der Spieler hat meist denselben.
+        // Public TTR from the Andro ranking. The club comes from the stored me-club, the player usually has
+        // the same one.
         async function loadPublicRatingFallback() {
           try {
             const [storedNuid, storedClub, storedName] = await Promise.all([
@@ -225,7 +226,7 @@ export function useHome() {
 
             return true;
           } catch {
-            // Ohne öffentlichen Wert bleibt nur der Hinweis.
+            // Without a public value only the hint remains.
             return false;
           }
         }
@@ -325,7 +326,7 @@ export function useHome() {
   const displayName = formatPersonName(meHistory?.personName) || meStoredName || t('home.profileFallback');
   const firstName = meHistory?.personName ? getFirstName(meHistory.personName) : '';
 
-  // Namen merken, damit die Einstellungen ihn ohne eigenen Request zeigen können.
+  // Remember the name so the settings can show it without a request of their own.
   useEffect(() => {
     if (meNuid && meHistory?.personName) {
       setMePlayerName(formatPersonName(meHistory.personName)).catch(() => undefined);
@@ -397,10 +398,10 @@ export function useHome() {
 
         setClubMatches(schedule);
 
-        // Erinnerungen mit dem frischen Spielplan neu planen (Verlegungen wandern so mit).
+        // Reschedule reminders with the fresh schedule (reschedules move along that way).
         syncRemindersFromSchedule(schedule).catch(() => undefined);
 
-        // Das Widget "Nächstes Spiel" bekommt denselben Spielplan.
+        // The "Next match" widget gets the same schedule.
         publishNextMatch(schedule, meClub).catch(() => undefined);
       } catch (error) {
         if (!active) return;
@@ -423,7 +424,7 @@ export function useHome() {
     };
   }, [meClub, clubRefreshTick, settle, t]);
 
-  // Laufende Begegnungen mit dem Stand aus dem Spielbericht, der Spielplan kennt ihn nicht.
+  // Running meetings with the score from the match report, the schedule does not know it.
   const liveClubMatches = useLiveMatches(clubMatches, { label: 'home' });
 
   const clubCompletedMatches = useMemo(
@@ -446,7 +447,7 @@ export function useHome() {
       },
   );
 
-  // Wartet, bis der Lader fertig ist (oder nach 20 s aufgibt), den trigger anstößt.
+  // Waits until the loader is done (or gives up after 20 s) and fires the trigger.
   function waitFor(kind: 'me' | 'club' | 'events', trigger: () => void) {
     return new Promise<void>((resolve) => {
       const timeout = setTimeout(resolve, 20000);
@@ -480,7 +481,7 @@ export function useHome() {
   });
 
   function reloadMe() {
-    // "Erneut versuchen" soll wirklich neu laden, nicht den Zwischenspeicher zeigen.
+    // "Try again" should really reload, not show the cache.
     invalidateApiCache('/api/players').catch(() => undefined);
     setReloadKey((current) => current + 1);
   }
@@ -505,7 +506,7 @@ export function useHome() {
         nuid: meNuid,
         title: displayName,
         clubName: clubName ?? meClub?.clubName ?? meClub?.title ?? '',
-        // Mit gespeichertem Verein findet das Profil den öffentlichen TTR auch ohne myTischtennis.
+        // With a stored club the profile finds the public TTR even without myTischtennis.
         organization: meClub?.organization ?? '',
         clubNumber: meClub?.clubNumber ?? '',
       },

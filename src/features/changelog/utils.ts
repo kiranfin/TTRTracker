@@ -7,16 +7,17 @@ export function getAppVersion() {
   return Constants.expoConfig?.version ?? '';
 }
 
-// Datum des Builds aus app.config.js. Im Dev Build ohne Bedeutung, dort ändert es sich bei jedem Metro Start.
+// Date of the build from app.config.js. Meaningless in the dev build, where it changes on every Metro start.
 function getBuildDate() {
   const value = (Constants.expoConfig?.extra as { buildDate?: unknown } | undefined)?.buildDate;
 
   return typeof value === 'string' ? value : '';
 }
 
-// Datum, das bei einem Eintrag angezeigt wird. Ein eingetragenes Datum gewinnt immer. Fehlt es, gilt jede Version bis
-// zur installierten als veröffentlicht und bekommt den Build Tag, bei jedem neuen Build also neu. Nur die Version
-// in Arbeit (neuer als der Build, oder im Dev Build die installierte selbst) bleibt leer, das heißt "In Arbeit".
+// Date shown for an entry. An entered date always wins. If it is missing, every version up to the installed
+// one counts as released and gets the build date, so it is new with every new build. Only the version in
+// progress (newer than the build, or in the dev build the installed one itself) stays empty, meaning "In
+// progress".
 export function getReleaseDate(release: ChangelogRelease, appVersion = getAppVersion()) {
   if (release.date) return release.date;
 
@@ -27,7 +28,7 @@ export function getReleaseDate(release: ChangelogRelease, appVersion = getAppVer
   return getBuildDate();
 }
 
-// Vergleicht "1.2.3" zahlenweise. Fehlende Stellen zählen als 0.
+// Compares "1.2.3" number by number. Missing places count as 0.
 export function compareVersions(a: string, b: string) {
   const left = a.split('.').map((part) => Number.parseInt(part, 10) || 0);
   const right = b.split('.').map((part) => Number.parseInt(part, 10) || 0);
@@ -42,16 +43,16 @@ export function compareVersions(a: string, b: string) {
   return 0;
 }
 
-// Alles bis zur installierten Version, damit ein noch unveröffentlichter Eintrag im Store Build nicht auftaucht.
-// Im Dev Build stehen alle Einträge, auch der für die nächste Version.
+// Everything up to the installed version so a not yet released entry does not show up in the store build.
+// In the dev build all entries are present, also the one for the next version.
 export function getVisibleReleases(appVersion = getAppVersion()) {
   if (__DEV__ || !appVersion) return CHANGELOG;
 
   return CHANGELOG.filter((release) => compareVersions(release.version, appVersion) <= 0);
 }
 
-// Was seit der zuletzt gesehenen Version neu ist. Ohne gespeicherte Version (Update von einer Version vor dem
-// Changelog) nur der Eintrag der installierten Version, sonst würde die ganze Historie aufpoppen.
+// What is new since the last seen version. Without a stored version (update from a version before the
+// changelog) only the entry of the installed version, otherwise the whole history would pop up.
 export function getUnseenReleases(lastSeen: string | null, appVersion = getAppVersion()): ChangelogRelease[] {
   if (!appVersion) return [];
 

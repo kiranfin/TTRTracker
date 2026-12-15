@@ -1,22 +1,22 @@
-// Dieselbe Formel wie im Backend (tt-tracker-backend/src/rating/formula.ts), mit denselben Testwerten:
+// Same formula as in the backend (tt-tracker-backend/src/rating/formula.ts), with the same test values:
 //   expectedResult(1500, 1500) = 0.5
 //   expectedResult(1650, 1500) = 10/11
-//   ratingChange(1500, 1500, Sieg) = +8, Niederlage = -8
-//   ratingChange(1500, 1650, Sieg) = +15, Niederlage = -1
-//   ratingChange(1650, 1500, Sieg) = +1, Niederlage = -15
+//   ratingChange(1500, 1500, win) = +8, loss = -8
+//   ratingChange(1500, 1650, win) = +15, loss = -1
+//   ratingChange(1650, 1500, win) = +1, loss = -15
 
-/** Skalierung der Wertungsdifferenz: bei 150 Punkten Unterschied gewinnt der Stärkere mit rund 91 Prozent. */
+/** Scaling of the rating difference: with a 150 point gap the stronger player wins with about 91 percent. */
 export const TTR_SCALE = 150;
 
-/** Änderungsfaktor ohne Zuschläge. */
+/** Change factor without surcharges. */
 export const BASE_K = 16;
 
-/** Erwartete Siegwahrscheinlichkeit von Spieler A gegen B: 1 / (1 + 10^((B - A) / 150)). */
+/** Expected win probability of player A against B: 1 / (1 + 10^((B - A) / 150)). */
 export function expectedResult(own: number, opponent: number) {
   return 1 / (1 + 10 ** ((opponent - own) / TTR_SCALE));
 }
 
-/** Punkteänderung für Spieler A nach einem Einzel: round((Ergebnis - Erwartung) * k). */
+/** Point change for player A after a single: round((result - expectation) * k). */
 export function ratingChange(params: { own: number; opponent: number; won: boolean; k?: number }) {
   const result = params.won ? 1 : 0;
 
@@ -24,9 +24,8 @@ export function ratingChange(params: { own: number; opponent: number; won: boole
 }
 
 /**
- * Änderung eines Spielers über eine ganze Veranstaltung (zum Beispiel einen Spieltag): Summe aller Ergebnisse minus Summe
- * aller Erwartungen, mal Änderungskonstante, einmal gerundet. Alle Erwartungen nutzen den TTR vor der Veranstaltung.
- * Quelle: "Beschreibung der andro-Rangliste" (DTTB, Stand 14.08.2025), Abschnitt "Wie wird der TTR-Wert überhaupt berechnet?".
+ * Change of one player over a whole event (for example a match day): sum of all results minus sum of all expectations, times the change constant, rounded once. All expectations use the TTR before the event.
+ * Source: "Beschreibung der andro-Rangliste" (DTTB, as of 14.08.2025), section "Wie wird der TTR-Wert überhaupt berechnet?".
  */
 export function eventChange(params: { own: number; k: number; games: { opponent: number; won: boolean }[] }) {
   const sum = params.games.reduce(
@@ -37,7 +36,7 @@ export function eventChange(params: { own: number; k: number; games: { opponent:
   return Math.round(sum * params.k);
 }
 
-/** Änderung für Sieg und Niederlage auf einen Blick. */
+/** Change for win and loss at a glance. */
 export function ratingChangeRange(own: number, opponent: number, k = BASE_K) {
   return {
     win: ratingChange({ own, opponent, won: true, k }),
@@ -45,7 +44,7 @@ export function ratingChangeRange(own: number, opponent: number, k = BASE_K) {
   };
 }
 
-/** "+8" oder "-8", für Anzeige der Punkteänderung. */
+/** "+8" or "-8", to display the point change. */
 export function formatChange(value: number) {
   return value > 0 ? `+${value}` : String(value);
 }

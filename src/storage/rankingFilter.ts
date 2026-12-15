@@ -4,7 +4,7 @@ import { DEFAULT_RANKING_FILTER, normalizeRankingFilter } from '../features/rank
 
 const RANKING_FILTER_KEY = 'tttracker.rankings.filter';
 
-// Der zuletzt gewählte Filter der Andro Rangliste. Ungültige oder alte Einträge werden zum Standard.
+// The last chosen filter of the Andro ranking. Invalid or old entries become the default.
 export async function getRankingFilter(): Promise<RankingFilter> {
   try {
     const raw = await AsyncStorage.getItem(RANKING_FILTER_KEY);

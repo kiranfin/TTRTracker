@@ -2,12 +2,9 @@ import { useEffect, useRef } from 'react';
 import { subscribeApiUpdates } from '../api/responseCache';
 
 /**
- * Ruft `onUpdate`, wenn die App einen Backend Pfad im Hintergrund aktualisiert hat (stale-while-revalidate).
- * `prefix` bezieht sich auf den Pfad ohne Basis URL, z.B. "/api/leagues/TTBW/26--27/12345", oder ist eine
- * Funktion, die den Pfad prüft. Die Funktion sollte stabil sein (useCallback), sonst meldet sich der Hook
- * bei jedem Render neu an.
- * `onUpdate` sollte die Daten still neu lesen (ohne Ladeanzeige): der Zwischenspeicher hat jetzt den
- * frischen Stand, es geht keine neue Anfrage raus.
+ * Calls `onUpdate` when the app has refreshed a backend path in the background (stale-while-revalidate).
+ * `prefix` refers to the path without base URL, e.g. "/api/leagues/TTBW/26--27/12345", or is a function that checks the path. The function should be stable (useCallback), otherwise the hook resubscribes on every render.
+ * `onUpdate` should reread the data quietly (without a loading indicator): the cache now has the fresh state, no new request goes out.
  */
 export function useApiUpdates(
     prefix: string | ((path: string) => boolean) | null | undefined,

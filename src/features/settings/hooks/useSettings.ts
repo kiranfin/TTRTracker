@@ -52,7 +52,8 @@ import { DEFAULT_ACCENT, normalizeAccent } from '@/src/theme/accents';
 import { formatClubId, getClubDisplayName, normalizeGrants, normalizeMyttStatus, parseClubIdInput } from '../utils';
 import { devOr, messageOf } from '@/src/utils/errorText';
 
-// Beim Einschalten beginnt die Baseline neu, sonst käme eine Nachricht für alles, was seit dem Ausschalten passiert ist.
+// When switching on, the baseline starts anew, otherwise a message would come for everything that happened
+// since switching off.
 const NOTIFICATION_BASELINE_RESET = {
   ttr: { lastTtr: undefined, lastTtrCheckDay: undefined },
   qttr: { lastQttr: undefined, lastQttrPeriod: undefined, lastQttrCheckDay: undefined },
@@ -148,16 +149,16 @@ export function useSettings() {
   const [backgroundLoading, setBackgroundLoading] = useState<'pick' | 'clear' | null>(null);
 
   const [eventsWidgetEnabled, setEventsWidgetEnabledState] = useState(false);
-  // Ranglisten-Badges auf Spielerprofilen: standardmäßig an.
+  // Ranking badges on player profiles: on by default.
   const [rankBadgesEnabled, setRankBadgesEnabledState] = useState(true);
-  // TTR Ziel für das Widget, null ohne Ziel
+  // TTR goal for the widget, null without a goal
   const [ttrGoal, setTtrGoalState] = useState<number | null>(null);
   const [birthYear, setBirthYearState] = useState<number | null>(null);
 
   const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
-  // Die Auswahl der Mannschaften wird erst beim Schließen des Sheets angewendet, nicht nach jedem Tipp.
+  // The choice of teams is only applied when the sheet closes, not after every tap.
   const teamsDirty = useRef(false);
-  // Mannschaften, die als Favorit gemerkt sind. Sie lassen sich zusätzlich zu den Vereinsmannschaften wählen.
+  // Teams saved as favorites. They can be chosen in addition to the club teams.
   const [favoriteTeams, setFavoriteTeams] = useState<FavoriteItem[]>([]);
 
   const [draftAccent, setDraftAccent] = useState(() => normalizeAccent(accent));
@@ -306,7 +307,7 @@ export function useSettings() {
     }
   }
 
-  // Speichert das TTR Ziel (null löscht es) und zeichnet die Widgets neu. Gibt false zurück, wenn es nicht geklappt hat.
+  // Stores the TTR goal (null deletes it) and redraws the widgets. Returns false if it did not work.
   async function saveTtrGoal(goal: number | null) {
     const previous = ttrGoal;
 
@@ -315,7 +316,7 @@ export function useSettings() {
     try {
       await setTtrGoal(goal);
 
-      // Das Widget liest das Ziel beim Zeichnen selbst, es braucht nur den Anstoß
+      // The widget reads the goal itself when drawing, it only needs the nudge
       if (await isWidgetPlaced()) await refreshWidgets();
 
       return true;
@@ -326,7 +327,7 @@ export function useSettings() {
     }
   }
 
-  /** Aus dem Textfeld: false bei ungültiger Eingabe oder Fehler. */
+  /** From the text field: false on invalid input or an error. */
   async function handleSaveTtrGoal(input: string) {
     const goal = parseTtrGoal(input);
 
@@ -337,7 +338,8 @@ export function useSettings() {
     return saveTtrGoal(null);
   }
 
-  // Jahrgang für den Änderungsfaktor im TTR Rechner (null löscht ihn). Gibt false zurück, wenn es nicht geklappt hat.
+  // Birth year for the change factor in the TTR calculator (null deletes it). Returns false if it did not
+  // work.
   async function handleSaveBirthYear(year: number | null) {
     try {
       await setMeBirthYear(year);
@@ -359,7 +361,7 @@ export function useSettings() {
     }
   }
 
-  // Gibt true zurück, wenn der Schalter umgestellt wurde. Ohne Berechtigung bleibt er aus und ein Hinweis erscheint.
+  // Returns true if the switch was changed. Without permission it stays off and a hint appears.
   async function handleToggleNotification(key: 'ttr' | 'matchReminder' | 'qttr' | 'matchMoved' | 'matchResult', next: boolean) {
     const previous = notificationSettings;
 
@@ -395,7 +397,7 @@ export function useSettings() {
 
     try {
       setNotificationSettings(await updateNotificationSettings({ teamIds }));
-      // Für neu gewählte Mannschaften beginnt die Verlegungs Baseline neu.
+      // For newly chosen teams the reschedule baseline starts anew.
       await updateNotificationState({ knownMeetings: null, resultBaseline: null });
       teamsDirty.current = true;
     } catch {
@@ -403,7 +405,7 @@ export function useSettings() {
     }
   }
 
-  // Wie handleToggleNotificationTeam, nur für Favoriten Mannschaften (teamId des Favoriten).
+  // Like handleToggleNotificationTeam, only for favorite teams (teamId of the favorite).
   async function handleToggleNotificationFavoriteTeam(teamId: string) {
     const previous = notificationSettings;
     const favoriteTeamIds = previous.favoriteTeamIds.includes(teamId)
@@ -428,7 +430,7 @@ export function useSettings() {
     applyNotificationSettings().catch(() => undefined);
   }
 
-  // Zeitpunkt an- oder abwählen. Der letzte bleibt stehen, ohne Zeitpunkt gäbe es keine Erinnerung.
+  // Select or deselect a time. The last one stays, without a time there would be no reminder.
   async function handleToggleReminderLead(lead: ReminderLead) {
     const previous = notificationSettings;
     const selected = previous.reminderLeads.includes(lead);
@@ -476,7 +478,7 @@ export function useSettings() {
   }
 
   async function handleChangeApiTarget(target: ApiTarget) {
-    // Status und Freigaben gehören zum jeweiligen Backend
+    // Status and grants belong to the respective backend
     setHealth(null);
     setHealthOk(null);
     setAuthMessage(null);
@@ -487,7 +489,7 @@ export function useSettings() {
 
     await setApiTarget(target);
 
-    // Die Cache Keys enthalten die Basis URL, trotzdem soll nach dem Wechsel alles neu geladen werden.
+    // The cache keys contain the base URL, still everything should be reloaded after the switch.
     await invalidateApiCache();
 
     setApiTargetState(getApiTarget());
@@ -516,7 +518,7 @@ export function useSettings() {
   async function handleRegister() {
     setAuthMessage(null);
 
-    // Dieselben Regeln wie im Backend, damit ein Tippfehler keine Anfrage kostet und sofort erklärt wird.
+    // Same rules as in the backend so a typo costs no request and is explained immediately.
     const trimmedUsername = username.trim();
     const trimmedEmail = email.trim();
 
@@ -600,7 +602,7 @@ export function useSettings() {
     }
   }
 
-  /** Löscht das Konto. Die myTischtennis Anmeldung auf dem Gerät bleibt, sie gehört nicht zum Konto. */
+  /** Deletes the account. The myTischtennis login on the device stays, it does not belong to the account. */
   async function handleDeleteAccount(deletePassword: string): Promise<boolean> {
     setAuthLoading('delete');
     setAuthMessage(null);
@@ -631,7 +633,7 @@ export function useSettings() {
     try {
       const local = await hasLocalMyttSession();
 
-      // Ohne App Konto gibt es keinen Server Status, dann zählt nur die Session auf dem Gerät.
+      // Without an app account there is no server status, then only the session on the device counts.
       if (!isAuthenticated) {
         setMyttStatus(local ? getLocalStatusView(t) : normalizeMyttStatus({}, t));
         return;
@@ -642,7 +644,7 @@ export function useSettings() {
 
         setMyttStatus(local && !view.hasSession ? getLocalStatusView(t) : view);
       } catch (error) {
-        // Ohne App Konto gibt es keinen Server Status, die Session auf dem Gerät zählt trotzdem.
+        // Without an app account there is no server status, the session on the device counts anyway.
         if (!local) throw error;
 
         setMyttStatus(getLocalStatusView(t));
@@ -674,9 +676,9 @@ export function useSettings() {
 
     let meNuid: string | null;
 
-    // Geteilt wird der Stand, den das Gerät von myTischtennis holt: dafür braucht es die Verbindung auf
-    // dem Gerät, den eigenen Spieler und die Einwilligung. Das alles klärt sich vor dem Ladekreis, damit der
-    // Knopf nicht dreht, während die App auf eine Antwort im Dialog wartet.
+    // What is shared is the state the device fetches from myTischtennis: for that the connection on the
+    // device, the own player and the consent are needed. All of that is settled before the spinner so the
+    // button does not spin while the app waits for an answer in the dialog.
     try {
       if (!(await getLocalMyttCookie())) {
         setGrantMessage(t('settings.shareNeedsConnect'));
@@ -712,7 +714,7 @@ export function useSettings() {
       const response = await getMyttGrants();
       setGrants(normalizeGrants(response));
 
-      // Der Empfänger soll nicht auf den nächsten Start warten: jetzt holen und hochladen.
+      // The recipient should not wait for the next start: fetch and upload now.
       try {
         const history = await ttApi.getPlayerTtrHistory(meNuid);
         const result = await uploadOwnSnapshot({ nuid: meNuid, history, force: true });
@@ -757,9 +759,9 @@ export function useSettings() {
     setSavedMeName(null);
   }
 
-  // Status und Freigaben direkt laden, damit die Zeilen in den Einstellungen sie anzeigen können.
+  // Load status and grants directly so the rows in the settings can show them.
   useEffect(() => {
-    // Die Verbindung zu myTischtennis braucht kein Konto, Freigaben schon.
+    // The connection to myTischtennis needs no account, grants do.
     handleCheckMyttStatus().catch(() => undefined);
 
     if (!isAuthenticated) {
@@ -768,11 +770,11 @@ export function useSettings() {
     }
 
     handleLoadGrants().catch(() => undefined);
-    // Nur beim An- und Abmelden neu laden
+    // Only reload on login and logout
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
-  // Serverstatus für die Zeile "Server" einmal pro Backend prüfen
+  // Check the server status for the "Server" row once per backend
   useEffect(() => {
     if (!apiBaseUrl) return;
     checkHealth().catch(() => undefined);
@@ -810,7 +812,7 @@ export function useSettings() {
     }
   }
 
-  // Verein direkt aus der Suche übernehmen
+  // Take the club directly from the search
   async function handleSelectMeClub(club: NormalizedClub) {
     if (!club.organization || !club.clubNumber) {
       throw new Error(t('settings.clubSaveError'));

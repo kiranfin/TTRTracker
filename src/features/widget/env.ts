@@ -12,12 +12,12 @@ import { FAVORITES_WIDGET } from './names';
 import { readTable, type WidgetTable } from './tables';
 import { getNextMatchEndMs, getNextMatchStartMs, readWidgetSnapshot, type WidgetNextMatch, type WidgetSnapshot } from './snapshot';
 
-// Alles, was ein Widget beim Zeichnen braucht. Wird frisch aus den Speichern gelesen, denn gezeichnet wird auch,
-// wenn die App gar nicht läuft (Headless).
+// Everything a widget needs when drawing. It is read fresh from the stores because drawing also happens when
+// the app is not running at all (headless).
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
-// Wie viele weitere Spiele das große Widget als Liste zeigt
+// How many further matches the large widget shows as a list
 const MORE_MATCHES = 3;
 
 export type WidgetEnv = {
@@ -26,23 +26,23 @@ export type WidgetEnv = {
   language: AppLanguage;
   // Accent color of the app
   accent: string;
-  // Begegnungen, die gerade per "Live verfolgen" laufen
+  // Meetings that are currently running via "Follow live"
   followedIds: string[];
-  // Das TTR Ziel aus den Einstellungen, null ohne Ziel (das Widget liest es beim Zeichnen selbst)
+  // The TTR goal from the settings, null without a goal (the widget reads it itself when drawing)
   goal: number | null;
-  // Der Verein aus den Einstellungen (Ziel der Kachel "Verein"), null ohne Verein
+  // The club from the settings (target of the "Club" tile), null without a club
   club: { organization: string; clubNumber: string } | null;
-  // Tabelle: die gewählte Mannschaft des Widgets (null: noch keine gewählt) und ihre gespeicherte Tabelle
+  // Table: the chosen team of the widget (null: none chosen yet) and its stored table
   tableTeam: TableTeamRef | null;
   table: WidgetTable | null;
-  // Schnellzugriff: die gewählten Ziele des Widgets
+  // Quick access: the chosen targets of the widget
   shortcuts: ShortcutTarget[];
-  // Favoriten: die Spieler, die das Widget zeigt (nur beim Favoriten Widget gelesen, sonst leer)
+  // Favorites: the players the widget shows (only read for the favorites widget, otherwise empty)
   favorites: WidgetFavorites;
   now: number;
 };
 
-/** Was zu einem einzelnen Widget gehört (Mannschaft, Tabelle, Ziele, Favoriten). Ohne Nummer die Voreinstellung. */
+/** What belongs to a single widget (team, table, targets, favorites). Without a number the default. */
 async function loadWidgetConfig(widgetId: number | undefined, widgetName: string | undefined) {
   if (widgetId === undefined) return { tableTeam: null, table: null, shortcuts: DEFAULT_SHORTCUTS, favorites: EMPTY_FAVORITES };
 
@@ -56,8 +56,8 @@ async function loadWidgetConfig(widgetId: number | undefined, widgetName: string
 }
 
 /**
- * Das Umfeld zum Zeichnen. `widgetId` ist die Nummer des Widgets auf dem Homescreen, für seine eigenen Einstellungen,
- * `widgetName` sein Name (nur das Favoriten Widget liest die Favoriten).
+ * The environment for drawing. `widgetId` is the number of the widget on the home screen, for its own
+ * settings, `widgetName` its name (only the favorites widget reads the favorites).
  */
 export async function loadWidgetEnv(widgetId?: number, widgetName?: string): Promise<WidgetEnv> {
   const [snapshot, { t, language }, accent, follows, goal, club, config] = await Promise.all([
@@ -98,7 +98,7 @@ export function formatClockTime(ms: number) {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-/** "Stand 14:20" am selben Tag, sonst "Stand 11.11.". Ohne Zeitpunkt null. */
+/** "As of 14:20" on the same day, otherwise "As of 11.11.". Without a time null. */
 export function formatAsOf(env: WidgetEnv, at: number | undefined) {
   if (!at) return null;
 
@@ -115,7 +115,7 @@ export function formatDelta(value: number | undefined) {
   return value > 0 ? `+${value}` : String(value);
 }
 
-/** Wochentag ("Sa"), Tag ("06"), Monat ("Dez") und "Sa 06.12." für eine Uhrzeit. */
+/** Weekday ("Sa"), day ("06"), month ("Dec") and "Sa 06.12." for a time. */
 export function getDateParts(env: WidgetEnv, ms: number) {
   const date = new Date(ms);
   const locale = localeFor(env.language);
@@ -125,7 +125,7 @@ export function getDateParts(env: WidgetEnv, ms: number) {
   return { weekday, day: pad(date.getDate()), month, label: `${weekday} ${formatDayMonth(date)}` };
 }
 
-/** Liegt der Zeitpunkt heute, morgen oder später (nach lokalem Kalendertag)? */
+/** Is the time today, tomorrow or later (by local calendar day)? */
 export function getDayKind(env: WidgetEnv, ms: number): 'today' | 'tomorrow' | 'later' {
   const date = new Date(ms);
 
@@ -146,7 +146,7 @@ export function formatWhenShort(env: WidgetEnv, startMs: number | null, time: st
   return [getDateParts(env, startMs).weekday, time].filter(Boolean).join(' ');
 }
 
-/** "in 40 Min", "in 3 Std", "morgen", "in 3 Tagen". Liegt der Beginn hinter uns, leer. */
+/** "in 40 min", "in 3 hrs", "tomorrow", "in 3 days". If the start is behind us, empty. */
 export function formatUntil(env: WidgetEnv, startMs: number) {
   const diff = startMs - env.now;
 
@@ -168,34 +168,37 @@ export function formatUntil(env: WidgetEnv, startMs: number) {
   return env.t('widget.inDays', { n: days });
 }
 
-// Was zur Begegnung gehört, wenn sie läuft oder bald beginnt
+// What belongs to the meeting when it is running or starts soon
 type NextMatchLive = {
   match: WidgetNextMatch;
   // Beginn in lokaler Zeit, null ohne Datum
   startMs: number | null;
-  // Stand "5:3", solange verfolgt wird (oder der Endstand), und wann er geholt wurde
+  // Score "5:3" while it is followed (or the final score), and when it was fetched
   score?: string;
   scoreAt?: number;
   finished: boolean;
-  // Wird die Begegnung gerade verfolgt?
+  // Is the meeting currently followed?
   followed: boolean;
-  // Der Knopf "Live verfolgen" passt: läuft oder beginnt innerhalb einer Stunde, wird noch nicht verfolgt
+  // The button "Follow live" fits: running or starts within an hour, not followed yet
   canFollow: boolean;
-  // Weitere kommende Spiele für das große Widget
+  // Further upcoming matches for the large widget
   more: WidgetNextMatch[];
-  // Die Debug Simulation "Live testen", kein echtes Spiel
+  // The debug simulation "Test live", not a real match
   test: boolean;
 };
 
 export type NextMatchView =
-  // Das Spiel läuft gerade (laut Spielplan, Stand oder Uhrzeit)
+  // The match is running right now (according to the schedule, score or time)
   | ({ kind: 'live' } & NextMatchLive)
   | ({ kind: 'scheduled' } & NextMatchLive)
   | { kind: 'none' }
   | { kind: 'noClub' }
   | { kind: 'notLoaded' };
 
-/** Der Eintrag der Simulation, wenn das Widget ihn zeigen soll: sie wird noch verfolgt, oder ihr Ende ist keine zehn Minuten her. */
+/**
+ * The entry of the simulation if the widget should show it: it is still followed, or its end is less than ten
+ * minutes ago.
+ */
 function getActiveSimMatch(env: WidgetEnv) {
   const sim = env.snapshot.simMatch;
 
@@ -206,12 +209,12 @@ function getActiveSimMatch(env: WidgetEnv) {
   return sim.meetingId && env.followedIds.includes(sim.meetingId) ? sim : null;
 }
 
-/** Was das Widget "Nächstes Spiel" zeigt. Ein längst vorbeigegangenes Spiel zählt als keins. */
+/** What the "Next match" widget shows. A match long past counts as none. */
 export function getNextMatchView(env: WidgetEnv, options: { withTest?: boolean } = {}): NextMatchView {
   const { snapshot, now, followedIds } = env;
 
-  // Die Simulation geht vor, solange sie läuft und bis zehn Minuten nach ihrem Ende. Auch ohne Verein. Nur das
-  // Widget "Nächstes Spiel" zeigt sie, die Kombi bleibt bei echten Spielen.
+  // The simulation takes precedence as long as it runs and until ten minutes after its end. Also without a
+  // club. Only the "Next match" widget shows it, the combo stays with real matches.
   const sim = options.withTest === false ? null : getActiveSimMatch(env);
 
   if (sim) {
@@ -236,7 +239,7 @@ export function getNextMatchView(env: WidgetEnv, options: { withTest?: boolean }
   if (first === undefined) return { kind: 'notLoaded' };
   if (first === null) return { kind: 'none' };
 
-  // Die Liste beginnt mit dem Eintrag von nextMatch. Ist er abgelaufen, rückt der nächste nach.
+  // The list starts with the entry of nextMatch. If it has expired, the next one moves up.
   const candidates = snapshot.nextMatches && snapshot.nextMatches.length > 0 ? [first, ...snapshot.nextMatches.slice(1)] : [first];
   const index = candidates.findIndex((candidate) => {
     const end = getNextMatchEndMs(candidate);
@@ -252,7 +255,7 @@ export function getNextMatchView(env: WidgetEnv, options: { withTest?: boolean }
 
   const running = match.status === 'live' || (start !== null && now >= start && hasTime);
   const followed = Boolean(match.meetingId && followedIds.includes(match.meetingId));
-  // Ein Stand zählt nur, solange verfolgt wird. Ein Endstand bleibt danach stehen.
+  // A score only counts while it is followed. A final score stays afterwards.
   const finished = Boolean(match.finished && match.score !== undefined);
   const showScore = match.score !== undefined && (followed || finished);
   const canFollow =

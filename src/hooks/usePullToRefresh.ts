@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-// Zustand für "Ziehen zum Aktualisieren". fn lädt neu und ist fertig, wenn die neuen Daten da sind.
-// Fehler schluckt der Hook, die Screens zeigen ihre eigenen Fehlerzustände.
+// State for "pull to refresh". fn reloads and is done when the new data is there.
+// The hook swallows errors, the screens show their own error states.
 export function usePullToRefresh(fn: () => Promise<void>) {
   const [refreshing, setRefreshing] = useState(false);
   const mounted = useRef(true);
@@ -21,7 +21,7 @@ export function usePullToRefresh(fn: () => Promise<void>) {
   }, []);
 
   const onRefresh = useCallback(async () => {
-    // Ein zweites Ziehen während des Ladens startet nichts Neues.
+    // A second pull while loading starts nothing new.
     if (running.current) return;
 
     running.current = true;

@@ -3,24 +3,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ttApi, type PlayerLookup } from '@/src/api/tttracker';
 import { getFavorites, type FavoriteItem } from '@/src/storage/favorites';
 
-// Die Werte des Favoriten Widgets. Das Widget lädt nie selbst: der Hintergrundtask (und die Einstellung beim Wählen)
-// holen den öffentlichen TTR der favorisierten Spieler und legen ihn hier ab, gezeichnet wird aus diesem Speicher und
-// aus den Favoriten selbst. Der öffentliche Wert kennt keine Änderung, deshalb merkt sich der Speicher je Spieler eine
-// kleine Reihe von Werten und rechnet die Änderung der letzten 30 Tage daraus.
+// The values of the favorites widget. The widget never loads itself: the background task (and the setting
+// when choosing) fetch the public TTR of the favorite players and store it here, drawing happens from this
+// storage and from the favorites themselves. The public value knows no change, so the storage remembers a
+// small series of values per player and computes the change of the last 30 days from it.
 
 const STORAGE_FAVORITES = 'tttracker.widget.favorites';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Wie alt ein Wert höchstens sein darf, bevor der Hintergrundtask ihn neu holt. */
+/** How old a value may be at most before the background task fetches it anew. */
 export const FAVORITES_STALE_MS = 6 * HOUR_MS;
-/** Höchstens so viele Abrufe je Lauf, der Rest kommt beim nächsten (die ältesten zuerst). */
+/** At most this many fetches per run, the rest comes at the next (oldest first). */
 const MAX_FETCHES_PER_RUN = 6;
-// Die Änderung gilt für diesen Zeitraum, ein Wert wird höchstens alle 12 Stunden in die Reihe aufgenommen
+// The change applies to this period, a value is added to the series at most every 12 hours
 const CHANGE_WINDOW_MS = 30 * DAY_MS;
 const SAMPLE_GAP_MS = 12 * HOUR_MS;
-// Eine Änderung zeigt das Widget erst, wenn der älteste Wert mindestens einen Tag zurückliegt
+// The widget only shows a change once the oldest value is at least one day old
 const MIN_CHANGE_AGE_MS = DAY_MS;
 
 type Sample = { at: number; ttr: number };
@@ -28,34 +28,34 @@ type Sample = { at: number; ttr: number };
 type Entry = {
   ttr: number;
   fetchedAt: number;
-  // Aufsteigend nach Zeit, höchstens 30 Tage alt
+  // Ascending by time, at most 30 days old
   samples: Sample[];
 };
 
 type Entries = Record<string, Entry>;
 
-/** Ein favorisierter Spieler, wie das Widget ihn zeichnet. */
+/** A favorite player as the widget draws them. */
 export type WidgetFavoritePlayer = {
   nuid: string;
   name: string;
   clubName?: string;
   organization?: string;
   clubNumber?: string;
-  // Fehlt, wenn weder ein geholter Wert noch der TTR vom Hinzufügen vorliegt
+  // Missing if neither a fetched value nor the TTR from adding exists
   ttr?: number;
-  // Änderung in den letzten 30 Tagen, fehlt solange noch zu wenig Verlauf da ist
+  // Change in the last 30 days, missing as long as there is too little history
   delta?: number;
 };
 
 export type WidgetFavorites = {
   players: WidgetFavoritePlayer[];
-  // Wann der älteste der gezeigten Werte geholt wurde
+  // When the oldest of the shown values was fetched
   asOf?: number;
 };
 
 export const EMPTY_FAVORITES: WidgetFavorites = { players: [] };
 
-// Schreibzugriffe nacheinander, damit zwei Ladevorgänge sich nicht gegenseitig überschreiben
+// Writes one after another so two loads do not overwrite each other
 let queue: Promise<unknown> = Promise.resolve();
 
 function exclusive<T>(job: () => Promise<T>): Promise<T> {
@@ -77,7 +77,7 @@ async function readEntries(): Promise<Entries> {
   }
 }
 
-/** Der Schlüssel eines favorisierten Spielers: dieselbe Nummer, mit der die Favoritenliste das Profil öffnet. */
+/** The key of a favorite player: the same number with which the favorites list opens the profile. */
 export function getFavoritePlayerKey(item: FavoriteItem) {
   return item.params?.internalId || item.id;
 }
@@ -92,7 +92,7 @@ function getItemTtr(item: FavoriteItem) {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
-/** Die Änderung seit dem ältesten Wert der Reihe, null wenn der noch keinen Tag alt ist oder es nur einen gibt. */
+/** The change since the oldest value of the series, null if it is not a day old yet or there is only one. */
 function getChange(entry: Entry, now: number) {
   const first = entry.samples[0];
 
@@ -101,7 +101,7 @@ function getChange(entry: Entry, now: number) {
   return entry.ttr - first.ttr;
 }
 
-/** Die favorisierten Spieler, die ein Widget mit dieser Auswahl zeigt (leere Auswahl: alle), mit Wert und Änderung. */
+/** The favorite players a widget with this choice shows (empty choice: all), with value and change. */
 export async function loadWidgetFavorites(selection: string[], now = Date.now()): Promise<WidgetFavorites> {
   const [items, entries] = await Promise.all([getFavorites().catch(() => []), readEntries()]);
   const chosen = getPlayerItems(items).filter((item) => selection.length === 0 || selection.includes(getFavoritePlayerKey(item)));
@@ -136,7 +136,10 @@ function getLookup(item: FavoriteItem): PlayerLookup {
   };
 }
 
-/** Der neue Eintrag: Wert dazu, Reihe auf 30 Tage kürzen. Ohne Reihe beginnt sie mit dem TTR vom Hinzufügen, falls der jung genug ist. */
+/**
+ * The new entry: add the value, trim the series to 30 days. Without a series it starts with the TTR from
+ * adding, if that is young enough.
+ */
 function buildEntry(previous: Entry | undefined, item: FavoriteItem, ttr: number, now: number): Entry {
   let samples = previous?.samples ?? [];
 
@@ -154,7 +157,10 @@ function buildEntry(previous: Entry | undefined, item: FavoriteItem, ttr: number
   return { ttr, fetchedAt: now, samples: samples.filter((sample) => now - sample.at <= CHANGE_WINDOW_MS) };
 }
 
-/** Holt den öffentlichen TTR dieser Spieler und legt ihn ab. Ein Fehler lässt den alten Stand stehen. Gibt zurück, ob sich etwas geändert hat. */
+/**
+ * Fetches the public TTR of these players and stores it. An error leaves the old state in place. Returns
+ * whether anything changed.
+ */
 async function fetchPlayers(items: FavoriteItem[], now: number) {
   const results = await Promise.all(
     items.map(async (item) => {
@@ -189,9 +195,9 @@ async function fetchPlayers(items: FavoriteItem[], now: number) {
 }
 
 /**
- * Holt die Werte, die für die Widgets zu alt sind. `selections` sind die Auswahlen aller Favoriten Widgets auf dem
- * Homescreen (eine leere Auswahl heißt alle Favoriten). Der eigene Spieler fehlt, sein Wert kommt aus dem Stand der
- * Startseite. Gibt zurück, ob neue Werte da sind.
+ * Fetches the values that are too old for the widgets. `selections` are the choices of all favorites widgets
+ * on the home screen (an empty choice means all favorites). The own player is missing, their value comes from
+ * the state of the home screen. Returns whether new values are there.
  */
 export async function refreshFavoritePlayers(selections: string[][], options: { meNuid?: string; now?: number } = {}) {
   const now = options.now ?? Date.now();
@@ -221,7 +227,7 @@ export async function refreshFavoritePlayers(selections: string[][], options: { 
   return fetchPlayers(due, now);
 }
 
-/** Räumt Werte auf, die kein Widget mehr braucht. Ohne Favoriten Widget (leere Liste) bleibt nichts stehen. */
+/** Cleans up values no widget needs anymore. Without a favorites widget (empty list) nothing stays. */
 export async function cleanUpFavoriteEntries(selections: string[][]) {
   const all = selections.some((selection) => selection.length === 0);
   const wanted = new Set(selections.flat());

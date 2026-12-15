@@ -1,13 +1,14 @@
-// Größenklassen der Widgets nach dp, nicht nach Zellen: Jeder Launcher teilt das Raster anders (Samsung hat fünf
-// Spalten), die Breite in dp ist das Einzige, was sich verlässlich vergleichen lässt. Werte aus dem Board "Main".
+// Size classes of the widgets by dp, not by cells: every launcher divides the grid differently (Samsung has
+// five columns), the width in dp is the only thing that can be compared reliably. Values from the board
+// "Main".
 
 export type WidgetWidthClass = 'narrow' | 'mid' | 'wide';
 export type WidgetRows = 1 | 2 | 3 | 4;
 
 export type WidgetLayout = {
-  // schmal (unter 200), mittel (200 bis 279), breit (ab 280)
+  // narrow (under 200), medium (200 to 279), wide (from 280)
   w: WidgetWidthClass;
-  // eine Zeile (unter 110), zwei (unter 220), drei (unter 320), sonst vier
+  // one row (under 110), two (under 220), three (under 320), otherwise four
   rows: WidgetRows;
 };
 
@@ -24,12 +25,12 @@ export function getWidgetLayout(width: number, height: number): WidgetLayout {
   return { w, rows };
 }
 
-/** Höhe der gezeichneten Fassungen im Board (dp), für das vertikale Zentrieren, wenn mehr Platz da ist. */
+/** Height of the drawn variants in the board (dp), for vertical centering when there is more room. */
 export const DESIGN_HEIGHT: Record<WidgetRows, number> = { 1: 80, 2: 176, 3: 272, 4: 368 };
 
 /**
- * Grobe Breite eines Texts in dp. Die Widgets kennen die Schrift nicht, deshalb nur eine Schätzung, etwa für die
- * Breite einer Verlaufslinie neben Zahlen. Ziffern sind etwas schmaler als Buchstaben.
+ * Rough width of a text in dp. The widgets do not know the font, so only an estimate, e.g. for the width of a
+ * history line next to numbers. Digits are slightly narrower than letters.
  */
 export function estimateTextWidth(text: string, fontSize: number, bold = false) {
   const factor = bold ? 0.6 : 0.54;

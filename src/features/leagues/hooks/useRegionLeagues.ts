@@ -78,7 +78,7 @@ export function useRegionLeagues() {
       }, [loadFavorites]),
   );
 
-  // silent: Liste bleibt stehen, bis die neue da ist (Ziehen zum Aktualisieren)
+  // silent: list stays until the new one is there (pull to refresh)
   const loadRegions = useCallback(async (silent = false) => {
     if (!association) {
       setLoadingRegions(false);
@@ -143,7 +143,7 @@ export function useRegionLeagues() {
     await loadRegions();
   }
 
-  // Ziehen zum Aktualisieren: Regionen und Klassen des Verbands verwerfen und still neu laden
+  // Pull to refresh: discard regions and classes of the association and reload quietly
   const { refreshing, onRefresh } = usePullToRefresh(async () => {
     if (!association) return;
 

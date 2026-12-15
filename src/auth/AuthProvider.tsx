@@ -19,7 +19,7 @@ import {
 import { subscribeApiTarget } from '../api/apiTarget';
 import { ApiError } from '../api/client';
 
-// Nur ein abgelehnter Token wird gelöscht, nicht schon bei Netzwerkfehlern
+// Only a rejected token is deleted, not already on network errors
 async function clearTokenIfRejected(error: unknown) {
     if (error instanceof ApiError && error.status === 401) {
         await logoutAppUser();

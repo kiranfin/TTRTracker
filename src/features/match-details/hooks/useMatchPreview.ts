@@ -5,7 +5,7 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import { expectedResult } from '@/src/utils/ttr';
 import { normalizeLineup } from '../../team-details/utils';
 
-// So viele Spieler zählen pro Mannschaft, die obere Hälfte einer Sechser Mannschaft.
+// This many players count per team, the upper half of a six-player team.
 const PREVIEW_PLAYER_COUNT = 6;
 
 export type TeamStrength = {
@@ -35,7 +35,8 @@ async function loadStrength(teamId: string, teamName: string, t: ReturnType<type
   };
 }
 
-// Stärkevergleich zweier Mannschaften aus den Q-TTR Werten der Meldung, solange das Spiel noch nicht läuft.
+// Strength comparison of two teams from the Q-TTR values of the lineup, as long as the match is not running
+// yet.
 export function useMatchPreview(params: {
   enabled: boolean;
   homeTeamId?: string;

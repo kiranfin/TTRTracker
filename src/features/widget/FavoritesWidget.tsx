@@ -5,9 +5,9 @@ import { getWidgetLayout, type WidgetLayout, type WidgetRows, type WidgetWidthCl
 import { appLink, BigNumber, Box, Col, Crest, Divider, Frame, Grow, Label, Meta, Row, Title, Txt, type WidgetClick } from './ui/parts';
 import { FONT, getSurface, type Surface } from './ui/theme';
 
-// Das Widget "Favoriten" nach dem Board "Favorites": neutrale Fläche, die favorisierten Spieler nach TTR sortiert, der
-// eigene Wert ist eingereiht. Gezeichnet wird nur aus dem Speicher (favorites.ts), nie mit einem eigenen Abruf. Reine
-// Funktion der Daten (kein Hook, deshalb "use no memo").
+// The "Favorites" widget after the board "Favorites": neutral surface, the favorite players sorted by TTR,
+// the own value is ranked in. Drawing only happens from storage (favorites.ts), never with a fetch of its
+// own. Pure function of the data (no hook, hence "use no memo").
 
 type Props = {
   env: WidgetEnv;
@@ -18,7 +18,7 @@ type Props = {
 
 type Variant = 'chips' | 'stack' | 'list';
 
-// Wie viele Einträge (mit dem eigenen) die Fassungen zeigen
+// How many entries (with the own one) the variants show
 const CHIP_COUNT: Record<WidgetWidthClass, number> = { narrow: 1, mid: 2, wide: 3 };
 const STACK_COUNT: Record<WidgetRows, number> = { 1: 1, 2: 2, 3: 4, 4: 6 };
 const LIST_COUNT: Record<WidgetRows, number> = { 1: 3, 2: 4, 3: 6, 4: 8 };
@@ -34,14 +34,14 @@ type Line = {
   click: WidgetClick;
 };
 
-// Eine Zeile hoch: nebeneinander, schmal ohne Zeilen untereinander (2x2) als Stapel, sonst die Liste
+// One row high: side by side, narrow without rows below each other (2x2) as a stack, otherwise the list
 function pickVariant({ w, rows }: WidgetLayout): Variant {
   if (rows === 1) return 'chips';
 
   return w === 'narrow' ? 'stack' : 'list';
 }
 
-/** "Lena Beispiel" wird "Lena B.", ein einzelnes Wort bleibt. */
+/** "Lena Beispiel" becomes "Lena B.", a single word stays. */
 function getShortName(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
 
@@ -72,11 +72,11 @@ function getPlayerLink(scheme: string, player: { nuid: string; name: string; clu
   return appLink(scheme, `player/${encodeURIComponent(player.nuid)}?${query}`);
 }
 
-/** Alle Zeilen nach TTR sortiert, die eigene dazwischen. Spieler ohne Wert stehen am Ende. */
+/** All rows sorted by TTR, the own one in between. Players without a value go to the end. */
 function getLines(env: WidgetEnv): Line[] {
   const { t, snapshot, favorites } = env;
   const scheme = snapshot.scheme;
-  // Ist der eigene Spieler auch Favorit, zählt die eigene Zeile
+  // If the own player is also a favorite, the own row counts
   const lines = favorites.players
     .filter((player) => player.nuid !== snapshot.nuid)
     .map<Line>((player) => ({
@@ -144,7 +144,7 @@ function Message({ env, s, layout }: { env: WidgetEnv; s: Surface; layout: Widge
   );
 }
 
-/** Eine Spalte des 4x1 Widgets: Name, Wert, Änderung. */
+/** One column of the 4x1 widget: name, value, change. */
 function ChipView({ s, line }: { s: Surface; line: Line }) {
   return (
     <Grow click={line.click}>
@@ -167,7 +167,7 @@ function ChipsView({ env, s, layout, lines }: { env: WidgetEnv; s: Surface; layo
   );
 }
 
-/** Ein Eintrag des schmalen Widgets (2x2): Name, darunter Wert und Änderung. */
+/** One entry of the narrow widget (2x2): name, below it value and change. */
 function StackItem({ s, line }: { s: Surface; line: Line }) {
   return (
     <Col gap={2} width="match_parent" click={line.click}>
@@ -198,7 +198,7 @@ function StackView({ env, s, layout, lines }: { env: WidgetEnv; s: Surface; layo
   );
 }
 
-/** Eine Zeile der Liste: Kürzel, Name, Wert, Änderung. Die eigene ist hervorgehoben. */
+/** One row of the list: initials, name, value, change. The own one is highlighted. */
 function FavoriteLine({ s, line }: { s: Surface; line: Line }) {
   return (
     <Row
@@ -230,7 +230,8 @@ function ListView({ env, s, layout, lines }: { env: WidgetEnv; s: Surface; layou
   const shown = lines.slice(0, LIST_COUNT[layout.rows]);
   const total = env.favorites.players.length;
   const shownPlayers = shown.filter((line) => !line.me).length;
-  // Das 4x2 Widget nennt den Zeitraum der Änderung, die größeren den Stand, das 4x4 sagt, wenn Favoriten fehlen
+  // The 4x2 widget names the period of the change, the larger ones the state, the 4x4 says when favorites are
+  // missing
   const meta = layout.rows === 2 ? t('widget.favoritesDays30') : (formatAsOf(env, env.favorites.asOf) ?? '');
   const more = layout.rows === 4 && total > shownPlayers;
 
@@ -259,7 +260,7 @@ export function FavoritesWidget({ env, dark, width, height }: Props) {
   const s = getSurface('surface', dark, env.accent);
   const layout = getWidgetLayout(width, height);
 
-  // Ohne Favoriten gibt es nichts zu ordnen, auch wenn der eigene Wert da ist
+  // Without favorites there is nothing to order, even if the own value is there
   if (env.favorites.players.length === 0) return <Message env={env} s={s} layout={layout} />;
 
   const lines = getLines(env);

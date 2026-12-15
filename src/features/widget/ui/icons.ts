@@ -1,7 +1,8 @@
 import type { ShortcutTarget } from '../config';
 
-// Die Symbole der Schnellzugriff Kacheln als SVG Text (SvgWidget). Die Formen sind die aus dem Board "Shortcuts" im
-// Design Canvas (24 mal 24, Strich, runde Enden); die Farbe kommt von der Fläche, SvgWidget kennt kein currentColor.
+// The icons of the quick access tiles as SVG text (SvgWidget). The shapes are those from the board
+// "Shortcuts" in the design canvas (24 by 24, stroke, round ends); the color comes from the surface,
+// SvgWidget knows no currentColor.
 
 const SHAPES: Record<ShortcutTarget, string> = {
   search: '<circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/>',

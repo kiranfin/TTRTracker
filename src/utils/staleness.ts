@@ -1,14 +1,14 @@
 import type { TranslationKey, TranslationParams } from '../i18n';
 
-// `meta` aus den Backend Antworten. source "stale" heißt: myTischtennis hat nicht geliefert, das
-// Backend gibt den letzten bekannten Stand aus dem Cache zurück.
+// `meta` from the backend responses. source "stale" means: myTischtennis did not deliver, the backend returns
+// the last known state from the cache.
 export type ResponseMeta = {
   source?: string;
   fetchedAt?: string | number;
 };
 
-// Die Backend Caches für Ranglisten und Schätzung laufen nach spätestens anderthalb Stunden ab. Ist ein
-// Wert deutlich älter, kam er aus dem Notfall Cache, auch wenn die Antwort selbst frisch berechnet ist.
+// The backend caches for rankings and estimate expire after one and a half hours at the latest. If a value is
+// clearly older, it came from the emergency cache, even if the response itself was freshly computed.
 const STALE_AFTER_MS = 2 * 60 * 60 * 1000;
 
 function toTimestamp(value: string | number | null | undefined) {
@@ -20,8 +20,8 @@ function toTimestamp(value: string | number | null | undefined) {
 }
 
 /**
- * Zeitpunkt des ältesten beteiligten Stands, wenn die Daten als veraltet gelten sollen, sonst null.
- * `asOf` sind weitere Zeitpunkte aus den Daten selbst, z.B. wann die Vereinsliste geholt wurde.
+ * Time of the oldest state involved if the data should count as outdated, otherwise null.
+ * `asOf` are further times from the data itself, e.g. when the club list was fetched.
  */
 export function getStaleSince(
     meta: ResponseMeta | null | undefined,
@@ -40,7 +40,7 @@ export function getStaleSince(
   return null;
 }
 
-/** Ältester von mehreren Ständen, null wenn keiner veraltet ist. */
+/** Oldest of several states, null if none is outdated. */
 export function oldestStaleSince(...values: (number | null | undefined)[]): number | null {
   const stale = values.filter((value): value is number => typeof value === 'number');
 
@@ -48,8 +48,8 @@ export function oldestStaleSince(...values: (number | null | undefined)[]): numb
 }
 
 /**
- * Alter der angezeigten Daten. `since` ist der Zeitpunkt des Stands, `stale` heißt: myTischtennis hat
- * nicht geliefert oder der Stand ist deutlich älter als die Backend Caches erlauben.
+ * Age of the displayed data. `since` is the time of the state, `stale` means: myTischtennis did not deliver
+ * or the state is clearly older than the backend caches allow.
  */
 export type Freshness = {
   since: number;
@@ -57,8 +57,8 @@ export type Freshness = {
 };
 
 /**
- * Stand der Daten für die Anzeige "Stand: vor X". Anders als getStaleSince liefert es immer einen
- * Zeitpunkt, sobald das Backend einen kennt. `asOf` sind weitere Zeitpunkte aus den Daten selbst.
+ * State of the data for the display "As of: X ago". Unlike getStaleSince it always returns a time as soon as
+ * the backend knows one. `asOf` are further times from the data itself.
  */
 export function getFreshness(
     meta: ResponseMeta | null | undefined,
@@ -75,14 +75,14 @@ export function getFreshness(
   return { since, stale: getStaleSince(meta, ...asOf) !== null };
 }
 
-/** Wie getFreshness, für Antworten, deren Typ `meta` nicht kennt (apiGet<unknown>). */
+/** Like getFreshness, for responses whose type does not know `meta` (apiGet<unknown>). */
 export function getResponseFreshness(response: unknown, ...asOf: (string | number | null | undefined)[]) {
   const meta = (typeof response === 'object' && response !== null ? (response as { meta?: ResponseMeta }).meta : undefined);
 
   return getFreshness(meta, ...asOf);
 }
 
-/** Ältester von mehreren Ständen. Veraltet, sobald einer davon veraltet ist. */
+/** Oldest of several states. Outdated as soon as one of them is outdated. */
 export function oldestFreshness(...values: (Freshness | null | undefined)[]): Freshness | null {
   const known = values.filter((value): value is Freshness => !!value);
 
@@ -94,7 +94,7 @@ export function oldestFreshness(...values: (Freshness | null | undefined)[]): Fr
   };
 }
 
-/** Veralteter Stand aus einer gespeicherten Momentaufnahme, z.B. dem Ich Snapshot. */
+/** Outdated state from a stored snapshot, e.g. the me snapshot. */
 export function freshnessFromSavedAt(savedAt: number): Freshness {
   return { since: savedAt, stale: true };
 }
@@ -105,7 +105,7 @@ const DAY_MS = 24 * HOUR_MS;
 
 type Translate = (key: TranslationKey, params?: TranslationParams) => string;
 
-/** "vor 5 Minuten", "vor 2 Stunden", "vor 3 Tagen". */
+/** "5 minutes ago", "2 hours ago", "3 days ago". */
 export function formatAge(t: Translate, since: number) {
   const ageMs = Math.max(0, Date.now() - since);
 

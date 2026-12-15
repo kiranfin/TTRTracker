@@ -1,5 +1,5 @@
-// Rechtstexte der App. Die Texte folgen dem echten Datenfluss der App (siehe Datenschutz, Abschnitt "Server der App").
-// Bewusst ohne Klarname und Anschrift, als Kontakt steht nur die E-Mail Adresse.
+// Legal texts of the app. The texts follow the real data flow of the app (see privacy, section "Server of the app").
+// Deliberately without a real name and address, only the e-mail address is given as contact.
 // IMPORTANT: The texts are a template and should be legally reviewed before the release.
 
 export type LegalSection = { heading: string; paragraphs: string[] };

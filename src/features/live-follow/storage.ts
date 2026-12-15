@@ -2,26 +2,28 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { isSimId } from './simulator';
 
-// Welche Begegnungen der Nutzer per Knopf verfolgt. Die Quelle der Wahrheit: Der Dienst (Kotlin) kennt nur, was gerade
-// eine Benachrichtigung hat, und fängt nach einem Neustart des Prozesses aus dieser Liste wieder an.
+// Which meetings the user follows via the button. The source of truth: the service (Kotlin) only knows what
+// currently has a notification, and starts again from this list after a process restart.
 
 const STORAGE_KEY = 'tttracker.liveFollow.active';
 
-// Mehr gleichzeitig belastet das Kontingent von myTischtennis und die Statusleiste zu stark.
+// More at the same time strains the myTischtennis quota and the status bar too much.
 export const MAX_FOLLOWS = 3;
 
 export type Follow = {
   meetingId: string;
-  // Routenparameter der Spielseite (buildMatchRouteParams), damit der Tipp auf die Benachrichtigung sie wie sonst öffnet
+  // Route parameters of the match page (buildMatchRouteParams) so the tap on the notification opens it as
+  // usual
   routeParams: Record<string, string>;
   homeTeam: string;
   awayTeam: string;
   // Beginn in UTC Millisekunden, null wenn unbekannt
   startMs: number | null;
   startedAt: number;
-  // Welche Seite die eigene ist (für die Farben der Spiele), null wenn unbekannt
+  // Which side is the own one (for the colors of the matches), null if unknown
   ownSide: 'home' | 'guest' | null;
-  // Nur bei der Debug Simulation (Id "sim-..."): Tempo und Länge, daraus ergeben sich Abstand der Abrufe und Ende
+  // Only for the debug simulation (id "sim-..."): pace and length, from which the fetch interval and the end
+  // follow
   sim?: { gameMs: number; total: number };
 };
 
@@ -29,7 +31,8 @@ export type AddFollowResult = 'added' | 'exists' | 'limit';
 
 const listeners = new Set<() => void>();
 
-// Lesen und Schreiben der Liste laufen nacheinander, weil die App und der Dienst in derselben JS Umgebung auf sie zugreifen.
+// Reading and writing the list run one after another because the app and the service access it in the same JS
+// environment.
 let queue: Promise<unknown> = Promise.resolve();
 
 function exclusive<T>(job: () => Promise<T>): Promise<T> {
@@ -63,7 +66,7 @@ async function read(): Promise<Follow[]> {
 
     if (!Array.isArray(parsed)) return [];
 
-    // Gekürzt werden nur echte Begegnungen, die Simulation (höchstens eine) bleibt immer erhalten.
+    // Only real meetings are trimmed, the simulation (at most one) always stays.
     const valid = parsed.filter(isFollow);
     const real = new Set(valid.filter((follow) => !isSimId(follow.meetingId)).slice(0, MAX_FOLLOWS));
     const sim = valid.find((follow) => isSimId(follow.meetingId));
@@ -97,7 +100,7 @@ export function addFollow(follow: Follow): Promise<AddFollowResult> {
     const current = await read();
 
     if (current.some((entry) => entry.meetingId === follow.meetingId)) return 'exists';
-    // Die Simulation zählt nicht zu den drei Begegnungen, es gibt aber höchstens eine.
+    // The simulation does not count towards the three meetings, but there is at most one.
     if (isSimId(follow.meetingId)) {
       if (current.some((entry) => isSimId(entry.meetingId))) return 'limit';
     } else if (current.filter((entry) => !isSimId(entry.meetingId)).length >= MAX_FOLLOWS) {
