@@ -173,14 +173,15 @@ export function MatchRow({
             />
           </View>
         ) : (
-          <Text style={[typeStyles.numRow, { color: status === 'scheduled' ? colors.ink : colors.inkMuted }]} numberOfLines={1}>
+          // Time and date sit one step below the teams, so the teams lead the row
+          <Text style={[typeStyles.numRow, { color: colors.inkMuted }]} numberOfLines={1}>
             {status === 'scheduled' ? time || t('club.timeOpen') : t(statusKeys[status])}
           </Text>
         )}
       </View>
 
       {meta ? (
-        <Text style={[typeStyles.caption, { color: colors.inkMuted }]} numberOfLines={1}>
+        <Text style={[typeStyles.caption, { color: colors.inkSubtle }]} numberOfLines={1}>
           {meta}
         </Text>
       ) : null}

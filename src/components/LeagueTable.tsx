@@ -53,7 +53,7 @@ const HIDE_GAMES_BELOW = 360;
 const HIDE_PLAYED_BELOW = 330;
 
 function getZoneColor(zone: LeagueTableZone, colors: AppColors) {
-  return zone === 'up' ? colors.positive : zone === 'down' ? colors.rival : colors.warning;
+  return zone === 'up' ? colors.positive : zone === 'down' ? colors.negative : colors.warning;
 }
 
 /** League standings: rank, team, played, games, points. Promotion and relegation ranks carry a small colored bar. */
@@ -142,7 +142,7 @@ export function LeagueTable({ rows, highlightId, onPressRow, labels }: LeagueTab
             <LegendItem color={colors.positive} label={labels.promotion} />
           ) : null}
           {hasDown && labels.relegation ? (
-            <LegendItem color={colors.rival} label={labels.relegation} />
+            <LegendItem color={colors.negative} label={labels.relegation} />
           ) : null}
           {hasPlayoff && labels.playoff ? (
             <LegendItem color={colors.warning} label={labels.playoff} />
@@ -215,7 +215,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space[4],
-    paddingTop: space[3],
+    // The table sits in a card without padding, so the legend needs its own space at the bottom
+    paddingVertical: space[3],
     paddingHorizontal: space[2],
   },
   legendItem: {

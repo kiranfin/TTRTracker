@@ -15,6 +15,16 @@ export const CHANGELOG: ChangelogRelease[] = [
         de: 'Changelog: Änderungen nach Neu, Verbessert und Bug Fixes zusammengefasst',
         en: 'Changelog: changes grouped into New, Improved and Bug fixes',
       },
+      {
+        type: 'fixed',
+        de: 'Legende der Tabelle (Aufstieg, Abstieg) hat unten wieder Abstand',
+        en: 'Table legend (promotion, relegation) has space at the bottom again',
+      },
+      {
+        type: 'design',
+        de: 'Spielpläne und nächstes Spiel: Mannschaften vorne, Datum und Uhrzeit dezenter',
+        en: 'Schedules and next match: teams first, date and time more subtle',
+      },
     ],
   },
   {

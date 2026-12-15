@@ -33,7 +33,7 @@ export function MatchHighlightCard({ badge, dateLabel, homeTeam, awayTeam, score
       <View style={styles.top}>
         <Badge tone="accent">{badge}</Badge>
         {dateLabel ? (
-          <Text style={[typeStyles.bodySm, styles.date, { color: colors.inkMuted }]} numberOfLines={1}>
+          <Text style={[typeStyles.bodySm, font('500'), styles.date, { color: colors.inkMuted }]} numberOfLines={1}>
             {dateLabel}
           </Text>
         ) : null}
@@ -46,7 +46,7 @@ export function MatchHighlightCard({ badge, dateLabel, homeTeam, awayTeam, score
         {score ? (
           <Text style={[typeStyles.numRow, { color: colors.ink }]}>{score}</Text>
         ) : (
-          <Text style={[typeStyles.bodySm, font('600'), { color: colors.inkMuted }]}>{t('home.versus')}</Text>
+          <Text style={[typeStyles.bodySm, font('600'), { color: colors.inkSubtle }]}>{t('home.versus')}</Text>
         )}
         <Text style={[typeStyles.bodyStrong, styles.team, styles.teamAway, { color: colors.ink }]} numberOfLines={2}>
           {awayTeam}
@@ -55,7 +55,7 @@ export function MatchHighlightCard({ badge, dateLabel, homeTeam, awayTeam, score
 
       {footer || action ? (
         <View style={[styles.footer, { borderTopColor: colors.line }]}>
-          <Text style={[typeStyles.bodySm, styles.footerText, { color: colors.inkMuted }]} numberOfLines={1}>
+          <Text style={[typeStyles.bodySm, styles.footerText, { color: colors.inkSubtle }]} numberOfLines={1}>
             {footer ?? ''}
           </Text>
           {action ? (

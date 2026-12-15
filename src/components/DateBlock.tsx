@@ -14,8 +14,9 @@ export function DateBlock({ date, today }: { date?: string; today?: boolean }) {
   const { language } = useI18n();
   const parts = getDayMonthParts(date, language);
 
-  const monthColor = today ? colors.accentInk : colors.inkMuted;
-  const dayColor = today ? colors.accentInk : colors.ink;
+  // One step below the row title (team or event), so the date supports it instead of competing with it
+  const monthColor = today ? colors.accentInk : colors.inkSubtle;
+  const dayColor = today ? colors.accentInk : colors.inkMuted;
 
   return (
     <View style={[styles.block, { backgroundColor: today ? colors.accentSoft : colors.surfaceSunken }]}>
