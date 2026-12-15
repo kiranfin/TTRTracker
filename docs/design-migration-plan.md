@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings) and 11 (Onboarding) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings), 11 (Onboarding) and 12 (What's new, Changelog) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -274,6 +274,12 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
     with the privacy link. Tests render the screen with a mocked hook.
 12. **What's new / Changelog** `src/features/changelog/**`, `changelog.tsx` →
     `WhatsNew.dc.html`, `Changelog.dc.html`.
+    **Done.** Both screens share `ChangeList` (replaces `ChangeGroups`): one row per change with a
+    `Badge` of its kind (Neu and Design accent, Verbessert neutral, Behoben green) in a fixed width column,
+    ordered new, improved, design, fixed; the group headings with icons are gone. `ReleaseCard` is a `Card`
+    with the version as h3, a green "Installiert" badge and the date below. The what's new window is now a
+    `BottomSheet` (was a centered dialog with a hand made backdrop) with "Alles klar" and "Alle Änderungen"
+    as buttons; the version overline of the mockup is left out because the title already names it.
 13. **Events** `events.tsx`, `event/[id].tsx` → `Events.dc.html`, `EventDetail.dc.html`;
     **Legal** `legal.tsx` → `Legal.dc.html`.
 14. **Account flows** `app/mytt-connect.tsx`, `app/request-password-reset.tsx`,

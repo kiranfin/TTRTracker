@@ -8,7 +8,7 @@ export type ChangelogItem = {
 
 export type ChangelogRelease = {
   version: string;
-  // ISO Datum (YYYY-MM-DD), leer solange die Version noch nicht veröffentlicht ist (siehe getReleaseDate).
+  // ISO date (YYYY-MM-DD), empty as long as the version is not released yet (see getReleaseDate).
   date: string;
   items: ChangelogItem[];
 };

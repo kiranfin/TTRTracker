@@ -5,7 +5,7 @@ import { CHANGELOG } from './data';
 import type { ChangelogRelease } from './types';
 import { compareVersions, getAppVersion, getUnseenReleases } from './utils';
 
-// Das Debug Sheet stößt das Fenster über resetWhatsNew an.
+// The debug sheet triggers the window through resetWhatsNew.
 type Listener = (releases: ChangelogRelease[]) => void;
 const listeners = new Set<Listener>();
 
@@ -13,8 +13,8 @@ function emit(releases: ChangelogRelease[]) {
   listeners.forEach((listener) => listener(releases));
 }
 
-// Gleicher Weg wie beim App Start: was ist seit der gesehenen Version neu. Ein Versionssprung ohne Eintrag wird
-// still gemerkt, damit beim nächsten Eintrag nicht alles nachkommt.
+// Same route as at app start: what is new since the seen version. A version jump without an entry is remembered
+// silently, so the next entry does not bring everything along.
 async function loadUnseen(appVersion: string) {
   const lastSeen = await getLastSeenVersion();
 
@@ -27,8 +27,8 @@ async function loadUnseen(appVersion: string) {
   return unseen;
 }
 
-// Debug: tut so, als käme man gerade von der vorigen Version. Das Fenster läuft dann über den echten Startweg und
-// kommt auch beim nächsten App Start wieder, solange es nicht geschlossen wurde.
+// Debug: pretends to come from the previous version. The window then runs through the real start route and
+// comes back at the next app start as long as it was not closed.
 export async function resetWhatsNew() {
   const appVersion = getAppVersion();
   const previous = CHANGELOG.find((release) => compareVersions(release.version, appVersion) < 0);
@@ -37,8 +37,8 @@ export async function resetWhatsNew() {
   emit(await loadUnseen(appVersion));
 }
 
-// Zeigt nach einem Update einmal, was neu ist. Bei einer frischen Installation merkt sich das Onboarding die
-// Version schon beim Abschluss, dann kommt hier nichts.
+// Shows once after an update what is new. On a fresh install the onboarding remembers the version when it
+// finishes, so nothing shows here.
 export function useWhatsNew() {
   const [releases, setReleases] = useState<ChangelogRelease[]>([]);
 
