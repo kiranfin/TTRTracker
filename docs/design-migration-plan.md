@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club) and 8 (Team, League) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League) and 9 (Match) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -232,6 +232,17 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
    removed.
 9. **Match** `match/[meetingId].tsx`, `src/features/match-details/**` → `Match.dc.html`
    (ScoreboardCard live hero with `boardLive`, running game tinted `liveSoft`).
+   **Done.** `MatchHero` is a `ScoreboardCard`: league as label, live or status `Badge` on the board,
+   both teams (club logo or initials tile, loser dimmed) around a 56 px score, the line "10 von 16
+   gespielt · 1 laufend" (new `progress.ts`, with tests), sets and balls as the stat strip and the
+   data freshness inside the card. Date is a `Badge`, the venue an `InfoPill` (hairline chip with
+   chevron). Match rows show a number (D1, D2 for doubles), both sides stacked with the sets below and
+   the result on the right; a running match is tinted `liveSoft` and says "läuft" in words, an unplayed
+   one says "offen". The strength preview is token styled (home accent, guest `rival`). Errors are a
+   `Banner` with retry. `useMatchDetails` was 492 lines: the team link logic moved to
+   `useMatchSideLinks` (373 lines now). Removed unused `MatchRow.games` and `match.winner` (the trophy
+   is gone, the winner is semibold). Kept from the old screen although the mockup omits it: the
+   running score after each match ("Stand 3:1") under the result.
 10. **Settings** `app/(tabs)/settings.tsx` (split: 713 lines) + `src/features/settings/**` →
     `Settings.dc.html` and `AccentSheet.dc.html`: accent row opens a sheet with the 7 presets
     plus "Eigene" (today's swatch grid and picker stay inside); background image, theme,

@@ -1,153 +1,120 @@
 import { StyleSheet } from 'react-native';
-import { font } from '@/src/theme/typography';
+import { radius, size, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
+
+export const LOGO_SIZE = 40;
+// The score is the one number of the screen that sets its own size, like the scoreboard hero in the mockup.
+export const SCORE_SIZE = 56;
+export const NUMBER_WIDTH = 28;
+export const SCORE_MIN_WIDTH = 56;
 
 export const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 112,
-    gap: 16,
+    paddingHorizontal: space[4],
+    paddingTop: space[1],
+    paddingBottom: TAB_BAR_CLEARANCE,
+    gap: space[4],
   },
-  error: {
-    ...font('500'),
-    fontSize: 14,
-    lineHeight: 20,
+  facts: {
+    gap: space[2],
   },
   infoPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: space[2],
+    minHeight: size.touch,
     borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    borderRadius: radius.sm,
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
   },
   infoText: {
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    ...font('500'),
-  },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 4,
   },
 
-  heroCard: {
-    paddingHorizontal: 16,
-    paddingVertical: 20,
-    gap: 16,
-    alignItems: 'center',
-  },
-  heroMeta: {
-    textAlign: 'center',
-    ...font('500'),
-  },
-  heroRow: {
-    width: '100%',
+  heroGrid: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: space[2],
+    marginTop: space[2],
   },
   heroTeamWrap: {
     flex: 1,
     alignItems: 'center',
-    gap: 8,
-  },
-  heroBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroBadgeText: {
-    ...font('800'),
+    gap: space[2],
   },
   heroTeam: {
     textAlign: 'center',
-    fontSize: 14,
-    lineHeight: 19,
+  },
+  heroBadge: {
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heroScore: {
     alignItems: 'center',
-    gap: 6,
   },
-  heroScoreText: {
-    fontSize: 44,
-    lineHeight: 48,
-    letterSpacing: -1,
-    ...font('800'),
-    fontVariant: ['tabular-nums'],
-  },
-  statusPill: {
-    height: 22,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-    justifyContent: 'center',
-  },
-  statusText: {
-    ...font('700'),
-    textTransform: 'uppercase',
-  },
-  heroPills: {
+  heroProgress: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  summaryPill: {
-    height: 30,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
+    columnGap: space[2],
     justifyContent: 'center',
   },
 
   section: {
-    gap: 8,
+    gap: space[2],
   },
   matchLine: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 4,
-  },
-  playerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: space[3],
+    minHeight: size.row,
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+  },
+  matchNumber: {
+    width: NUMBER_WIDTH,
+  },
+  matchTeams: {
+    flex: 1,
+    minWidth: 0,
+    gap: space.half,
   },
   playerNames: {
-    flex: 1,
-    minWidth: 0,
-  },
-  playerName: {
-    minWidth: 0,
-    fontSize: 14,
-    lineHeight: 19,
-  },
-  awayName: {
-    textAlign: 'right',
-  },
-  winnerMark: {
-    width: 13,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
   },
-  resultBox: {
-    minWidth: 52,
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
+  matchScore: {
+    minWidth: SCORE_MIN_WIDTH,
+    alignItems: 'flex-end',
   },
-  matchMetaRow: {
+
+  strengthCard: {
+    padding: space[4],
+    gap: space[3],
+  },
+  strengthHead: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    gap: 12,
+    alignItems: 'baseline',
+    gap: space[3],
   },
-  setsText: {
+  strengthBar: {
+    height: space[3],
+    flexDirection: 'row',
+    gap: space.half,
+  },
+  strengthSide: {
     flex: 1,
+    gap: space.half,
+  },
+  strengthSideEnd: {
+    alignItems: 'flex-end',
+  },
+  strengthLegend: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
 });

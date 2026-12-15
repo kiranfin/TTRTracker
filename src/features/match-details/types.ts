@@ -58,13 +58,13 @@ export type MeetingDetails = {
 
   team_home?: string | null;
   team_guest?: string | null;
-  // Mannschaften und Liga der Begegnung, damit die Mannschaftsseiten auch ohne Liga Kontext der Route verlinkbar sind
+  // Teams and league of the meeting, so the team pages can be linked even without a league context in the route
   team_home_id?: string | number | null;
   team_guest_id?: string | number | null;
   group_id?: string | number | null;
   season_nickname?: string | null;
 
-  // Verein hinter der Mannschaft: Logo ID, Vereinsnummer und URI mit Verband (".../federations/TTBW/clubs/2055064")
+  // Club behind the team: logo id, club number and URI with federation (".../federations/TTBW/clubs/2055064")
   home_image_url?: string | null;
   guest_image_url?: string | null;
   team_home_club_nr?: string | null;
@@ -72,7 +72,7 @@ export type MeetingDetails = {
   team_home_club_uri?: string | null;
   team_guest_club_uri?: string | null;
   fed_nickname?: string | null;
-  // Verband des Vereins (nicht der Liga), vorhanden in der Webseiten Variante des Spielberichts
+  // Federation of the club (not of the league), present in the website variant of the report
   team_home_club_fed_nickname?: string | null;
   team_guest_club_fed_nickname?: string | null;
 
@@ -100,15 +100,15 @@ export type MeetingDetails = {
   match?: RawMeetingMatch[] | null;
 };
 
-// Spieler einer Partie. nuid nur bei echten Spielern (person_id "NU…"), nicht bei Heim, Gast oder kampflos.
-// name ist die Anzeige (im Doppel gekürzt), fullName der volle Name für das Profil.
+// Player of a match. nuid only for real players (person_id "NU…"), not for home, guest or walkover.
+// name is the display text (shortened in doubles), fullName the full name for the profile.
 export type MatchPlayer = {
   name: string;
   fullName?: string;
   nuid?: string;
 };
 
-// Spielort mit Anzeigetext und Adresse (für Karten und Route)
+// Venue with display text and address (for maps and routes)
 export type MatchLocation = {
   text: string;
   address: PostalAddress;
@@ -118,26 +118,25 @@ export type MatchRow = {
   id: string;
   name: string;
   type: 'single' | 'double' | 'other';
-  // Spieler je Seite: Einzel ein voller Name, Doppel zwei gekürzte Namen ("M. Mustermann")
+  // Players per side: one full name in singles, two shortened names in doubles ("M. Mustermann")
   homePlayers: MatchPlayer[];
   awayPlayers: MatchPlayer[];
   result: string;
   sets: string[];
-  games: string | null;
   winner: 'home' | 'guest' | null;
 };
 
-// Zeile mit dem Spielstand der Begegnung nach diesem Spiel (Doppel zuerst, dann Einzel)
+// Row with the score of the meeting after this match (doubles first, then singles)
 export type MatchRowWithScore = MatchRow & {
   runningScore: string;
 };
 
-// Ziel eines Tippers auf eine Seite der Begegnung: die Mannschaftsseite, sonst (ohne Team-ID) die Vereinsseite
+// Target of a tap on one side of the meeting: the team page, else (without team id) the club page
 export type MatchSideLink =
   | ({ kind: 'team' } & TeamLinkContext)
   | { kind: 'club'; organization: string; clubNumber: string; title: string };
 
-// Optionaler Kontext aus der Route, mit dem die Mannschaften verlinkt werden können
+// Optional context from the route that lets the teams be linked
 export type TeamLinkContext = {
   teamId: string;
   teamName: string;
@@ -146,6 +145,6 @@ export type TeamLinkContext = {
   groupId: string;
   season?: string;
   leagueSlug?: string;
-  // Verein der Mannschaft, für das Logo auf der Mannschaftsseite
+  // Club of the team, for the logo on the team page
   club?: MeetingClub;
 };

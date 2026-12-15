@@ -4,8 +4,8 @@ import type { PostalAddress } from '@/src/utils/links';
 import { slugifyMyttPathSegment } from '../team-details/utils';
 import type { MatchLocation, MatchPlayer, MeetingClub, MeetingDetails, MatchRow, MatchRowWithScore, RawMeetingMatch, RawPlayer } from './types';
 
-// Verein einer Seite für das Logo. Der Verband kommt nur aus der Club URI, weil fed_nickname der Liga gehört
-// und nicht dem Verein. Ohne URI gibt es lieber kein Logo als ein falsches.
+// Club of one side, for the logo. The federation comes only from the club URI, because fed_nickname belongs
+// to the league and not to the club. Without a URI there is rather no logo than a wrong one.
 export function getMeetingClub(meeting: MeetingDetails | null, side: 'home' | 'away'): MeetingClub {
   if (!meeting) return {};
 
@@ -27,8 +27,8 @@ export function toIdString(value: unknown): string | undefined {
   return undefined;
 }
 
-// Liga der Begegnung aus dem Spielbericht. fed_nickname ist der Verband der Liga, season_nickname die Saison
-// ("26/27"), den Slug der Liga leiten wir wie überall aus ihrem Namen ab.
+// League of the meeting from the report. fed_nickname is the federation of the league, season_nickname the
+// season ("26/27"); the league slug is derived from its name, like everywhere else.
 export function getMeetingLeague(meeting: MeetingDetails | null) {
   const association = meeting?.fed_nickname?.trim() || undefined;
   const groupId = toIdString(meeting?.group_id);
@@ -74,8 +74,6 @@ export function normalizeMeetingRows(meeting: MeetingDetails | null, t: ReturnTy
                     : 'guest'
                 : null;
 
-    const games = formatLabeledPair(t('match.balls'), match.games_home, match.games_guest);
-
     return {
       id: match.match_uuid ?? `${match.match_name ?? 'match'}-${index}`,
       name: match.match_name ?? t('match.matchNumber', { number: index + 1 }),
@@ -84,7 +82,6 @@ export function normalizeMeetingRows(meeting: MeetingDetails | null, t: ReturnTy
       awayPlayers: formatSide([match.mm_player21, match.mm_player22], match.guest_wo ? t('match.walkover') : t('match.away'), type === 'double'),
       result: hasResult ? `${setsHome}:${setsGuest}` : '-',
       sets: setScores,
-      games,
       winner,
     };
   });
@@ -106,7 +103,7 @@ export function buildSetScores(match: RawMeetingMatch): string[] {
   return scores;
 }
 
-// Namen einer Seite als Liste. short (Doppel): Initiale plus Nachname, damit lange Namen nicht den Partner verdrängen.
+// Names of one side as a list. short (doubles): initial plus last name, so long names do not crowd out the partner.
 export function formatSide(players: (RawPlayer | null | undefined)[], fallback: string, short = false): MatchPlayer[] {
   const result: MatchPlayer[] = [];
 
@@ -114,7 +111,7 @@ export function formatSide(players: (RawPlayer | null | undefined)[], fallback: 
     const name = short ? formatShortPlayer(player) : formatPlayer(player);
     if (!name) continue;
 
-    // person_id ist die nuid der Profilroute. player_id ist die Passnummer und taugt dafür nicht.
+    // person_id is the nuid of the profile route. player_id is the license number and does not work for that.
     const personId = typeof player?.person_id === 'string' ? player.person_id.trim() : '';
 
     result.push({
@@ -127,7 +124,7 @@ export function formatSide(players: (RawPlayer | null | undefined)[], fallback: 
   return result.length === 0 ? [{ name: fallback }] : result;
 }
 
-// "Hans-Peter Mustermann" wird zu "H. Mustermann"
+// "Hans-Peter Mustermann" becomes "H. Mustermann"
 export function formatShortPlayer(player: RawPlayer | null | undefined): string | null {
   if (!player) return null;
 
@@ -208,7 +205,8 @@ export function toNumber(value: unknown): number | undefined {
   return undefined;
 }
 
-export function formatLabeledPair(label: string, home: unknown, guest: unknown): string | null {
+/** "21:14" for a pair of numbers, or null when one of them is missing. */
+export function formatPair(home: unknown, guest: unknown): string | null {
   const homeValue = toNumber(home);
   const guestValue = toNumber(guest);
 
@@ -216,7 +214,7 @@ export function formatLabeledPair(label: string, home: unknown, guest: unknown):
     return null;
   }
 
-  return `${label} ${homeValue}:${guestValue}`;
+  return `${homeValue}:${guestValue}`;
 }
 
 export function formatDateTime(value: string | null | undefined): string | null {
@@ -237,7 +235,7 @@ export function formatDateTime(value: string | null | undefined): string | null 
   });
 }
 
-// Spielort der Begegnung: Text für die Pille ("Halle, Straße, PLZ Ort") und die Adresse für das Kontakt Sheet.
+// Venue of the meeting: the text for the chip ("Hall, street, zip city") and the address for the contact sheet.
 export function formatLocation(meeting: MeetingDetails | null): MatchLocation | null {
   const location = meeting?.location;
 
