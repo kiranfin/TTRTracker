@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings) and 6 (Search, Leagues, Region, Favorites) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites) and 7 (Club) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -212,6 +212,14 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
    or action today.
 7. **Club** `club/[clubKey].tsx`, `src/features/club-details/**` → `Club.dc.html`
    (hex literals in `club-details/styles.ts` and `CalendarPickerModal.tsx`).
+   **Done.** Compact header with share, info, my club and favorite buttons. `ClubHeader` shows logo,
+   name (28 px display), a meta line (club number, district), badges "Mein Verein" and "Gegründet
+   <year>" and the venue as a `ListRow`; the "play here?" hint is an info `Banner`. Team rows got a
+   team `Avatar`, player rows keep the club place tile on accent soft, errors are `Banner`s. The
+   calendar dialog uses `IconButton`/`Button`, `scrim` and accent tokens (hex literals gone, its
+   styles moved to `calendarStyles.ts`), and `DateFilterButton` is a token styled field. The
+   next-match card stays the shared `MatchHighlightCard` (as on Home) instead of the mockup's
+   own card; the key `club.sinceValue` became unused and was removed.
 8. **Team** `team/[teamId].tsx` → `Team.dc.html`; **League** `league/[leagueKey].tsx` → `League.dc.html`.
 9. **Match** `match/[meetingId].tsx`, `src/features/match-details/**` → `Match.dc.html`
    (ScoreboardCard live hero with `boardLive`, running game tinted `liveSoft`).

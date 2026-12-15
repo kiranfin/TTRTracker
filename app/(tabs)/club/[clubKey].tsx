@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ScrollView, Share, Text, View } from 'react-native';
+import { ScrollView, Share, View } from 'react-native';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
+import { Banner } from '@/src/components/Banner';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { Screen } from '@/src/components/Screen';
@@ -57,7 +58,7 @@ export default function ClubDetailsScreen() {
         toggleFavoriteClub,
     } = club;
 
-    // Teilen: Name und Link auf die Seite des Backends. Ohne Verband oder Nummer gibt es keinen Link, dann geht der Name allein.
+    // Share: name and link to the page of the backend. Without association or number there is no link, then the name goes alone.
     function shareClub() {
         const name = info?.clubName ?? title;
         const url = organization && clubNumber ? buildShareUrl('club', `${organization}:${clubNumber}`, { n: name }) : null;
@@ -66,9 +67,8 @@ export default function ClubDetailsScreen() {
     }
 
     const meta = [
-        info?.region ?? params.state,
-        organization,
-        info?.foundationYear ? t('club.sinceValue', { year: info.foundationYear }) : undefined,
+        organization && clubNumber ? t('club.clubNumberShort', { clubNumber }) : undefined,
+        info?.region ? t('club.regionValue', { region: info.region }) : params.state,
     ]
         .filter(Boolean)
         .join(' · ');
@@ -81,6 +81,7 @@ export default function ClubDetailsScreen() {
                 refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
                 <ScreenHeader
+                    variant="compact"
                     right={
                         <>
                             <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={shareClub} />
@@ -91,13 +92,13 @@ export default function ClubDetailsScreen() {
                             />
                             <HeaderIconButton
                                 icon={isMyClub ? 'home' : 'home-outline'}
-                                color={isMyClub ? colors.primary : colors.text}
+                                color={isMyClub ? colors.accentInk : undefined}
                                 accessibilityLabel={isMyClub ? t('club.removeMyClub') : t('club.setMyClub')}
                                 onPress={() => { if (!meClubLoading) toggleMyClub().catch(() => undefined); }}
                             />
                             <HeaderIconButton
                                 icon={isFavoriteClub ? 'star' : 'star-outline'}
-                                color={isFavoriteClub ? colors.warning : colors.text}
+                                color={isFavoriteClub ? colors.warning : undefined}
                                 accessibilityLabel={isFavoriteClub ? t('favorites.removeFavorite') : t('club.addFavorite')}
                                 onPress={() => { if (!favoriteClubLoading) toggleFavoriteClub().catch(() => undefined); }}
                             />
@@ -113,13 +114,15 @@ export default function ClubDetailsScreen() {
                     logoUrl={info?.logoUrl}
                     venue={info?.venues[0]}
                     venueCount={info?.venues.length ?? 0}
+                    foundationYear={info?.foundationYear}
+                    isMyClub={isMyClub}
                     claimLoading={meClubLoading}
                     onOpenInfo={() => setInfoOpen(true)}
                     onClaimClub={canClaimClub ? () => { toggleMyClub().catch(() => undefined); } : undefined}
                 />
 
                 {loading ? <SkeletonList count={3} /> : null}
-                {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
+                {error ? <Banner tone="error" title={error} action={{ label: t('common.retry'), onPress: () => { onRefresh().catch(() => undefined); } }} /> : null}
 
                 {!loading && !error ? (
                     <>
@@ -173,9 +176,7 @@ export default function ClubDetailsScreen() {
                             <View style={styles.stack}>
                                 {players.length > 0 ? <DataFreshness freshness={playersFreshness} /> : null}
 
-                                {playersError ? (
-                                    <Text style={[styles.error, { color: colors.destructive }]}>{playersError}</Text>
-                                ) : null}
+                                {playersError ? <Banner tone="error" title={playersError} /> : null}
 
                                 {!playersError && players.length === 0 ? (
                                     <EmptyState

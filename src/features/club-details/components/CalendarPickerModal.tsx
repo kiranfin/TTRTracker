@@ -1,24 +1,28 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
+import { Button } from '@/src/components/Button';
+import { IconButton } from '@/src/components/IconButton';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { font, typeStyles } from '@/src/theme/typography';
 import { parseDateInput, buildCalendarMonthDays, formatDateInput, addMonths } from '../utils';
-import { styles } from '../styles';
+import { calendarStyles as styles } from '../calendarStyles';
 
-export function CalendarPickerModal({
-                                 visible,
-                                 title,
-                                 value,
-                                 onSelect,
-                                 onClose,
-                             }: {
+type CalendarPickerModalProps = {
     visible: boolean;
     title: string;
     value: string;
     onSelect: (value: string) => void;
     onClose: () => void;
-}) {
+};
+
+const WEEKDAY_LETTERS = 2;
+const DAYS_PER_WEEK = 7;
+// 1 January 2024 was a Monday, so the labels run Monday to Sunday.
+const MONDAY_REFERENCE = { year: 2024, month: 0, day: 1 };
+
+/** Month grid dialog to pick one date. Selecting a day, "Today" or "Clear" closes it. */
+export function CalendarPickerModal({ visible, title, value, onSelect, onClose }: CalendarPickerModalProps) {
     const { colors } = useTheme();
     const { t, language } = useI18n();
     const locale = language === 'de' ? 'de-DE' : 'en-GB';
@@ -30,123 +34,69 @@ export function CalendarPickerModal({
         setVisibleMonth(parseDateInput(value) ?? new Date());
     }, [visible, value]);
 
-    const calendarDays = useMemo(
-        () => buildCalendarMonthDays(visibleMonth),
-        [visibleMonth],
-    );
+    const calendarDays = useMemo(() => buildCalendarMonthDays(visibleMonth), [visibleMonth]);
 
-    const selectedKey = parseDateInput(value) ? formatDateInput(parseDateInput(value)!) : '';
+    const selectedDate = parseDateInput(value);
+    const selectedKey = selectedDate ? formatDateInput(selectedDate) : '';
     const todayKey = formatDateInput(new Date());
 
-    // 1. Januar 2024 war ein Montag, daher ergibt sich die Reihenfolge Mo bis So
-    const weekdayLabels = Array.from({ length: 7 }, (_, index) =>
-        new Date(2024, 0, 1 + index).toLocaleDateString(locale, { weekday: 'short' }).replace('.', '').slice(0, 2),
+    const weekdayLabels = Array.from({ length: DAYS_PER_WEEK }, (_, index) =>
+        new Date(MONDAY_REFERENCE.year, MONDAY_REFERENCE.month, MONDAY_REFERENCE.day + index)
+            .toLocaleDateString(locale, { weekday: 'short' })
+            .replace('.', '')
+            .slice(0, WEEKDAY_LETTERS),
     );
 
-    const monthLabel = visibleMonth.toLocaleDateString(locale, {
-        month: 'long',
-        year: 'numeric',
-    });
+    const monthLabel = visibleMonth.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+
+    function choose(next: string) {
+        onSelect(next);
+        onClose();
+    }
 
     return (
-        <Modal
-            visible={visible}
-            transparent
-            animationType="fade"
-            onRequestClose={onClose}
-        >
-            <Pressable
-                style={styles.calendarOverlay}
-                onPress={onClose}
-            >
+        <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+            <Pressable style={[styles.overlay, { backgroundColor: colors.scrim }]} onPress={onClose}>
                 <Pressable
-                    style={[
-                        styles.calendarSheet,
-                        {
-                            backgroundColor: colors.background,
-                            borderColor: colors.border,
-                        },
-                    ]}
+                    style={[styles.sheet, { backgroundColor: colors.surface, borderColor: colors.line }]}
                     onPress={() => undefined}
                 >
-                    <View style={styles.calendarTopRow}>
-                        <View>
-                            <Text style={[styles.calendarTitle, { color: colors.text }]}>
-                                {title}
-                            </Text>
-                            <Text style={[styles.calendarSubtitle, { color: colors.mutedText }]}>
-                                {monthLabel}
-                            </Text>
-                        </View>
+                    <View style={styles.topRow}>
+                        <Text style={[typeStyles.h4, { color: colors.ink }]}>{title}</Text>
 
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={t('common.close')}
-                            onPress={onClose}
-                            hitSlop={10}
-                            style={[
-                                styles.calendarCloseButton,
-                                {
-                                    backgroundColor: colors.card,
-                                    borderColor: colors.border,
-                                },
-                            ]}
-                        >
-                            <Ionicons name="close" size={18} color={colors.text} />
-                        </Pressable>
+                        <IconButton icon="close" accessibilityLabel={t('common.close')} onPress={onClose} />
                     </View>
 
-                    <View style={styles.calendarMonthRow}>
-                        <Pressable
-                            accessibilityRole="button"
+                    <View style={styles.monthRow}>
+                        <IconButton
+                            tonal
+                            icon="chevron-back"
                             accessibilityLabel={t('club.previousMonth')}
                             onPress={() => setVisibleMonth((current) => addMonths(current, -1))}
-                            style={[
-                                styles.calendarNavButton,
-                                {
-                                    backgroundColor: colors.card,
-                                    borderColor: colors.border,
-                                },
-                            ]}
-                        >
-                            <Ionicons name="chevron-back" size={18} color={colors.text} />
-                        </Pressable>
+                        />
 
-                        <Text style={[styles.calendarMonthText, { color: colors.text }]}>
-                            {monthLabel}
-                        </Text>
+                        <Text style={[typeStyles.h6, styles.monthText, { color: colors.ink }]}>{monthLabel}</Text>
 
-                        <Pressable
-                            accessibilityRole="button"
+                        <IconButton
+                            tonal
+                            icon="chevron-forward"
                             accessibilityLabel={t('club.nextMonth')}
                             onPress={() => setVisibleMonth((current) => addMonths(current, 1))}
-                            style={[
-                                styles.calendarNavButton,
-                                {
-                                    backgroundColor: colors.card,
-                                    borderColor: colors.border,
-                                },
-                            ]}
-                        >
-                            <Ionicons name="chevron-forward" size={18} color={colors.text} />
-                        </Pressable>
+                        />
                     </View>
 
                     <View style={styles.weekdayRow}>
                         {weekdayLabels.map((weekday) => (
-                            <Text
-                                key={weekday}
-                                style={[styles.weekdayText, { color: colors.mutedText }]}
-                            >
+                            <Text key={weekday} style={[typeStyles.caption, styles.weekdayText, { color: colors.inkMuted }]}>
                                 {weekday}
                             </Text>
                         ))}
                     </View>
 
-                    <View style={styles.calendarGrid}>
+                    <View style={styles.grid}>
                         {calendarDays.map((day, index) => {
                             if (!day) {
-                                return <View key={`empty-${index}`} style={styles.calendarDaySlot} />;
+                                return <View key={`empty-${index}`} style={styles.daySlot} />;
                             }
 
                             const dayKey = formatDateInput(day);
@@ -156,35 +106,23 @@ export function CalendarPickerModal({
                             return (
                                 <Pressable
                                     key={dayKey}
-                                    onPress={() => {
-                                        onSelect(dayKey);
-                                        onClose();
-                                    }}
+                                    accessibilityRole="button"
+                                    accessibilityState={{ selected }}
+                                    onPress={() => choose(dayKey)}
                                     style={({ pressed }) => [
-                                        styles.calendarDaySlot,
-                                        styles.calendarDayButton,
+                                        styles.daySlot,
+                                        styles.dayButton,
                                         {
-                                            backgroundColor: selected
-                                                ? colors.primary
-                                                : pressed
-                                                    ? colors.primarySoft
-                                                    : today
-                                                        ? colors.card
-                                                        : 'transparent',
-                                            borderColor: selected
-                                                ? colors.primary
-                                                : today
-                                                    ? colors.primarySoftBorder
-                                                    : 'transparent',
+                                            backgroundColor: selected ? colors.accent : pressed ? colors.accentSoft : 'transparent',
+                                            borderColor: selected ? colors.accent : today ? colors.accentInk : 'transparent',
                                         },
                                     ]}
                                 >
                                     <Text
                                         style={[
-                                            styles.calendarDayText,
-                                            {
-                                                color: selected ? '#fff' : colors.text,
-                                            },
+                                            typeStyles.body,
+                                            font(selected || today ? '600' : '400'),
+                                            { color: selected ? colors.onAccent : colors.ink },
                                         ]}
                                     >
                                         {day.getDate()}
@@ -194,39 +132,14 @@ export function CalendarPickerModal({
                         })}
                     </View>
 
-                    <View style={styles.calendarFooter}>
-                        <Pressable
-                            onPress={() => {
-                                onSelect('');
-                                onClose();
-                            }}
-                            style={({ pressed }) => [
-                                styles.calendarClearButton,
-                                {
-                                    backgroundColor: pressed ? colors.muted : 'transparent',
-                                    borderColor: colors.border,
-                                },
-                            ]}
-                        >
-                            <Text style={[styles.calendarClearButtonText, { color: colors.text }]}>
-                                {t('club.clear')}
-                            </Text>
-                        </Pressable>
+                    <View style={styles.footer}>
+                        <Button variant="outline" size="sm" style={styles.footerButton} onPress={() => choose('')}>
+                            {t('club.clear')}
+                        </Button>
 
-                        <Pressable
-                            onPress={() => {
-                                onSelect(formatDateInput(new Date()));
-                                onClose();
-                            }}
-                            style={({ pressed }) => [
-                                styles.calendarTodayButton,
-                                {
-                                    backgroundColor: pressed ? colors.primarySoft : colors.primary,
-                                },
-                            ]}
-                        >
-                            <Text style={styles.calendarTodayButtonText}>{t('club.today')}</Text>
-                        </Pressable>
+                        <Button size="sm" style={styles.footerButton} onPress={() => choose(formatDateInput(new Date()))}>
+                            {t('club.today')}
+                        </Button>
                     </View>
                 </Pressable>
             </Pressable>
