@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { getTintLine, getTintTrack } from '../theme/accentTokens';
+import { getTintLine, getTintSurface, getTintTrack } from '../theme/accentTokens';
 import { radius, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
 import { font, typeStyles } from '../theme/typography';
@@ -53,7 +53,7 @@ export function useScoreboardColors(tone: ScoreboardTone = 'accent') {
   const accent = tone === 'accent';
 
   return {
-    surface: accent ? colors.accentSoft : colors.surface,
+    surface: accent ? getTintSurface(colors.accent, colors.surface, isDark) : colors.surface,
     line: accent ? getTintLine(colors.accent, colors.surface, isDark) : colors.line,
     // Empty part of bars on the card
     track: accent ? getTintTrack(colors.accent, colors.surface, isDark) : colors.surfaceSunken,

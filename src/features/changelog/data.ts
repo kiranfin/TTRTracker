@@ -30,6 +30,11 @@ export const CHANGELOG: ChangelogRelease[] = [
         de: 'Spielbericht: Live verfolgen und In Kalender nebeneinander',
         en: 'Match report: Follow live and Add to calendar side by side',
       },
+      {
+        type: 'design',
+        de: 'Anzeigetafeln und Widgets heller, nur noch mit einem Hauch Akzentfarbe',
+        en: 'Scoreboards and widgets lighter, with just a hint of your accent color',
+      },
     ],
   },
   {

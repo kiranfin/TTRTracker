@@ -23,12 +23,16 @@ const MIN_FOCUS_CONTRAST = 3;
 const SOFT_SHARE_LIGHT = 0.1;
 const SOFT_SHARE_DARK = 0.16;
 const ADJUST_STEP = 0.02;
+// Share of the accent in the surface of the tinted scoreboard: only a hint, so the card stays nearly neutral
+// and the green and red change pill reads the same with every accent
+const TINT_SURFACE_SHARE_LIGHT = 0.045;
+const TINT_SURFACE_SHARE_DARK = 0.07;
 // Share of the accent in the hairline and dividers of the accent tinted scoreboard
-const TINT_LINE_SHARE_LIGHT = 0.22;
-const TINT_LINE_SHARE_DARK = 0.3;
+const TINT_LINE_SHARE_LIGHT = 0.14;
+const TINT_LINE_SHARE_DARK = 0.18;
 // Share of the accent in the empty part of bars on the tinted scoreboard
-const TINT_TRACK_SHARE_LIGHT = 0.2;
-const TINT_TRACK_SHARE_DARK = 0.28;
+const TINT_TRACK_SHARE_LIGHT = 0.12;
+const TINT_TRACK_SHARE_DARK = 0.16;
 
 /**
  * Moves `color` toward `target` in small steps until it has `minContrast` against every background.
@@ -97,7 +101,12 @@ export function deriveAccentTokens(savedAccent: string, isDark: boolean, palette
   };
 }
 
-/** Hairline and divider on the accent tinted scoreboard (`accentSoft`), for the app and the widgets. */
+/** Surface of the accent tinted scoreboard, for the app and the widgets: lighter than `accentSoft`. */
+export function getTintSurface(accent: string, surface: string, isDark: boolean) {
+  return mixColors(accent, surface, isDark ? TINT_SURFACE_SHARE_DARK : TINT_SURFACE_SHARE_LIGHT);
+}
+
+/** Hairline and divider on the accent tinted scoreboard, for the app and the widgets. */
 export function getTintLine(accent: string, surface: string, isDark: boolean) {
   return mixColors(accent, surface, isDark ? TINT_LINE_SHARE_DARK : TINT_LINE_SHARE_LIGHT);
 }

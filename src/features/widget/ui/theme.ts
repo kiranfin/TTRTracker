@@ -1,6 +1,6 @@
 'use no memo';
 
-import { deriveAccentTokens, getTintLine } from '@/src/theme/accentTokens';
+import { deriveAccentTokens, getTintLine, getTintSurface } from '@/src/theme/accentTokens';
 import { mixColors } from '@/src/theme/colorUtils';
 import { getPalette } from '@/src/theme/tokens';
 
@@ -72,7 +72,7 @@ export function getSurface(kind: SurfaceKind, dark: boolean, savedAccent: string
 
     return {
       kind,
-      background: accent.accentSoft,
+      background: getTintSurface(accent.accent, palette.surface, dark),
       text: palette.ink,
       muted: palette.inkMuted,
       line,

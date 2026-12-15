@@ -1,5 +1,5 @@
 import { getContrastRatio } from '@/src/theme/colorUtils';
-import { deriveAccentTokens } from '@/src/theme/accentTokens';
+import { deriveAccentTokens, getTintSurface } from '@/src/theme/accentTokens';
 import { darkPalette, lightPalette } from '@/src/theme/tokens';
 import { getSurface } from './theme';
 
@@ -8,9 +8,12 @@ const TEXT_CONTRAST = 4.5;
 const ACCENT_TEXT_CONTRAST = 3;
 
 describe('getSurface', () => {
-  it('draws the tint from the soft accent, like the scoreboard in the app', () => {
-    expect(getSurface('tint', false, '#facc15').background).toBe(deriveAccentTokens('#facc15', false, lightPalette).accentSoft);
-    expect(getSurface('tint', true, '#111827').background).toBe(deriveAccentTokens('#111827', true, darkPalette).accentSoft);
+  it('draws the tint like the scoreboard in the app', () => {
+    const light = deriveAccentTokens('#facc15', false, lightPalette);
+    const dark = deriveAccentTokens('#111827', true, darkPalette);
+
+    expect(getSurface('tint', false, '#facc15').background).toBe(getTintSurface(light.accent, lightPalette.surface, false));
+    expect(getSurface('tint', true, '#111827').background).toBe(getTintSurface(dark.accent, darkPalette.surface, true));
   });
 
   it('draws the plain surface from the surface token and follows the theme', () => {

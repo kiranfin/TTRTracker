@@ -140,8 +140,9 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
   Status: migrated (app and widgets). Decided: type
   font Inter (one family, the font of the old design, replaced Barlow on 2026-12-15); seven accent presets **in addition to** the free color
   picker; every scoreboard (home, own profile, match report, calculator) and the
-  TTR, combo and season widgets use the light accent tint (`accentSoft`, colors from `useScoreboardColors`, widget
-  surface `tint`); the navy board and its tokens are gone since 2026-12-15; `ink` is softened (light `#222b3a`, dark `#d5dce6`) so text does not glare; switches are the Material 3 look (`SwitchControl`). Plan and per-phase status:
+  TTR, combo and season widgets use a faint accent tint (`getTintSurface`, 4.5 % light / 7 % dark, lighter than
+  `accentSoft` so the card stays nearly neutral and the green / red change pill reads with every accent; colors from
+  `useScoreboardColors`, widget surface `tint`); the navy board and its tokens are gone since 2026-12-15; `ink` is softened (light `#222b3a`, dark `#d5dce6`) so text does not glare; switches are the Material 3 look (`SwitchControl`). Plan and per-phase status:
   [docs/design-migration-plan.md](docs/design-migration-plan.md). All screens and shared components
   use tokens only; the old color, typography and spacing aliases are gone.
 - Screen mockups: [TT Tracker Screens](https://claude.ai/artifact/252sJg7BvY5GhJeKNx7Dpw)
