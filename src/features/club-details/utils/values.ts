@@ -1,5 +1,7 @@
 import type { RichObject } from '../types';
 
+export { pickString, valueToString, toNumber } from '@/src/utils/rowValues';
+
 export function emptyToUndefined(value?: string) {
     const raw = String(value ?? '').trim();
     return raw.length > 0 ? raw : undefined;
@@ -29,23 +31,4 @@ export function findFirstArray(value: unknown, depth = 0): unknown[] {
     }
 
     return [];
-}
-
-export function pickString(row: RichObject, keys: string[]) {
-    for (const key of keys) {
-        const value = valueToString(row[key]);
-        if (value !== undefined) return value;
-    }
-
-    return undefined;
-}
-
-export function valueToString(value: unknown) {
-    if (value === undefined || value === null || value === '') return undefined;
-    return String(value);
-}
-
-export function toNumber(value: unknown) {
-    const numberValue = Number(value);
-    return Number.isFinite(numberValue) ? numberValue : undefined;
 }

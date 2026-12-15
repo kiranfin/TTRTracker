@@ -1,11 +1,17 @@
-import { getPlayerHistoryData } from '@/src/features/home/utils';
+import { getPlayerHistoryData } from '@/src/utils/ttrHistory';
 import { uploadOwnSnapshot } from '@/src/features/mytt/utils/sharing';
+
 import { publishMe, publishNeedsLogin } from '@/src/features/widget/writers';
+
 import { getNotificationState, updateNotificationState } from '@/src/storage/notifications';
+
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
+
 import { presentNow } from '../notify';
+
 import { toDayKey, type CheckContext } from './context';
+
 
 // Before this time myTischtennis has usually not finished the nightly recalculation.
 const EARLIEST_HOUR = 6;

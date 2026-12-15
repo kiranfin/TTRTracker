@@ -1,3 +1,4 @@
+import { asRecord } from '@/src/utils/guards';
 import type { PlayerTtrHistoryResponse, PlayerTtrResponse } from '../types/tttracker';
 import { ApiError } from './client';
 import { isDevicePaused, parseRetryAfterMs } from './devicePause';
@@ -12,10 +13,6 @@ export type HeadToHeadResult = {
     data: unknown[];
     error: unknown | null;
 };
-
-function asRecord(value: unknown): Record<string, unknown> {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 function asNumberOrNull(value: unknown) {
     if (typeof value === 'number' && Number.isFinite(value)) return value;

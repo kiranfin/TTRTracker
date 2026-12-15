@@ -1,9 +1,14 @@
+import { normalizeTeamKey } from '@/src/utils/teamKey';
+import { getCurrentBackendSeason, getDefaultSeasonDateRange } from '@/src/utils/dates';
 import type { HomeClubMatch } from '@/src/features/home/types';
-import { formatPersonName, getCurrentBackendSeason, getDefaultSeasonDateRange, getTtrSeries, getWinRatePercent, isUpcomingClubMatch, parseOptionalNumber } from '@/src/features/home/utils';
+import { formatPersonName, getTtrSeries, getWinRatePercent, isUpcomingClubMatch, parseOptionalNumber } from '@/src/features/home/utils';
 import { getEventMeetingId, getEventWinLoss, getTtrDeltaSince, parseDateTimestamp } from '@/src/features/player-details/utils';
+
 import type { NormalizedPlayerTtrHistory, NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { getTeamShortName } from '@/src/utils/initials';
+
 import { type WidgetSeason, type WidgetSnapshot, type WidgetRecentMatch, type WidgetNextMatch } from './types';
+
 
 const SERIES_LENGTH = 20;
 
@@ -12,21 +17,17 @@ const RECENT_COUNT = 4;
 
 const TEAM_SEPARATOR = /\s+(?:-|:|gegen|vs\.?)\s+/i;
 
-function normalizeName(value: string) {
-  return value.trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
 /**
  * The opponent from a label like "TTV Heim - SV Gast": the side that is not the own club. Without a clear
  * match undefined, then the widget shows the label itself.
  */
 export function getOpponentName(label: string, ownClub?: string) {
   const parts = label.split(TEAM_SEPARATOR).map((part) => part.trim()).filter(Boolean);
-  const own = normalizeName(ownClub ?? '');
+  const own = normalizeTeamKey(ownClub ?? '');
 
   if (parts.length !== 2 || own.length < 3) return undefined;
 
-  const isOwn = parts.map((part) => normalizeName(part).includes(own) || own.includes(normalizeName(part)));
+  const isOwn = parts.map((part) => normalizeTeamKey(part).includes(own) || own.includes(normalizeTeamKey(part)));
 
   if (isOwn[0] === isOwn[1]) return undefined;
 

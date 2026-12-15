@@ -1,14 +1,12 @@
+import { isRecord } from '@/src/utils/guards';
 import type { useI18n } from '@/src/i18n/I18nProvider';
 import { expectedResult } from '@/src/utils/ttr';
+
 import type { Leader, PlayerCompareSide, PlayerComparisonData, RecentEvent, RecentStats } from './types';
 
 export { formatOptionalNumber, formatPercent, formatSignedAverage, formatSignedNumber } from '../player-details/utils';
 
 type Translate = ReturnType<typeof useI18n>['t'];
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);

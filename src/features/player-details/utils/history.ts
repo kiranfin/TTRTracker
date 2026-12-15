@@ -1,17 +1,6 @@
+import { isRecord } from '@/src/utils/guards';
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
-import { isRecord, parseOptionalNumber, parseRatioFromString, isFiniteNumber } from './numbers';
-
-export function getPlayerHistoryData(response: unknown) {
-    if (isRecord(response) && isRecord(response.data)) {
-        return response.data;
-    }
-
-    if (isRecord(response)) {
-        return response;
-    }
-
-    return null;
-}
+import { parseOptionalNumber, parseRatioFromString, isFiniteNumber } from './numbers';
 
 export function parseDateTimestamp(value?: string | null) {
     if (!value) return undefined;
@@ -33,10 +22,6 @@ export function subtractMonths(date: Date, months: number) {
     const copy = new Date(date);
     copy.setMonth(copy.getMonth() - months);
     return copy;
-}
-
-export function getEventTtr(event: NormalizedTtrHistoryEvent) {
-    return event.ttrAfter ?? event.ttr;
 }
 
 export function getEventWinLoss(event: NormalizedTtrHistoryEvent) {

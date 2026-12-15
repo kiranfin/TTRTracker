@@ -1,3 +1,4 @@
+import { normalizeTeamKey } from '@/src/utils/teamKey';
 import { ttApi } from '@/src/api/tttracker';
 import { isSimId, SIM_AWAY_TEAM, SIM_HOME_TEAM } from '@/src/features/live-follow/simulator';
 import type { HomeClubMatch } from '@/src/features/home/types';
@@ -77,10 +78,6 @@ export function publishNeedsLogin() {
   return publishWidgetData({ needsLogin: true });
 }
 
-function normalizeName(value: string) {
-  return value.trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
 function toRank(value: string | undefined) {
   const rank = Number.parseInt(value ?? '', 10);
 
@@ -113,15 +110,15 @@ async function addRanks(list: WidgetNextMatch[], matches: HomeClubMatch[], club:
       const ownTeam = teams.find(
         (team) =>
           (team.teamId && (team.teamId === source.homeTeamId || team.teamId === source.awayTeamId)) ||
-          normalizeName(team.teamName) === normalizeName(source.homeTeam) ||
-          normalizeName(team.teamName) === normalizeName(source.awayTeam),
+          normalizeTeamKey(team.teamName) === normalizeTeamKey(source.homeTeam) ||
+          normalizeTeamKey(team.teamName) === normalizeTeamKey(source.awayTeam),
       );
 
       if (!ownTeam) return item;
 
       const ownIsHome = ownTeam.teamId
         ? ownTeam.teamId === source.homeTeamId
-        : normalizeName(ownTeam.teamName) === normalizeName(source.homeTeam);
+        : normalizeTeamKey(ownTeam.teamName) === normalizeTeamKey(source.homeTeam);
       const ownRank = toRank(ownTeam.tableRank);
       const otherTeamId = ownIsHome ? source.awayTeamId : source.homeTeamId;
       const otherName = ownIsHome ? source.awayTeam : source.homeTeam;
@@ -137,7 +134,7 @@ async function addRanks(list: WidgetNextMatch[], matches: HomeClubMatch[], club:
             'gesamt',
           );
           const row = table
-            ? normalizeTable(table).find((entry) => (otherTeamId && entry.id === otherTeamId) || normalizeName(entry.teamName) === normalizeName(otherName))
+            ? normalizeTable(table).find((entry) => (otherTeamId && entry.id === otherTeamId) || normalizeTeamKey(entry.teamName) === normalizeTeamKey(otherName))
             : undefined;
 
           otherRank = toRank(row?.position);

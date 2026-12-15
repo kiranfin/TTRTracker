@@ -1,19 +1,34 @@
+import { getPlayerHistoryData } from '@/src/utils/ttrHistory';
 import { ApiError } from '@/src/api/client';
+
 import { hasLocalMyttSession } from '@/src/api/myttData';
+
 import { ttApi } from '@/src/api/tttracker';
-import { getPlayerHistoryData } from '@/src/features/home/utils';
+
 import { loadClubMatches } from '@/src/features/notifications/checks/matches';
+
 import { getMePlayerNuid } from '@/src/storage/mePlayer';
+
 import { getMeClub } from '@/src/storage/meClub';
+
 import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
+
 import { getFreshness } from '@/src/utils/staleness';
+
 import { getFavoritesConfig, getTableConfig, type TableTeamRef } from './config';
+
 import { refreshFavoritePlayers } from './favorites';
+
 import { FAVORITES_WIDGET, TABLE_WIDGET } from './names';
+
 import { listPlacedWidgets, refreshWidgets } from './refresh';
+
 import { getNextMatchEndMs, isWidgetPlaced, readWidgetSnapshot, type WidgetSnapshot } from './snapshot';
+
 import { readTables, updateWidgetTable } from './tables';
+
 import { publishMe, publishNeedsLogin, publishNoClub, publishNoPlayer } from './writers';
+
 
 // Keeps the widgets current when the app is not open: only what is older than the deadlines is reloaded, and
 // only while a widget is on the home screen. The fetches run through the same ways as in the app (cache of

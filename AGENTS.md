@@ -47,7 +47,7 @@ data). Never add other direct myTischtennis calls.
 - `src/components/`: shared UI components (the component library). `src/theme/`: tokens
   and `ThemeProvider`.
 - `src/i18n/` (de/en, German default), `src/storage/`, `src/types/tttracker/`,
-  `src/utils/` (`teamKey.ts` holds the one shared team key normalizer).
+  `src/utils/` (`teamKey.ts` holds the one shared team key normalizer, `guards.ts`, `rowValues.ts`, `ttrHistory.ts` and `dates.ts` the shared row and date helpers: reuse them instead of writing a local copy).
 - Path alias `@/*` maps to the project root.
 
 ## Conventions
@@ -115,12 +115,14 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
   A module that outgrows that becomes a folder `x/` with an `index.ts` that re-exports the
   public names, so import paths stay unchanged (done for the `utils` of club, team, home,
   league and player details, `api/tttracker`, `api/responseCache`, `types/tttracker`,
-  `utils/normalizers`, the notification match checks and the widget and live follow state
-  modules). Still above the guideline: the big feature hooks (`settings/hooks/useSettings.ts`,
-  `player-details/hooks/usePlayerDetails.ts`, `home/hooks/useHome.ts`,
-  `club-details/hooks/useClubDetails.ts`, `match-details/hooks/useMatchDetails.ts`),
-  `app/(tabs)/settings.tsx`, `responseCache/cache.ts` (one 380 line factory function), the
-  widget components and the i18n dictionaries. Split them when you work in them.
+  `utils/normalizers`, the notification match checks, the widget and live follow state
+  modules and the widget preview samples). Big screen hooks are composers of small section
+  hooks (`useSettings`, `usePlayerDetails`, `useHome`, `useClubDetails`, `useMatchDetails`
+  each call hooks like `useAppearanceSettings`, `usePlayerEventList`, `useHomeMe`,
+  `useClubSchedule`, `useMeetingLive` and return the same object as before); big widget
+  components pick a variant from a folder (`nextMatch/`, `combo/`). Only the i18n
+  dictionaries (`de.ts`, `en.ts`) are still above the guideline: they are flat key lists, keep
+  them whole. Split other files when you work in them.
 - **Comments**: English only. German text only appears in i18n dictionaries, UI strings and
   quoted data.
 - **No dead code**: no unused files, exports, imports, variables, dependencies, feature flags
@@ -176,6 +178,7 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
   `usePressTransition` eases a pressed control.
 - Base library: none; components are custom on React Native primitives (Pressable, Text,
   View, reanimated). Screens import shared UI from `src/components/`, never re-create it.
+  Loading indicators use `Spinner`, never a raw `ActivityIndicator`.
 - Design skills: before handing back UI work, follow Impeccable (audit, then typeset /
   layout / polish), Baseline UI, Web Design Guidelines and a screenshot check at phone size.
   They are not installed: follow their process manually (see the `/appinit` skill's

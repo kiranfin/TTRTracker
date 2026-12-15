@@ -1,200 +1,103 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { Share } from 'react-native';
 
 import { invalidateApiCache } from '@/src/api/client';
-import { ttApi } from '@/src/api/tttracker';
 import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
-import { hapticLight } from '@/src/utils/haptics';
 import { useI18n } from '@/src/i18n/I18nProvider';
-import { addFavorite, isFavorite, removeFavorite } from '@/src/storage/favorites';
-import { getRankBadgesEnabled } from '@/src/storage/rankBadges';
-import {
-  clearMePlayerNuid,
-  getMePlayerNuid,
-  normalizeMePlayerNuid,
-  setMePlayerName,
-  setMePlayerNuid as saveMePlayerNuid,
-} from '@/src/storage/mePlayer';
-import type {
-  NormalizedPlayerTtrHistory,
-  NormalizedTtrHistoryEvent,
-  PlayerRanks,
-  PlayerRating,
-  PlayerTtrEstimate,
-  PlayerRatingSource,
-} from '@/src/types/tttracker';
-import { estimateToHistory, TTR_ESTIMATE_ENABLED } from '../estimate';
-import { sharedFreshness, sharedToHistory } from '../shared';
-import { useOnMyttConnected } from '@/src/features/mytt';
-import { getMyttUnavailableReason, type MyttUnavailableReason } from '@/src/features/mytt/utils/errors';
-import { normalizeClub, normalizePlayerTtrHistory } from '@/src/utils/normalizers';
-import { describeApiError } from '@/src/utils/apiErrors';
-import { getFreshness, type Freshness } from '@/src/utils/staleness';
-import type { ChartRangeId, ClubRouteParams, LeagueOption, PlayerStats } from '../types';
-import {
-  CHART_RANGES,
-  PAGE_SIZE,
-  PLAYER_FAVORITE_TYPE,
-  getEventTtr,
-  getEventWinLoss,
-  getPlayerHistoryData,
-  getTtrDeltaSince,
-  groupEventsByMonth,
-  historyEventMatchesSearch,
-  isFiniteNumber,
-  normalizeClubLookupText,
-  parseDateTimestamp,
-  parseOptionalNumber,
-  subtractMonths,
-} from '../utils';
+import { normalizeMePlayerNuid } from '@/src/storage/mePlayer';
+import type { NormalizedTtrHistoryEvent, PlayerRatingSource } from '@/src/types/tttracker';
 import { devOr } from '@/src/utils/errorText';
 import { buildShareUrl, withShareLink } from '@/src/utils/shareLinks';
+import type { Freshness } from '@/src/utils/staleness';
+import { estimateToHistory } from '../estimate';
+import type { ClubRouteParams } from '../types';
+import { computePlayerStats, getTtrDeltaSince, parseOptionalNumber } from '../utils';
+import { usePlayerEstimate, usePlayerRating } from './usePlayerRating';
+import { usePlayerEventList } from './usePlayerEventList';
+import { usePlayerHistory } from './usePlayerHistory';
+import { usePlayerProfileState } from './usePlayerProfileState';
+import { useResolvedClub } from './useResolvedClub';
 
+const NO_EVENTS: NormalizedTtrHistoryEvent[] = [];
+
+/** Everything the player profile screen shows and does. The parts live in the hooks it composes. */
 export function usePlayerDetails() {
   const params = useLocalSearchParams<Record<string, string>>();
   const { t } = useI18n();
-
-  const [officialHistory, setOfficialHistory] = useState<NormalizedPlayerTtrHistory | null>(null);
-  const [estimate, setEstimate] = useState<PlayerTtrEstimate | null>(null);
-  const [apiHistoryData, setApiHistoryData] = useState<Record<string, unknown> | null>(null);
-  const [resolvedClubRouteParams, setResolvedClubRouteParams] = useState<ClubRouteParams | null>(null);
-  const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
-  const [chartRange, setChartRange] = useState<ChartRangeId>('12m');
-  const [selectedLeague, setSelectedLeague] = useState<string | null>(null);
-  const [historySearchQuery, setHistorySearchQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [leagueSheetOpen, setLeagueSheetOpen] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [unavailableReason, setUnavailableReason] = useState<MyttUnavailableReason | null>(null);
-  // Is raised after a login so the official history is reloaded.
-  const [reloadKey, setReloadKey] = useState(0);
-  // Pull to refresh: fetch the public value anew without emptying the displayed one first.
-  const [ratingReloadKey, setRatingReloadKey] = useState(0);
-  const keepRatingOnReload = useRef(false);
-  const [publicRating, setPublicRating] = useState<PlayerRating | null>(null);
-  // Places from the same response as the public TTR, without a separate fetch.
-  const [publicRanks, setPublicRanks] = useState<PlayerRanks | null>(null);
-  const [rankBadgesEnabled, setRankBadgesEnabled] = useState(true);
-  // State per source if it comes from an older state (otherwise null).
-  const [historyFreshness, setHistoryFreshness] = useState<Freshness | null>(null);
-  // By whom the displayed history was shared (snapshot of a grant), otherwise null.
-  const [sharedBy, setSharedBy] = useState<{ username: string | null } | null>(null);
-  const [ratingFreshness, setRatingFreshness] = useState<Freshness | null>(null);
-  const [estimateFreshness, setEstimateFreshness] = useState<Freshness | null>(null);
-
-  const [storedMePlayerNuid, setStoredMePlayerNuid] = useState<string | null>(null);
-  const [mePlayerLoading, setMePlayerLoading] = useState(false);
-  // Prevents the "Is this you?" hint from flashing briefly before the storage is read.
-  const [mePlayerChecked, setMePlayerChecked] = useState(false);
-
-  const [isFavoritePlayer, setIsFavoritePlayer] = useState(false);
   const [comparePickerOpen, setComparePickerOpen] = useState(false);
-
-  const reloadAfterConnect = useCallback(() => {
-    // A deliberate reload should also fetch the cached public values anew.
-    invalidateApiCache('/api/players').catch(() => undefined);
-    setReloadKey((current) => current + 1);
-  }, []);
-  useOnMyttConnected(reloadAfterConnect);
 
   const nuid = params.nuid;
   const routeClubKey = params.clubKey?.trim() ?? '';
-  const normalizedCurrentNuid = normalizeMePlayerNuid(nuid);
-  const hasMePlayer = normalizeMePlayerNuid(storedMePlayerNuid).length > 0;
-  const isMeProfile =
-      normalizedCurrentNuid.length > 0 && normalizeMePlayerNuid(storedMePlayerNuid) === normalizedCurrentNuid;
-  const canClaimProfile = mePlayerChecked && !hasMePlayer && normalizedCurrentNuid.length > 0;
   const title = params.title ?? params.name ?? t('player.defaultTitle');
 
-  // Without the official history the profile shows the one estimated from public match reports.
-  const estimatedHistory = useMemo(() => (estimate && estimate.events.length > 0 ? estimateToHistory(estimate) : null), [estimate]);
-  const history = officialHistory ?? estimatedHistory;
-  const historyIsEstimated = officialHistory === null && estimatedHistory !== null;
-  const estimatePending = historyIsEstimated && (estimate?.coverage.pending ?? 0) > 0;
+  const official = usePlayerHistory(nuid, t);
+  const { officialHistory } = official;
 
-  const displayName = history?.personName ?? title;
   // Name for the club search in the backend, only if it is a real name and not a placeholder.
   const lookupName = officialHistory?.personName ?? params.title ?? params.name ?? undefined;
-  const clubName = history?.clubName ?? params.clubName;
+  // The estimate must not feed its own club name back into its query, so the lookup only uses the official one.
+  const lookupClubName = officialHistory?.clubName ?? params.clubName;
+  const resolvedClub = useResolvedClub(routeClubKey, lookupClubName);
 
   const routeClubRouteParams: ClubRouteParams | null = routeClubKey
-      ? {
+    ? {
         clubKey: routeClubKey,
-        title: clubName ?? t('entities.club'),
+        title: lookupClubName ?? t('entities.club'),
         organization: params.organization ?? '',
         organizationName: params.organizationName ?? '',
         clubNumber: params.clubNumber ?? '',
         state: params.state ?? '',
         externalId: params.externalId ?? '',
       }
-      : null;
+    : null;
 
-  const clubRouteParams = routeClubRouteParams ?? resolvedClubRouteParams;
+  const clubRouteParams = routeClubRouteParams ?? resolvedClub;
   const effectiveClubKey = clubRouteParams?.clubKey?.trim() ?? '';
   const clubOrganization = clubRouteParams?.organization || params.organization || undefined;
   const clubNumber = clubRouteParams?.clubNumber || params.clubNumber || undefined;
 
-  // silent: data stays and is only replaced when the new data arrives (pull to refresh)
-  async function loadHistory(silent: boolean) {
-    if (!nuid) {
-      setLoading(false);
-      setError(devOr(t, 'player.missingNuid', 'errors.notAvailable'));
-      setApiHistoryData(null);
-      return;
-    }
+  const lookup = { nuid, clubOrganization, clubNumber, clubName: lookupClubName, lookupName };
+  const rating = usePlayerRating(lookup);
+  const { estimate, estimateFreshness } = usePlayerEstimate(lookup, official.unavailableReason !== null);
 
-    setError(null);
+  // Without the official history the profile shows the one estimated from public match reports.
+  const estimatedHistory = useMemo(
+    () => (estimate && estimate.events.length > 0 ? estimateToHistory(estimate) : null),
+    [estimate],
+  );
+  const history = officialHistory ?? estimatedHistory;
+  const historyIsEstimated = officialHistory === null && estimatedHistory !== null;
+  const estimatePending = historyIsEstimated && (estimate?.coverage.pending ?? 0) > 0;
+  const displayName = history?.personName ?? title;
+  const clubName = history?.clubName ?? params.clubName;
 
-    if (!silent) {
-      setLoading(true);
-      setUnavailableReason(null);
-      setVisibleCount(PAGE_SIZE);
-      setExpandedEventId(null);
-      setApiHistoryData(null);
-      setOfficialHistory(null);
-      setHistoryFreshness(null);
-      setSharedBy(null);
-    }
+  const officialTtr = parseOptionalNumber(officialHistory?.ttr) ?? parseOptionalNumber(official.apiHistoryData?.ttr);
+  const fallbackRating = estimate?.rating ?? rating.publicRating;
+  const currentTtr = officialTtr ?? fallbackRating?.value ?? parseOptionalNumber(params.ttr);
+  const qTtr = parseOptionalNumber(history?.qttr) ?? parseOptionalNumber(official.apiHistoryData?.qttr);
+  const maxTtr = parseOptionalNumber(history?.maxTtr) ?? parseOptionalNumber(official.apiHistoryData?.maxTtr);
 
-    try {
-      const response = await ttApi.getPlayerTtrHistory(nuid);
-      setUnavailableReason(null);
-      setSharedBy(null);
-      setApiHistoryData(getPlayerHistoryData(response));
-      setOfficialHistory(normalizePlayerTtrHistory(response));
-      setHistoryFreshness(getFreshness(response.meta));
-    } catch (loadError) {
-      const reason = getMyttUnavailableReason(loadError);
+  // The value from the route parameters has no known source and therefore gets no badge.
+  const ttrSource: PlayerRatingSource | undefined =
+    officialTtr !== undefined ? 'official' : fallbackRating ? fallbackRating.source : undefined;
 
-      if (reason) {
-        // Without an own connection someone can share the state with you (grant).
-        const shared = await ttApi.getSharedPlayer(nuid).catch(() => null);
-        const sharedHistory = shared ? sharedToHistory(shared) : null;
+  // Hint only for the source whose value is currently displayed.
+  const freshness: Freshness | null =
+    officialTtr !== undefined
+      ? official.historyFreshness
+      : estimate?.rating
+        ? estimateFreshness
+        : rating.publicRating
+          ? rating.ratingFreshness
+          : null;
 
-        if (shared && sharedHistory) {
-          setUnavailableReason(null);
-          setApiHistoryData(getPlayerHistoryData(sharedHistory));
-          setOfficialHistory(normalizePlayerTtrHistory(sharedHistory));
-          setHistoryFreshness(sharedFreshness(shared));
-          setSharedBy(shared.data.owner);
-        } else {
-          setUnavailableReason(reason);
-        }
-      } else {
-        setError(describeApiError(loadError, t, 'player.historyLoadError'));
-      }
-    } finally {
-      setLoading(false);
-    }
-  }
+  const events = history?.events ?? NO_EVENTS;
+  const eventList = usePlayerEventList(events, official.loading);
+  const stats = useMemo(() => computePlayerStats(events), [events]);
+  const monthlyDelta = useMemo(() => getTtrDeltaSince(events, 30), [events]);
 
-  useEffect(() => {
-    loadHistory(false).catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nuid, reloadKey]);
+  const profile = usePlayerProfileState({ nuid, displayName, clubName, currentTtr, qTtr, t });
 
   // Pull to refresh: only the public paths are discarded. The personal history comes from the device and
   // keeps its own freshness (15 minutes) so a pull does not trigger additional myTT requests.
@@ -205,205 +108,10 @@ export function usePlayerDetails() {
     await invalidateApiCache(`/api/players/${encoded}`);
     await invalidateApiCache(`/api/shared/players/${encoded}`);
 
-    keepRatingOnReload.current = true;
-    setRatingReloadKey((current) => current + 1);
+    rating.refresh();
 
-    await loadHistory(true);
+    await official.loadHistory(true);
   });
-
-  // Without a club key in the route parameters the club is searched by name.
-  useEffect(() => {
-    let active = true;
-
-    async function resolveClubKeyFromClubName() {
-      setResolvedClubRouteParams(null);
-
-      if (routeClubKey) return;
-
-      const searchName = clubName?.trim();
-
-      if (!searchName) return;
-
-      try {
-        const rows = await ttApi.searchClubs(searchName);
-
-        if (!active) return;
-
-        const normalizedClubs = Array.isArray(rows) ? rows.map((row) => normalizeClub(row)) : [];
-        const wantedName = normalizeClubLookupText(searchName);
-
-        const exactMatch = normalizedClubs.find((club) => normalizeClubLookupText(club.name) === wantedName);
-
-        const fuzzyMatch =
-            exactMatch ??
-            normalizedClubs.find((club) => {
-              const candidateName = normalizeClubLookupText(club.name);
-
-              return candidateName.includes(wantedName) || wantedName.includes(candidateName);
-            });
-
-        if (!fuzzyMatch) return;
-
-        setResolvedClubRouteParams({
-          clubKey: fuzzyMatch.id,
-          title: fuzzyMatch.name,
-          organization: fuzzyMatch.organization ?? '',
-          organizationName: fuzzyMatch.organizationName ?? '',
-          clubNumber: fuzzyMatch.clubNumber ?? '',
-          state: fuzzyMatch.state ?? '',
-          externalId: fuzzyMatch.externalId ?? '',
-        });
-      } catch {
-        if (!active) return;
-
-        setResolvedClubRouteParams(null);
-      }
-    }
-
-    resolveClubKeyFromClubName().catch(() => undefined);
-
-    return () => {
-      active = false;
-    };
-  }, [routeClubKey, clubName]);
-
-  // The setting can change in the settings, so reread it each time the profile is shown.
-  useFocusEffect(
-      useCallback(() => {
-        let active = true;
-
-        getRankBadgesEnabled()
-            .then((enabled) => {
-              if (active) setRankBadgesEnabled(enabled);
-            })
-            .catch(() => undefined);
-
-        return () => {
-          active = false;
-        };
-      }, []),
-  );
-
-  // Public value from the club list. If that fails, the value from the route parameters simply stays.
-  useEffect(() => {
-    let active = true;
-
-    if (!keepRatingOnReload.current) {
-      setPublicRating(null);
-      setPublicRanks(null);
-      setRatingFreshness(null);
-    }
-
-    keepRatingOnReload.current = false;
-
-    if (!nuid || (!(clubOrganization && clubNumber) && !lookupName)) return;
-
-    ttApi
-        .getPlayerRating(nuid, { organization: clubOrganization, clubNumber, clubName, name: lookupName })
-        .then((response) => {
-          if (!active) return;
-
-          setPublicRating(response.data.rating);
-          setPublicRanks(response.data.ranks ?? null);
-          setRatingFreshness(getFreshness(response.meta, response.data.rating?.asOf));
-        })
-        .catch(() => undefined);
-
-    return () => {
-      active = false;
-    };
-  }, [nuid, clubOrganization, clubNumber, clubName, lookupName, ratingReloadKey]);
-
-  // Without a myTischtennis connection the history is estimated from public match reports.
-  // Off for now: then the public value (publicRating) from the effect above stays.
-  useEffect(() => {
-    let active = true;
-
-    setEstimate(null);
-    setEstimateFreshness(null);
-
-    if (!TTR_ESTIMATE_ENABLED || !unavailableReason || !nuid || (!(clubOrganization && clubNumber) && !lookupName)) return;
-
-    ttApi
-        .getPlayerTtrEstimate(nuid, { organization: clubOrganization, clubNumber, clubName, name: lookupName })
-        .then((response) => {
-          if (!active) return;
-
-          setEstimate(response.data);
-          setEstimateFreshness(getFreshness(response.meta, response.data.publicRating?.asOf));
-        })
-        .catch(() => undefined);
-
-    return () => {
-      active = false;
-    };
-  }, [nuid, clubOrganization, clubNumber, clubName, lookupName, unavailableReason]);
-
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-    setExpandedEventId(null);
-  }, [selectedLeague, historySearchQuery]);
-
-  useEffect(() => {
-    let active = true;
-
-    getMePlayerNuid()
-        .then((stored) => {
-          if (active) setStoredMePlayerNuid(stored);
-        })
-        .catch(() => {
-          if (active) setStoredMePlayerNuid(null);
-        })
-        .finally(() => {
-          if (active) setMePlayerChecked(true);
-        });
-
-    return () => {
-      active = false;
-    };
-  }, [nuid]);
-
-  useEffect(() => {
-    let active = true;
-
-    if (!normalizedCurrentNuid) {
-      setIsFavoritePlayer(false);
-      return;
-    }
-
-    isFavorite(PLAYER_FAVORITE_TYPE, normalizedCurrentNuid)
-        .then((favorite) => {
-          if (active) setIsFavoritePlayer(favorite);
-        })
-        .catch(() => {
-          if (active) setIsFavoritePlayer(false);
-        });
-
-    return () => {
-      active = false;
-    };
-  }, [normalizedCurrentNuid]);
-
-  const officialTtr = parseOptionalNumber(officialHistory?.ttr) ?? parseOptionalNumber(apiHistoryData?.ttr);
-  const fallbackRating = estimate?.rating ?? publicRating;
-  const currentTtr = officialTtr ?? fallbackRating?.value ?? parseOptionalNumber(params.ttr);
-
-  // The value from the route parameters has no known source and therefore gets no badge.
-  const ttrSource: PlayerRatingSource | undefined =
-      officialTtr !== undefined ? 'official' : fallbackRating ? fallbackRating.source : undefined;
-
-  // Hint only for the source whose value is currently displayed.
-  const freshness: Freshness | null =
-      officialTtr !== undefined
-          ? historyFreshness
-          : estimate?.rating
-              ? estimateFreshness
-              : publicRating
-                  ? ratingFreshness
-                  : null;
-
-  const qTtr = parseOptionalNumber(history?.qttr) ?? parseOptionalNumber(apiHistoryData?.qttr);
-  const maxTtr = parseOptionalNumber(history?.maxTtr) ?? parseOptionalNumber(apiHistoryData?.maxTtr);
 
   // Share as text with a link to the page of the backend: "Max Mustermann (TTV X): TTR 1520, QTTR 1498"
   function sharePlayer() {
@@ -419,69 +127,12 @@ export function usePlayerDetails() {
     Share.share({ message: withShareLink(text, url) }).catch(() => undefined);
   }
 
-  async function toggleMeProfile() {
-    if (!nuid) return;
-
-    setMePlayerLoading(true);
-
-    try {
-      if (isMeProfile) {
-        await clearMePlayerNuid();
-        setStoredMePlayerNuid(null);
-        hapticLight();
-        return;
-      }
-
-      const saved = await saveMePlayerNuid(normalizedCurrentNuid);
-      await setMePlayerName(displayName);
-      setStoredMePlayerNuid(saved);
-      hapticLight();
-    } catch {
-      // No visible status message: the hint just stays in its previous state.
-    } finally {
-      setMePlayerLoading(false);
-    }
-  }
-
-  async function toggleFavoritePlayer() {
-    if (!normalizedCurrentNuid) return;
-
-    try {
-      if (isFavoritePlayer) {
-        await removeFavorite(PLAYER_FAVORITE_TYPE, normalizedCurrentNuid);
-        setIsFavoritePlayer(false);
-        hapticLight();
-        return;
-      }
-
-      await addFavorite({
-        type: PLAYER_FAVORITE_TYPE,
-        id: normalizedCurrentNuid,
-        title: displayName,
-        name: displayName,
-        label: displayName,
-        subtitle: clubName ?? t('entities.clubUnknown'),
-        description: clubName,
-        clubName,
-        nuid: normalizedCurrentNuid,
-        ttr: currentTtr,
-        qttr: qTtr,
-        meta: currentTtr !== undefined ? `TTR ${currentTtr}` : undefined,
-      } as Parameters<typeof addFavorite>[0]);
-
-      setIsFavoritePlayer(true);
-      hapticLight();
-    } catch {
-      // No visible status message: the star just stays in its previous state.
-    }
-  }
-
   function pushCompare(leftNuid: string, leftTitle: string) {
     router.push({
       pathname: '/player/player-compare',
       params: {
         leftNuid,
-        rightNuid: normalizedCurrentNuid,
+        rightNuid: profile.normalizedCurrentNuid,
         leftTitle,
         rightTitle: displayName,
       },
@@ -490,14 +141,14 @@ export function usePlayerDetails() {
 
   // Without "me" the opponent is chosen first instead of showing an error message.
   function openCompare() {
-    if (!normalizedCurrentNuid) {
-      setError(devOr(t, 'player.missingNuid', 'errors.notAvailable'));
+    if (!profile.normalizedCurrentNuid) {
+      official.setError(devOr(t, 'player.missingNuid', 'errors.notAvailable'));
       return;
     }
 
-    const meNuid = normalizeMePlayerNuid(storedMePlayerNuid);
+    const meNuid = normalizeMePlayerNuid(profile.storedMePlayerNuid);
 
-    if (meNuid && meNuid !== normalizedCurrentNuid) {
+    if (meNuid && meNuid !== profile.normalizedCurrentNuid) {
       pushCompare(meNuid, t('player.meShort'));
       return;
     }
@@ -506,14 +157,14 @@ export function usePlayerDetails() {
   }
 
   function compareWith(otherNuid: string, otherName?: string) {
-    if (!otherNuid || otherNuid === normalizedCurrentNuid) return;
+    if (!otherNuid || otherNuid === profile.normalizedCurrentNuid) return;
 
     pushCompare(otherNuid, otherName ?? '');
   }
 
   function openClubDetails() {
     if (!effectiveClubKey) {
-      setError(t('player.missingClubKey'));
+      official.setError(t('player.missingClubKey'));
       return;
     }
 
@@ -531,130 +182,6 @@ export function usePlayerDetails() {
     });
   }
 
-  const allEventsNewestFirst = useMemo(() => [...(history?.events ?? [])].reverse(), [history?.events]);
-
-  // Order by last participation so the current season is at the top of the league filter.
-  const leagueOptions = useMemo<LeagueOption[]>(() => {
-    const counts = new Map<string, number>();
-
-    allEventsNewestFirst.forEach((event) => {
-      if (event.leagueName) counts.set(event.leagueName, (counts.get(event.leagueName) ?? 0) + 1);
-    });
-
-    return [...counts].map(([name, count]) => ({ name, count }));
-  }, [allEventsNewestFirst]);
-
-  const filteredEventsNewestFirst = useMemo(() => {
-    return allEventsNewestFirst.filter((event) => {
-      const matchesLeague = !selectedLeague || event.leagueName === selectedLeague;
-      const matchesSearch = historyEventMatchesSearch(event, historySearchQuery);
-
-      return matchesLeague && matchesSearch;
-    });
-  }, [allEventsNewestFirst, selectedLeague, historySearchQuery]);
-
-  const visibleEvents = useMemo(
-      () => filteredEventsNewestFirst.slice(0, visibleCount),
-      [filteredEventsNewestFirst, visibleCount],
-  );
-
-  const monthGroups = useMemo(() => groupEventsByMonth(visibleEvents), [visibleEvents]);
-  const hasMoreEvents = visibleCount < filteredEventsNewestFirst.length;
-
-  const allChartEvents = useMemo(
-      () => (history?.events ?? []).filter((event) => getEventTtr(event) !== undefined),
-      [history?.events],
-  );
-
-  const chartEvents = useMemo(() => {
-    const selectedRange = CHART_RANGES.find((range) => range.id === chartRange);
-
-    if (!selectedRange?.months) return allChartEvents;
-
-    const latestTimestamp = allChartEvents.reduce((latest, event) => {
-      const timestamp = parseDateTimestamp(event.date);
-      if (timestamp === undefined) return latest;
-      return Math.max(latest, timestamp);
-    }, 0);
-
-    if (!latestTimestamp) return allChartEvents;
-
-    const cutoff = subtractMonths(new Date(latestTimestamp), selectedRange.months).getTime();
-
-    return allChartEvents.filter((event) => {
-      const timestamp = parseDateTimestamp(event.date);
-      return timestamp !== undefined && timestamp >= cutoff;
-    });
-  }, [allChartEvents, chartRange]);
-
-  const chartTopEvent = useMemo(() => {
-    return chartEvents.reduce<NormalizedTtrHistoryEvent | null>((top, event) => {
-      const eventTtr = getEventTtr(event);
-      const topTtr = top ? getEventTtr(top) : undefined;
-
-      if (eventTtr === undefined) return top;
-      if (!top || topTtr === undefined || topTtr < eventTtr) return event;
-      return top;
-    }, null);
-  }, [chartEvents]);
-
-  const stats = useMemo<PlayerStats>(() => {
-    const events = history?.events ?? [];
-
-    const deltas = events.map((event) => event.delta).filter((value): value is number => isFiniteNumber(value));
-
-    const winLoss = events.reduce(
-        (sum, event) => {
-          const eventWinLoss = getEventWinLoss(event);
-
-          return { won: sum.won + eventWinLoss.won, lost: sum.lost + eventWinLoss.lost };
-        },
-        { won: 0, lost: 0 },
-    );
-
-    const ratedMatchCount = winLoss.won + winLoss.lost;
-
-    const matchCount = events.reduce((sum, event) => {
-      const eventWinLoss = getEventWinLoss(event);
-      const ratioTotal = eventWinLoss.won + eventWinLoss.lost;
-      const eventMatchCount = parseOptionalNumber(event.matchCount);
-
-      if (eventMatchCount !== undefined) return sum + eventMatchCount;
-      if (ratioTotal > 0) return sum + ratioTotal;
-
-      return sum + event.matches.length;
-    }, 0);
-
-    const totalDelta = deltas.length > 0 ? deltas.reduce((sum, value) => sum + value, 0) : undefined;
-    const averageDelta = totalDelta !== undefined && deltas.length > 0 ? totalDelta / deltas.length : undefined;
-
-    return {
-      eventCount: events.length,
-      matchCount,
-      matchesWon: winLoss.won,
-      ratedMatchCount,
-      winRate: ratedMatchCount > 0 ? (winLoss.won / ratedMatchCount) * 100 : undefined,
-      averageDelta,
-      bestGain: deltas.length > 0 ? Math.max(...deltas) : undefined,
-      worstLoss: deltas.length > 0 ? Math.min(...deltas) : undefined,
-    };
-  }, [history?.events]);
-
-  const monthlyDelta = useMemo(() => getTtrDeltaSince(history?.events ?? [], 30), [history?.events]);
-
-  const toggleExpanded = useCallback((eventId: string) => {
-    setExpandedEventId((current) => (current === eventId ? null : eventId));
-  }, []);
-
-  function loadMoreEvents() {
-    setVisibleCount((current) => current + PAGE_SIZE);
-  }
-
-  function clearHistoryFilters() {
-    setSelectedLeague(null);
-    setHistorySearchQuery('');
-  }
-
   return {
     nuid,
     sharePlayer,
@@ -662,56 +189,35 @@ export function usePlayerDetails() {
     onRefresh,
     displayName,
     clubName,
-    // Only with the ranking badge switched on (Settings > Appearance).
-    ranks: rankBadgesEnabled ? publicRanks : null,
+    ranks: rating.ranks,
     history,
     historyIsEstimated,
     estimatePending,
-    loading,
-    error,
-    officialUnavailable: unavailableReason !== null,
-    unavailableReason,
+    loading: official.loading,
+    error: official.error,
+    officialUnavailable: official.unavailableReason !== null,
+    unavailableReason: official.unavailableReason,
     currentTtr,
     ttrSource,
     freshness,
-    sharedBy,
+    sharedBy: official.sharedBy,
     qTtr,
     maxTtr,
     monthlyDelta,
     stats,
-    hasMePlayer,
-    isMeProfile,
-    canClaimProfile,
-    mePlayerLoading,
-    isFavoritePlayer,
+    hasMePlayer: profile.hasMePlayer,
+    isMeProfile: profile.isMeProfile,
+    canClaimProfile: profile.canClaimProfile,
+    mePlayerLoading: profile.mePlayerLoading,
+    isFavoritePlayer: profile.isFavoritePlayer,
     effectiveClubKey,
     clubOrganization,
     clubNumber,
     comparePickerOpen,
     setComparePickerOpen,
-    chartRange,
-    setChartRange,
-    chartEvents,
-    chartTopEvent,
-    leagueOptions,
-    selectedLeague,
-    setSelectedLeague,
-    historySearchQuery,
-    setHistorySearchQuery,
-    searchOpen,
-    setSearchOpen,
-    leagueSheetOpen,
-    setLeagueSheetOpen,
-    totalEventCount: allEventsNewestFirst.length,
-    filteredEventCount: filteredEventsNewestFirst.length,
-    monthGroups,
-    hasMoreEvents,
-    expandedEventId,
-    toggleExpanded,
-    loadMoreEvents,
-    clearHistoryFilters,
-    toggleMeProfile,
-    toggleFavoritePlayer,
+    ...eventList,
+    toggleMeProfile: profile.toggleMeProfile,
+    toggleFavoritePlayer: profile.toggleFavoritePlayer,
     openCompare,
     compareWith,
     openClubDetails,

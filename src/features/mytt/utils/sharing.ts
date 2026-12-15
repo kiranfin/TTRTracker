@@ -1,3 +1,4 @@
+import { asRecord } from '@/src/utils/guards';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Alert } from 'react-native';
 
@@ -17,10 +18,6 @@ const UPLOADED_AT_KEY = 'tttracker.snapshotUploadedAt';
 const MIN_UPLOAD_INTERVAL_MS = 60 * 60 * 1000;
 // For this long the answer to "is there an active grant?" counts, so not every fetch asks.
 const STATUS_TTL_MS = 10 * 60 * 1000;
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 let activeGrantsCache: { value: boolean; checkedAt: number } | null = null;
 // The consent is asked at most once per app start.

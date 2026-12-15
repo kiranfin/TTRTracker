@@ -1,8 +1,11 @@
+import { parseMatchDate, startOfDay } from '@/src/utils/dates';
 import type { ClubTeam, ScheduleMatch } from '@/src/types/tttracker';
 import { formatDate } from '@/src/utils/normalizers';
+
 import { normalizeTeamKey } from '@/src/utils/teamKey';
+
 import type { ClubScheduleMatch, ScheduleDateGroup } from '../types';
-import { getDateKey, compareDateKeys, parseMatchDate, getTimeValue } from './dates';
+import { getDateKey, compareDateKeys, getTimeValue } from './dates';
 
 export function groupScheduleByDate(matches: ClubScheduleMatch[]): ScheduleDateGroup[] {
     const groups = new Map<string, ScheduleDateGroup>();
@@ -96,4 +99,44 @@ export function getTeamKey(team: ClubTeam, index: number) {
     ]
         .filter(Boolean)
         .join('-');
+}
+
+/** all: whole season, upcoming/past: relative to today, custom: freely chosen period */
+export type ScheduleFilter = 'all' | 'upcoming' | 'past' | 'custom';
+
+/** A meeting that is still to be played or running, today or later. */
+export function isUpcomingMatch(match: ClubScheduleMatch) {
+    if (match.status !== 'scheduled' && match.status !== 'live') return false;
+
+    const date = parseMatchDate(match.date);
+    if (!date) return false;
+
+    return date.getTime() >= startOfDay(new Date()).getTime();
+}
+
+/** A meeting on an earlier day or one that is already completed. */
+export function isPastMatch(match: ClubScheduleMatch) {
+    const date = parseMatchDate(match.date);
+    if (!date) return false;
+
+    return date.getTime() < startOfDay(new Date()).getTime() || match.status === 'completed';
+}
+
+/** Soonest upcoming meeting by date, then by time. */
+export function findNextMatch(matches: ClubScheduleMatch[]): ClubScheduleMatch | null {
+    return (
+        matches.filter(isUpcomingMatch).sort((left, right) => {
+            const leftDate = parseMatchDate(left.date)?.getTime() ?? 0;
+            const rightDate = parseMatchDate(right.date)?.getTime() ?? 0;
+
+            return leftDate !== rightDate ? leftDate - rightDate : getTimeValue(left.time) - getTimeValue(right.time);
+        })[0] ?? null
+    );
+}
+
+/** Upcoming and past filter the loaded season locally, the other filters keep every meeting. */
+export function filterScheduleMatches(matches: ClubScheduleMatch[], filter: ScheduleFilter) {
+    if (filter === 'upcoming') return matches.filter(isUpcomingMatch);
+    if (filter === 'past') return matches.filter(isPastMatch);
+    return matches;
 }

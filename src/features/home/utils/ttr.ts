@@ -1,21 +1,7 @@
+import { getEventTtr } from '@/src/utils/ttrHistory';
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { getEventWinLoss } from '../../player-details/utils';
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-export function getPlayerHistoryData(response: unknown) {
-  if (isRecord(response) && isRecord(response.data)) {
-    return response.data;
-  }
-
-  if (isRecord(response)) {
-    return response;
-  }
-
-  return null;
-}
 
 export function parseOptionalNumber(value: unknown) {
   if (typeof value === 'number') {
@@ -48,10 +34,6 @@ export function formatOptionalNumber(value: number | null | undefined) {
 export function formatSignedNumber(value: number | null | undefined) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return value > 0 ? `+${value}` : String(value);
-}
-
-export function getEventTtr(event: NormalizedTtrHistoryEvent) {
-  return event.ttrAfter ?? event.ttr;
 }
 
 // History as a number series (oldest first) for the sparkline

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Banner } from '@/src/components/Banner';
 import { Card } from '@/src/components/Card';
 import { DataFreshness } from '@/src/components/DataFreshness';
@@ -14,6 +14,7 @@ import type { Freshness } from '@/src/utils/staleness';
 import { styles } from '../styles';
 import { formatRank, getRankColumnWidth } from '../utils';
 import { RankingRow, RankingTableHeader } from './RankingTable';
+import { Spinner } from '@/src/components/Spinner';
 
 type PlacementCardProps = {
   data: AndroPlacementResponse['data'] | null;
@@ -58,7 +59,7 @@ function LinkButton({ icon, label, onPress, busy }: { icon: keyof typeof Ionicon
           }}
           style={({ pressed }) => [styles.linkButton, { opacity: pressed ? 0.6 : 1 }]}
       >
-        {busy ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name={icon} size={LINK_ICON_SIZE} color={colors.accentInk} />}
+        {busy ? <Spinner /> : <Ionicons name={icon} size={LINK_ICON_SIZE} color={colors.accentInk} />}
         <Text style={[typeStyles.bodySm, font('600'), { color: colors.accentInk }]}>{label}</Text>
       </Pressable>
   );

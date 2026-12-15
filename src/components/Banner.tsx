@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { radius, space } from '../theme/spacing';
+import { ACTION_HIT_SLOP, radius, space } from '../theme/spacing';
 import { useTheme, type AppColors } from '../theme/ThemeProvider';
 import { font, typeStyles } from '../theme/typography';
 
@@ -15,8 +15,6 @@ type BannerProps = {
 };
 
 const ICON_SIZE = 22;
-const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
-
 const ICONS: Record<BannerTone, keyof typeof Ionicons.glyphMap> = {
   info: 'information-circle',
   warning: 'warning',

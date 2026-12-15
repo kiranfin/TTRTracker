@@ -4,15 +4,13 @@ import { ClubLogo } from '@/src/components/ClubLogo';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
-import { size } from '@/src/theme/spacing';
+import { ACTION_HIT_SLOP, size } from '@/src/theme/spacing';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typeStyles } from '@/src/theme/typography';
 import type { SettingsSectionProps } from '../types';
 import { getClubDisplayName } from '../utils';
 import { sectionStyles } from './sectionStyles';
 import { RowIcon, RowValue } from './SettingsRows';
-
-const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 /** Who you are (player and club), your TTR goal and birth year. The player row opens the profile once it is set. */
 export function ProfileSection({ settings, openSheet }: SettingsSectionProps) {

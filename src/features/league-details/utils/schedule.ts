@@ -1,7 +1,9 @@
+import { parseMatchDate, startOfDay } from '@/src/utils/dates';
 import { useI18n } from '@/src/i18n/I18nProvider';
+
 import type { ScheduleMatch } from '@/src/types/tttracker';
 import type { SchedulePeriodFilter, RoundFilter, EnrichedScheduleMatch, ScheduleRound } from '../types';
-import { parseMatchDate, startOfDay, addDays } from './dates';
+import { addDays } from './dates';
 
 export function roundFilterLabel(filter: RoundFilter, t: ReturnType<typeof useI18n>['t']) {
     switch (filter) {

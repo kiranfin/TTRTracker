@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { Banner } from '@/src/components/Banner';
 import { Button } from '@/src/components/Button';
@@ -10,6 +10,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { typeStyles } from '@/src/theme/typography';
 import { useMyttConnect } from '../hooks/useMyttConnect';
 import { CONSENT_BANNER_FIX_SCRIPT, MYTT_LOGIN_URL } from '../utils/login';
+import { Spinner } from '@/src/components/Spinner';
 
 type MyttConnectViewProps = {
   returnTo?: string;
@@ -47,7 +48,7 @@ export function MyttConnectView({ returnTo }: MyttConnectViewProps) {
 
           {busy ? (
             <View style={[styles.overlay, { backgroundColor: colors.canvas }]}>
-              <ActivityIndicator color={colors.accent} />
+              <Spinner size="large" />
               <Text style={[typeStyles.body, { color: colors.inkMuted }]}>
                 {status === 'saving' ? t('mytt.saving') : t('mytt.loading')}
               </Text>

@@ -1,8 +1,16 @@
+import { isRecord } from '@/src/utils/guards';
+import { parseMatchDate, startOfDay } from '@/src/utils/dates';
+
 import { normalizeTeamKey } from '@/src/utils/teamKey';
+
+
 import type { HomeClubMatch } from '../types';
-import { parseMatchDate, startOfDay, getTimeValue } from './dates';
-import { isRecord } from './ttr';
+import { getTimeValue } from './dates';
+
+
 import { pickString } from './values';
+
+
 
 export function isUpcomingClubMatch(match: HomeClubMatch) {
   if (match.status !== 'scheduled' && match.status !== 'live') return false;

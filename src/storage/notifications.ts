@@ -1,3 +1,4 @@
+import { asRecord } from '@/src/utils/guards';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SETTINGS_KEY = 'tttracker.notifications.settings';
@@ -74,10 +75,6 @@ function readReminderLeads(stored: Record<string, unknown>): ReminderLead[] {
     const sorted = REMINDER_LEADS.filter((lead) => leads.includes(lead));
 
     return sorted.length > 0 ? sorted : DEFAULT_NOTIFICATION_SETTINGS.reminderLeads;
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function asStringArray(value: unknown) {

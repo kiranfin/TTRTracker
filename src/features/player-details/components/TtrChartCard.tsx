@@ -1,15 +1,25 @@
+import { getEventTtr } from '@/src/utils/ttrHistory';
 import { Text, View } from 'react-native';
+
 import { Card } from '@/src/components/Card';
+
 import { formatDelta, getDeltaColor } from '@/src/components/Delta';
+
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
+
 import { useI18n } from '@/src/i18n/I18nProvider';
+
 import { useTheme } from '@/src/theme/ThemeProvider';
+
 import { font, typeStyles } from '@/src/theme/typography';
+
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import type { ChartRangeId } from '../types';
-import { CHART_RANGES, getEventTtr } from '../utils';
+import { CHART_RANGES } from '../utils';
 import { styles } from '../styles';
+
 import { TtrLineChart } from './TtrLineChart';
+
 
 type TtrChartCardProps = {
   range: ChartRangeId;

@@ -1,170 +1,22 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { recordCacheEvent } from '../debugStats';
-import { type ResponseCacheStorage, type Entry, type IndexItem, type ApiUpdateListener, type ErrorLike, type CachedGetRequest } from './types';
-import { KIND_BUDGET_REASON, MEETING_PATH_PREFIX, INDEX_KEY, FLUSH_DELAY_MS, MAX_PERSISTED_CHARS, MAX_ENTRIES, REFRESH_RETRY_MS, STALE_MAX_AGE_MS } from './constants';
-import { storageKeyFor, isTransientError, toStaleResponse, getRetryAfterMs, buildKey } from './helpers';
+import { type ResponseCacheStorage, type Entry, type ApiUpdateListener, type CachedGetRequest } from './types';
+import { REFRESH_RETRY_MS, STALE_MAX_AGE_MS } from './constants';
+import { isTransientError, toStaleResponse, getRetryAfterMs, buildKey } from './helpers';
 import { isCacheable, getFreshMs, allowsRevalidate } from './freshness';
+import { createEntryStore } from './entryStore';
+import { createPauseTracker } from './pause';
 
+/** Stale-while-revalidate cache for GET responses. Entries live in the entry store, 429 pauses in the tracker. */
 export function createResponseCache(deps: { storage: ResponseCacheStorage; now?: () => number }) {
-  const { storage } = deps;
   const now = deps.now ?? Date.now;
 
-  const memory = new Map<string, Entry>();
-  const index = new Map<string, IndexItem>();
+  const store = createEntryStore({ storage: deps.storage, now });
+  const pauses = createPauseTracker(now);
   const inFlight = new Map<string, Promise<unknown>>();
-  // Entry marked stale by hand (e.g. "try again"): it is reloaded but stays as a fallback.
-  const invalidated = new Set<string>();
-  const dirty = new Set<string>();
-  const removed = new Set<string>();
   const listeners = new Set<ApiUpdateListener>();
   // After a failed background refresh, do not retry on every access.
   const refreshRetryAt = new Map<string, number>();
-
-  let indexLoaded: Promise<void> | null = null;
-  let flushTimer: ReturnType<typeof setTimeout> | null = null;
-  let pausedUntil = 0;
-  // Pauses that only affect paths with this prefix.
-  const scopedPausedUntil = new Map<string, number>();
-
-  // End of the pause for a path: the general one and that of a matching prefix. Without a path only the
-  // general one.
-  function pausedUntilFor(path?: string) {
-    let until = pausedUntil;
-
-    if (path) {
-      for (const [prefix, scopedUntil] of scopedPausedUntil) {
-        if (path.startsWith(prefix)) until = Math.max(until, scopedUntil);
-      }
-    }
-
-    return until;
-  }
-
-  function startPause(error: unknown, path: string, ms: number) {
-    const { reason } = (error ?? {}) as ErrorLike;
-
-    // Capped live scores only throttle match reports, not the whole cache.
-    if (reason === KIND_BUDGET_REASON && path.startsWith(MEETING_PATH_PREFIX)) {
-      scopedPausedUntil.set(MEETING_PATH_PREFIX, Math.max(scopedPausedUntil.get(MEETING_PATH_PREFIX) ?? 0, now() + ms));
-
-      return;
-    }
-
-    pausedUntil = Math.max(pausedUntil, now() + ms);
-  }
-
-  function loadIndex() {
-    indexLoaded ??= (async () => {
-      try {
-        const stored = await storage.getItem(INDEX_KEY);
-        const parsed = stored ? (JSON.parse(stored) as Record<string, IndexItem>) : {};
-
-        for (const [key, item] of Object.entries(parsed)) {
-          // What is already in memory (newer) stays.
-          if (!index.has(key) && typeof item?.savedAt === 'number' && typeof item.path === 'string') {
-            index.set(key, item);
-          }
-        }
-      } catch {
-        // Without an index the cache starts empty.
-      }
-    })();
-
-    return indexLoaded;
-  }
-
-  async function readEntry(key: string): Promise<Entry | null> {
-    const cached = memory.get(key);
-
-    if (cached) return cached;
-    if (!index.has(key)) return null;
-
-    try {
-      const stored = await storage.getItem(storageKeyFor(key));
-      const parsed = stored ? (JSON.parse(stored) as Entry) : null;
-
-      if (parsed?.key === key && typeof parsed.savedAt === 'number') {
-        memory.set(key, parsed);
-
-        return parsed;
-      }
-    } catch {
-      // A broken entry counts as missing.
-    }
-
-    return null;
-  }
-
-  function scheduleFlush() {
-    if (flushTimer) return;
-
-    flushTimer = setTimeout(() => {
-      flushTimer = null;
-      flush().catch(() => undefined);
-    }, FLUSH_DELAY_MS);
-  }
-
-  async function flush() {
-    const toWrite = [...dirty];
-    const toRemove = [...removed];
-
-    dirty.clear();
-    removed.clear();
-
-    try {
-      if (toRemove.length > 0) {
-        await storage.multiRemove(toRemove.map(storageKeyFor));
-      }
-
-      for (const key of toWrite) {
-        const entry = memory.get(key);
-        const serialized = entry ? JSON.stringify(entry) : null;
-
-        if (serialized && serialized.length <= MAX_PERSISTED_CHARS) {
-          await storage.setItem(storageKeyFor(key), serialized);
-        }
-      }
-
-      await storage.setItem(INDEX_KEY, JSON.stringify(Object.fromEntries(index)));
-    } catch {
-      // A storage error never makes a request fail, the entry stays in memory.
-    }
-  }
-
-  function drop(key: string) {
-    memory.delete(key);
-    invalidated.delete(key);
-    dirty.delete(key);
-
-    if (index.delete(key)) {
-      removed.add(key);
-    }
-  }
-
-  function evict() {
-    if (index.size <= MAX_ENTRIES) return;
-
-    const oldestFirst = [...index.entries()].sort(([, left], [, right]) => left.savedAt - right.savedAt);
-
-    for (const [key] of oldestFirst) {
-      if (index.size <= MAX_ENTRIES) break;
-
-      drop(key);
-    }
-  }
-
-  function save(key: string, path: string, data: unknown) {
-    const entry: Entry = { key, path, savedAt: now(), data };
-
-    memory.set(key, entry);
-    invalidated.delete(key);
-    removed.delete(key);
-    index.set(key, { path, savedAt: entry.savedAt });
-    dirty.add(key);
-
-    evict();
-    scheduleFlush();
-  }
 
   // Loads and stores. Simultaneous calls with the same key share one request.
   function startLoad<T>(key: string, request: CachedGetRequest<T>, fallback: Entry | null): Promise<T> {
@@ -186,7 +38,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
         const data = await load();
 
         if (data !== null && data !== undefined) {
-          save(key, path, data);
+          store.save(key, path, data);
         }
 
         return data;
@@ -196,7 +48,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
         const retryAfterMs = getRetryAfterMs(error);
 
         if (retryAfterMs > 0) {
-          startPause(error, path, retryAfterMs);
+          pauses.startPause(error, path, retryAfterMs);
         }
 
         if (!fallback) throw error;
@@ -219,13 +71,13 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
   function refreshInBackground<T>(key: string, request: CachedGetRequest<T>) {
     if (inFlight.has(key)) return;
 
-    const before = memory.get(key)?.savedAt;
+    const before = store.getSavedAt(key);
 
     // Without a fallback: an error throws instead of delivering an old state. The old entry stays anyway.
     startLoad(key, request, null)
         .then(() => {
           // Only report if a new state was actually stored.
-          if (memory.get(key)?.savedAt !== before) {
+          if (store.getSavedAt(key) !== before) {
             refreshRetryAt.delete(key);
             listeners.forEach((listener) => {
               try {
@@ -252,8 +104,8 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
     let entry: Entry | null = null;
 
     try {
-      await loadIndex();
-      entry = await readEntry(key);
+      await store.loadIndex();
+      entry = await store.readEntry(key);
     } catch {
       entry = null;
     }
@@ -263,7 +115,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
     const fallback = entry && age <= STALE_MAX_AGE_MS ? entry : null;
 
     const freshMs = entry ? Math.min(getFreshMs(path, entry.data), request.maxAgeMs ?? Infinity) : 0;
-    const isFresh = entry && !invalidated.has(key) && age < freshMs;
+    const isFresh = entry && !store.isInvalidated(key) && age < freshMs;
 
     // 1. Fresh entry: return immediately.
     if (entry && isFresh) {
@@ -273,7 +125,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
     }
 
     // The backend just reported a 429: do not ask again until the end of the pause.
-    if (fallback && now() < pausedUntilFor(path)) {
+    if (fallback && now() < pauses.pausedUntilFor(path)) {
       recordCacheEvent('stale');
 
       return toStaleResponse(fallback) as T;
@@ -281,7 +133,7 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
 
     // Expired entry: return immediately and reload in the background (stale-while-revalidate).
     // After "try again" (invalidate) and for running matches it waits instead.
-    if (fallback && !invalidated.has(key) && allowsRevalidate(path)) {
+    if (fallback && !store.isInvalidated(key) && allowsRevalidate(path)) {
       if (now() >= (refreshRetryAt.get(key) ?? 0)) {
         refreshInBackground(key, request);
       }
@@ -306,9 +158,9 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
     if (!isCacheable(path)) return null;
 
     try {
-      await loadIndex();
+      await store.loadIndex();
 
-      const entry = await readEntry(buildKey(baseUrl, path, params));
+      const entry = await store.readEntry(buildKey(baseUrl, path, params));
 
       return entry ? (entry.data as T) : null;
     } catch {
@@ -331,52 +183,16 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
    * fallback, and a running pause after a 429 ends.
    */
   async function invalidate(prefix?: string) {
-    pausedUntil = 0;
-    scopedPausedUntil.clear();
+    pauses.reset();
 
-    await loadIndex();
-
-    for (const [key, item] of index) {
-      if (!prefix || item.path.startsWith(prefix)) {
-        invalidated.add(key);
-      }
-    }
+    await store.invalidate(prefix);
   }
 
   /** Deletes the whole cache, also on the device. */
   async function clear() {
-    pausedUntil = 0;
-    scopedPausedUntil.clear();
+    pauses.reset();
 
-    await loadIndex();
-
-    for (const key of [...index.keys()]) {
-      drop(key);
-    }
-
-    memory.clear();
-    invalidated.clear();
-    dirty.clear();
-
-    if (flushTimer) {
-      clearTimeout(flushTimer);
-      flushTimer = null;
-    }
-
-    await flush();
-  }
-
-  /** Number of entries and age of the oldest, for the debug area. */
-  async function stats() {
-    await loadIndex();
-
-    let oldestSavedAt: number | null = null;
-
-    for (const item of index.values()) {
-      if (oldestSavedAt === null || item.savedAt < oldestSavedAt) oldestSavedAt = item.savedAt;
-    }
-
-    return { entries: index.size, oldestSavedAt };
+    await store.clear();
   }
 
   /**
@@ -384,10 +200,10 @@ export function createResponseCache(deps: { storage: ResponseCacheStorage; now?:
    * counts too.
    */
   function getPausedUntil(path?: string) {
-    return pausedUntilFor(path);
+    return pauses.pausedUntilFor(path);
   }
 
-  return { cachedGet, peek, invalidate, clear, flush, subscribe, getPausedUntil, stats };
+  return { cachedGet, peek, invalidate, clear, flush: store.flush, subscribe, getPausedUntil, stats: store.stats };
 }
 
 const defaultCache = createResponseCache({ storage: AsyncStorage });

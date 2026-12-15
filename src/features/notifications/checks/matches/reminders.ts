@@ -1,13 +1,20 @@
+import { parseMatchDate } from '@/src/utils/dates';
 import * as Notifications from 'expo-notifications';
 import type { HomeClubMatch } from '@/src/features/home/types';
-import { parseMatchDate } from '@/src/features/home/utils';
 import { getNotificationSettings, getNotificationState, updateNotificationState, type NotificationSettings, type ReminderLead } from '@/src/storage/notifications';
+
 import { FOLLOW_BEFORE_START_MS } from '@/src/utils/liveMeetings';
+
 import { ensureChannels, ensureReminderCategory, isNotificationsSupported, REMINDER_CATEGORY } from '../../notify';
+
 import { hasNotificationPermission } from '../../permissions';
+
 import { getTranslator, type Translate } from '../../texts';
+
 import { HOUR_MS, REMINDER_ID_PREFIX, REMINDER_HORIZON_DAYS, MAX_REMINDERS } from './constants';
+
 import { serialized, getTrackedMatches, getAllTeamIds, loadFavoriteTeamMatches, mergeMatches } from './loading';
+
 
 // "2026-11-13" + "19:30" as a time in the local time of the device
 export function getMatchStart(match: HomeClubMatch) {

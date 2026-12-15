@@ -1,14 +1,22 @@
+import { parseMatchDate } from '@/src/utils/dates';
 import type { HomeClubMatch } from '@/src/features/home/types';
-import { parseMatchDate } from '@/src/features/home/utils';
 import { getFollows } from '@/src/features/live-follow/storage';
+
 import { getNotificationState, updateNotificationState } from '@/src/storage/notifications';
+
 import { presentNow } from '../../notify';
+
 import { formatDayMonth, formatWhen } from '../../texts';
+
 import { updateCalendarEventIfTracked } from '@/src/features/calendar/syncTeam';
+
 import type { CheckContext } from '../context';
 import { getTrackedMatches, getAllTeamIds, isSelectedTeamMatch } from './loading';
+
 import { MAX_MOVED_PER_RUN, RESULT_WINDOW_DAYS, MAX_NOTIFIED_RESULTS, MAX_RESULTS_PER_RUN } from './constants';
+
 import { getMatchStart } from './reminders';
+
 
 // "2026-11-06" or "2026-11-06T19:30" from knownMeetings
 function splitKnownValue(value: string) {

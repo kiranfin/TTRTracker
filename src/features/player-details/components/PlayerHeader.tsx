@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Avatar } from '@/src/components/Avatar';
 import { Badge } from '@/src/components/Badge';
 import { Card } from '@/src/components/Card';
@@ -11,6 +11,7 @@ import { formatRank } from '@/src/features/rankings/utils';
 import type { PlayerRanks } from '@/src/types/tttracker';
 import { typeStyles } from '@/src/theme/typography';
 import { styles } from '../styles';
+import { Spinner } from '@/src/components/Spinner';
 
 type PlayerHeaderProps = {
   name: string;
@@ -110,7 +111,7 @@ export function PlayerHeader({
               <Ionicons name="person-outline" size={ICON_SIZE} color={colors.inkMuted} />
               <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('player.claimQuestion')}</Text>
               <Text style={[typeStyles.bodySm, styles.strong, { color: colors.accentInk }]}>{t('player.claimAction')}</Text>
-              {claimLoading ? <ActivityIndicator size="small" color={colors.accent} /> : null}
+              {claimLoading ? <Spinner /> : null}
             </Pressable>
         ) : null}
 

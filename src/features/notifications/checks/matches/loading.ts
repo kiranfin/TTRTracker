@@ -1,12 +1,20 @@
+import { getCurrentBackendSeason, getDefaultSeasonDateRange } from '@/src/utils/dates';
 import { ttApi } from '@/src/api/tttracker';
+
 import type { HomeClubMatch } from '@/src/features/home/types';
-import { getCurrentBackendSeason, getDefaultSeasonDateRange, isUpcomingClubMatch, normalizeHomeClubSchedule } from '@/src/features/home/utils';
+import { isUpcomingClubMatch, normalizeHomeClubSchedule } from '@/src/features/home/utils';
 import { getFavorites } from '@/src/storage/favorites';
+
 import { getMeClub } from '@/src/storage/meClub';
+
 import { type NotificationSettings } from '@/src/storage/notifications';
+
 import { publishNextMatch } from '@/src/features/widget/writers';
+
 import { normalizeSchedule } from '@/src/utils/normalizers';
+
 import { SCHEDULE_MAX_AGE_MS, MAX_FAVORITE_LEAGUES } from './constants';
+
 
 // Reminders are rescheduled from several places (background, start, home screen). One after another instead
 // of at the same time so the runs do not overwrite each other's list of scheduled messages.

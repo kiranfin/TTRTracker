@@ -32,6 +32,9 @@ export const size = {
 } as const;
 
 // Bottom padding of a scrolling tab screen, so the last row clears the floating tab bar.
+/** Extra touch area around small text actions (banner, section header, profile rows). */
+export const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
+
 export const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
 
 // Minimum size of a touch target (pt)

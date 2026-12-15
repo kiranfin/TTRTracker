@@ -1,7 +1,8 @@
+import { isRecord } from '@/src/utils/guards';
 import type { HeadToHeadResult } from '@/src/api/myttDirect';
 import type { PlayerTtrHistoryResponse, PlayerTtrResponse } from '@/src/types/tttracker';
 import type { HeadToHeadData, PlayerCompareSide, PlayerComparisonData, RecentEvent } from './types';
-import { isRecord, numberFromUnknown } from './utils';
+import { numberFromUnknown } from './utils';
 
 // Counterpart of the comparison in the backend (playerRoutes.ts), for the case that the myTischtennis session
 // is on the device and the backend has no cookie. Returns the same shape as the backend.

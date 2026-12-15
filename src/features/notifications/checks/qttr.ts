@@ -1,12 +1,21 @@
 import { ttApi } from '@/src/api/tttracker';
+
 import { parseOptionalNumber } from '@/src/features/home/utils';
+
 import { getMeClub } from '@/src/storage/meClub';
+
 import { getMePlayerName } from '@/src/storage/mePlayer';
+
 import { getNotificationState, updateNotificationState } from '@/src/storage/notifications';
+
 import { parseDateValue } from '@/src/utils/dates';
+
 import { presentNow } from '../notify';
+
 import { localeFor } from '../texts';
+
 import { toDayKey, type CheckContext } from './context';
+
 
 // Cut-off dates of the Q-TTR (day and month). The value is frozen on the following day and then visible at
 // myTischtennis.
