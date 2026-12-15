@@ -3,6 +3,7 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { radius, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
+import { Entrance } from './Entrance';
 
 type ListGroupProps = {
   children: ReactNode;
@@ -16,13 +17,13 @@ function hasLeading(row: ReactNode) {
   return isValidElement<{ leading?: ReactNode }>(row) && Boolean(row.props.leading);
 }
 
-/** Card with hairline dividers between the rows. Empty children (false/null) are skipped. */
+/** Card with hairline dividers between the rows. Empty children (false/null) are skipped. Fades in when it mounts. */
 export function ListGroup({ children, style }: ListGroupProps) {
   const { colors } = useTheme();
   const rows = Children.toArray(children);
 
   return (
-    <View style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.line }, style]}>
+    <Entrance style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.line }, style]}>
       {rows.map((row, index) => (
         <View key={index}>
           {index > 0 ? (
@@ -36,7 +37,7 @@ export function ListGroup({ children, style }: ListGroupProps) {
           {row}
         </View>
       ))}
-    </View>
+    </Entrance>
   );
 }
 

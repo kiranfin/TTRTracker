@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { TranslationKey } from '../i18n';
 import { useI18n } from '../i18n/I18nProvider';
 import { goToTab } from '../navigation/tabs';
+import { motion } from '../theme/motion';
 import { radius, size, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
 import { typeStyles } from '../theme/typography';
@@ -39,7 +40,7 @@ function TabItem({ label, icon, activeIcon, active, onPress }: TabItemProps) {
   const progress = useSharedValue(active ? 1 : 0);
 
   useEffect(() => {
-    progress.value = withSpring(active ? 1 : 0, { damping: 16, stiffness: 220, mass: 0.7 });
+    progress.value = withSpring(active ? 1 : 0, motion.spring);
   }, [active, progress]);
 
   // The pill grows from the center when a tab becomes active.

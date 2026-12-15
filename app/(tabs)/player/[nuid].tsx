@@ -148,7 +148,7 @@ export default function PlayerDetailsScreen() {
                 {!loading ? <DataFreshness freshness={freshness} /> : null}
 
                 {loading ? <SkeletonList count={3} /> : null}
-                {error ? <Banner tone="error" title={error} /> : null}
+                {error ? <Banner tone="error" title={error} action={{ label: t('common.retry'), onPress: () => { onRefresh().catch(() => undefined); } }} /> : null}
 
                 {!loading && unavailableReason ? (
                     <MyttConnectNotice

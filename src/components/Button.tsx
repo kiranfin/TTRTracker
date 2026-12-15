@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
-
+import Animated from 'react-native-reanimated';
+import { usePressTransition } from '../hooks/usePressTransition';
 import { radius, size, space } from '../theme/spacing';
 import { useTheme, type AppColors } from '../theme/ThemeProvider';
 import { font, typeStyles } from '../theme/typography';
@@ -41,6 +42,8 @@ function getButtonColors(variant: ButtonVariant, colors: AppColors) {
   }
 }
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 /** The one button of the design system. One primary button per screen. */
 export function Button({
   children,
@@ -55,24 +58,27 @@ export function Button({
   const { colors } = useTheme();
   const palette = getButtonColors(variant, colors);
   const small = buttonSize === 'sm';
+  const press = usePressTransition({
+    pressedScale: PRESSED_SCALE,
+    pressedOpacity: PRESSED_OPACITY,
+    restOpacity: disabled ? DISABLED_OPACITY : 1,
+  });
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(loading) }}
       disabled={disabled || loading}
       onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       hitSlop={small ? { top: SMALL_HIT_SLOP, bottom: SMALL_HIT_SLOP } : undefined}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         small ? styles.small : styles.medium,
-        {
-          backgroundColor: palette.background,
-          borderColor: palette.border,
-          opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1,
-          transform: [{ scale: pressed && !disabled ? PRESSED_SCALE : 1 }],
-        },
+        { backgroundColor: palette.background, borderColor: palette.border },
         style,
+        press.animatedStyle,
       ]}
     >
       {loading ? (
@@ -84,7 +90,7 @@ export function Button({
       <Text style={[small ? styles.textSmall : typeStyles.label, { color: palette.text }]} numberOfLines={1}>
         {children}
       </Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 

@@ -8,7 +8,7 @@
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
 | 3 Screens, feature by feature | done: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings), 11 (Onboarding) and 12 (What's new, Changelog), 13 (Events, Legal) and 14 (Account flows) done |
-| 4 States and motion pass | open |
+| 4 States and motion pass | done, see "Phase 4 as built" |
 | 5 Cleanup | open |
 | 6 Widgets | open |
 
@@ -307,6 +307,25 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
   `cubic-bezier(0.2, 0, 0, 1)` (Reanimated `Easing.bezier`), spring for the tab pill, respect
   reduced motion (`AccessibilityInfo.isReduceMotionEnabled`), haptic selection on tab and
   segment changes (expo-haptics is installed).
+
+### Phase 4 as built
+
+- States: audited every route. Loading (`SkeletonList`), empty (`EmptyState`) and error (`Banner` with a
+  retry action) exist on all data screens since Phase 3; the one gap was the player screen, whose error
+  banner had no retry (added). Pure forms and static pages (settings, legal, changelog, calculator) have no
+  data states by design.
+- Tokens: `src/theme/motion.ts` (150 / 250 / 400 ms, easing `cubic-bezier(0.2, 0, 0, 1)`, tab pill spring).
+  Reanimated animations (`withTiming`, `withSpring`, `entering`) follow the system "reduce motion" setting on
+  their own, so no manual check is needed there; `useReduceMotion` stays for the RN `Animated` loops
+  (`LiveDot`, `Skeleton`).
+- Press: `usePressTransition` eases `Button` into its pressed look in 150 ms (scale 0.98, opacity 0.86).
+- Segments: `SegmentedTabs` has one raised indicator that slides to the selected segment in 250 ms (it is
+  placed without gliding on the first layout).
+- Entrance: `Entrance` (400 ms fade) wraps `ListGroup`, so every list fades in when its data arrives.
+- Sheets keep the native `Modal` slide (about 250 ms); haptic selection on tabs and segments was already in
+  place.
+- Not done: press transitions on rows and chips (they keep the instant pressed opacity) and entrance motion
+  beyond `ListGroup`; both are cheap to add if wanted.
 
 ## Phase 5: Cleanup
 
