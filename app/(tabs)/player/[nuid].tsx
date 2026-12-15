@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
 import { ScrollView, Text } from 'react-native';
+import { Banner } from '@/src/components/Banner';
+import { StarButton } from '@/src/components/StarButton';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
 import { Screen } from '@/src/components/Screen';
@@ -8,9 +10,9 @@ import { StatGrid, StatStrip } from '@/src/components/StatStrip';
 import { MyttConnectNotice } from '@/src/features/mytt';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { parseDateValue } from '@/src/utils/dates';
-import { HistorySection, PlayerHeader, TtrChartCard } from '../../../src/features/player-details/components';
+import { HistorySection, PlayerHeader, PlayerTtrCard, TtrChartCard } from '../../../src/features/player-details/components';
 import { usePlayerDetails } from '../../../src/features/player-details/hooks/usePlayerDetails';
 import { styles } from '../../../src/features/player-details/styles';
 import { SkeletonList } from '@/src/components/SkeletonRow';
@@ -89,14 +91,8 @@ export default function PlayerDetailsScreen() {
                     right={
                         <>
                             <HeaderIconButton icon="share-outline" accessibilityLabel={t('share.action')} onPress={sharePlayer} />
-                            <HeaderIconButton
-                                icon="swap-horizontal"
-                                accessibilityLabel={hasMePlayer && !isMeProfile ? t('player.compareWithMe') : t('player.compareAction')}
-                                onPress={openCompare}
-                            />
-                            <HeaderIconButton
-                                icon={isFavoritePlayer ? 'star' : 'star-outline'}
-                                color={isFavoritePlayer ? colors.warning : colors.text}
+                            <StarButton
+                                active={isFavoritePlayer}
                                 accessibilityLabel={isFavoritePlayer ? t('favorites.removeFavorite') : t('player.addFavorite')}
                                 onPress={() => { toggleFavoritePlayer().catch(() => undefined); }}
                             />
@@ -109,14 +105,11 @@ export default function PlayerDetailsScreen() {
                     clubName={clubName}
                     clubOrganization={clubOrganization}
                     clubNumber={clubNumber}
-                    ttr={currentTtr}
-                    ttrDate={history?.ttrDate}
-                    ttrSource={ttrSource}
                     ranks={ranks}
                     onShowInRanking={() =>
                         router.push({
                             pathname: '/rankings',
-                            // Das eigene Profil braucht keinen Spieler, die Rangliste kennt es.
+                            // The own profile needs no player, the ranking knows it.
                             params: isMeProfile || !nuid
                                 ? {}
                                 : {
@@ -129,22 +122,33 @@ export default function PlayerDetailsScreen() {
                                 },
                         })
                     }
-                    monthlyDelta={monthlyDelta}
                     loading={loading}
                     claimLoading={mePlayerLoading}
                     onOpenClub={effectiveClubKey ? openClubDetails : undefined}
                     onClaimProfile={canClaimProfile ? () => { toggleMeProfile().catch(() => undefined); } : undefined}
                 />
 
+                {!loading ? (
+                    <PlayerTtrCard
+                        ttr={currentTtr}
+                        ttrDate={history?.ttrDate}
+                        ttrSource={ttrSource}
+                        monthlyDelta={monthlyDelta}
+                        isMeProfile={isMeProfile}
+                        compareLabel={hasMePlayer && !isMeProfile ? t('player.compareWithMe') : t('player.compareAction')}
+                        onCompare={openCompare}
+                    />
+                ) : null}
+
                 {!loading && sharedBy ? (
-                    <Text style={[typography.meta, { color: colors.mutedText }]}>
+                    <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>
                         {sharedBy.username ? t('player.sharedBy', { name: sharedBy.username }) : t('player.sharedByUnknown')}
                     </Text>
                 ) : null}
                 {!loading ? <DataFreshness freshness={freshness} /> : null}
 
                 {loading ? <SkeletonList count={3} /> : null}
-                {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
+                {error ? <Banner tone="error" title={error} /> : null}
 
                 {!loading && unavailableReason ? (
                     <MyttConnectNotice
@@ -156,7 +160,7 @@ export default function PlayerDetailsScreen() {
                 {!loading && !error && (!unavailableReason || historyIsEstimated) ? (
                     <>
                         {historyIsEstimated ? (
-                            <Text style={[typography.meta, { color: colors.mutedText }]}>{estimatePending ? `${t('player.estimatedHistory')} ${t('player.estimatedHistoryPending')}` : t('player.estimatedHistory')}</Text>
+                            <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{estimatePending ? `${t('player.estimatedHistory')} ${t('player.estimatedHistoryPending')}` : t('player.estimatedHistory')}</Text>
                         ) : null}
 
                         <StatStrip

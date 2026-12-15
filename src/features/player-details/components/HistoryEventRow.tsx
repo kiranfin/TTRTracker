@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { openMatch } from '@/src/features/match-details/navigation';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { DateBlock } from '@/src/components/DateBlock';
 import { DeltaText } from '@/src/components/Delta';
+import { ListRow } from '@/src/components/ListRow';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { getEventMeetingId, getEventTtr, getEventWinLoss } from '../utils';
 import { styles } from '../styles';
@@ -18,11 +19,13 @@ type HistoryEventRowProps = {
   onPress: () => void;
 };
 
-// Listenzeile eines Verlaufseintrags: Datum, Begegnung, Änderung und TTR danach; aufgeklappt die Einzelspiele.
+const CHEVRON_SIZE = 18;
+const LINK_HIT_SLOP = { top: 10, bottom: 10 };
+
+/** List row of a history entry: date, meeting, change and TTR afterwards; expanded it shows the single matches. */
 export function HistoryEventRow({ event, expanded, onPress }: HistoryEventRowProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
-  const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null;
 
   const meetingId = getEventMeetingId(event);
   const winLoss = getEventWinLoss(event);
@@ -32,51 +35,45 @@ export function HistoryEventRow({ event, expanded, onPress }: HistoryEventRowPro
 
   return (
       <View>
-        <Pressable
-            accessibilityRole="button"
+        <ListRow
+            leading={<DateBlock date={event.date} />}
+            title={event.meetingLabel ?? event.title}
+            subtitle={subtitle || undefined}
+            selected={expanded}
+            chevron={false}
             accessibilityState={{ expanded }}
             onPress={onPress}
-            style={({ pressed }) => [styles.historyRow, noWebOutline, pressed && { backgroundColor: colors.soft }]}
-        >
-          <DateBlock date={event.date} />
-
-          <View style={styles.historyRowMain}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]} numberOfLines={2}>
-              {event.meetingLabel ?? event.title}
-            </Text>
-            {subtitle ? (
-                <Text style={[typography.meta, { color: colors.mutedText }]} numberOfLines={1}>
-                  {subtitle}
-                </Text>
-            ) : null}
-          </View>
-
-          <View style={styles.historyRowScore}>
-            <DeltaText value={event.delta} />
-            {ttr !== undefined ? (
-                <Text style={[typography.label, { color: colors.mutedText }]}>{ttr}</Text>
-            ) : null}
-          </View>
-
-          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.mutedText} />
-        </Pressable>
+            trailing={
+              <View style={styles.historyRowTrailing}>
+                <View style={styles.historyRowScore}>
+                  <DeltaText value={event.delta} />
+                  {ttr !== undefined ? (
+                      <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>{ttr}</Text>
+                  ) : null}
+                </View>
+                <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={CHEVRON_SIZE} color={colors.inkSubtle} />
+              </View>
+            }
+        />
 
         {expanded ? (
             <View style={styles.historyExpanded}>
               {event.matches.length > 0 ? (
                   event.matches.map((match) => <HistoryMatchCard key={match.id} match={match} />)
               ) : (
-                  <Text style={[typography.meta, { color: colors.mutedText }]}>{devOr(t, 'player.noMatchDetails', 'errors.noDetails')}</Text>
+                  <Text style={[typeStyles.bodySm, styles.historyExpandedText, { color: colors.inkMuted }]}>
+                    {devOr(t, 'player.noMatchDetails', 'errors.noDetails')}
+                  </Text>
               )}
 
               {meetingId ? (
                   <Pressable
                       accessibilityRole="link"
                       onPress={() => openMatch({ id: meetingId })}
-                      hitSlop={{ top: 10, bottom: 10 }}
-                      style={styles.reportLink}
+                      hitSlop={LINK_HIT_SLOP}
+                      style={[styles.reportLink, styles.historyExpandedText]}
                   >
-                    <Text style={[typography.metaStrong, { color: colors.primary }]}>{t('player.openMatchReport')}</Text>
+                    <Text style={[typeStyles.bodySm, font('600'), { color: colors.accentInk }]}>{t('player.openMatchReport')}</Text>
                   </Pressable>
               ) : null}
             </View>

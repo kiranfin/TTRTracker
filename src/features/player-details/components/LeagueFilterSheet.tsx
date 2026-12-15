@@ -7,12 +7,13 @@ import { ListRow } from '@/src/components/ListRow';
 import { SearchInput } from '@/src/components/SearchInput';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { LeagueOption } from '../types';
 import { styles } from '../styles';
 
-// Ab dieser Anzahl Ligen bekommt das Sheet ein eigenes Suchfeld.
+// From this many leagues on the sheet gets its own search field.
 const SEARCH_THRESHOLD = 8;
+const CHECK_SIZE = 20;
 
 type LeagueFilterSheetProps = {
     visible: boolean;
@@ -23,7 +24,7 @@ type LeagueFilterSheetProps = {
     onSelect: (league: string | null) => void;
 };
 
-// Liga-Auswahl im Bottom Sheet statt einer endlosen Chip-Zeile.
+/** League choice in a bottom sheet instead of an endless row of chips. */
 export function LeagueFilterSheet({ visible, onClose, options, totalCount, selected, onSelect }: LeagueFilterSheetProps) {
     const { colors } = useTheme();
     const { t } = useI18n();
@@ -49,11 +50,11 @@ export function LeagueFilterSheet({ visible, onClose, options, totalCount, selec
     function renderTrailing(count: number, active: boolean) {
         return (
             <View style={styles.leagueOptionTrailing}>
-                <Text style={[typography.meta, styles.leagueOptionCount, { color: colors.mutedText }]}>{count}</Text>
+                <Text style={[typeStyles.bodySm, styles.leagueOptionCount, { color: colors.inkMuted }]}>{count}</Text>
                 <Ionicons
                     name="checkmark"
-                    size={20}
-                    color={colors.primary}
+                    size={CHECK_SIZE}
+                    color={colors.accentInk}
                     style={{ opacity: active ? 1 : 0 }}
                 />
             </View>
@@ -91,7 +92,7 @@ export function LeagueFilterSheet({ visible, onClose, options, totalCount, selec
                         ))}
                     </ListGroup>
                 ) : (
-                    <Text style={[typography.meta, { color: colors.mutedText }]}>{t('player.noSearchResults')}</Text>
+                    <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('player.noSearchResults')}</Text>
                 )}
             </View>
         </BottomSheet>

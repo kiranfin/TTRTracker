@@ -3,14 +3,13 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Avatar } from '@/src/components/Avatar';
 import { Badge } from '@/src/components/Badge';
+import { Card } from '@/src/components/Card';
 import { ClubLogo } from '@/src/components/ClubLogo';
-import { DeltaPill } from '@/src/components/Delta';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { formatRank } from '@/src/features/rankings/utils';
-import type { PlayerRanks, PlayerRatingSource } from '@/src/types/tttracker';
-import { numeric, typography } from '@/src/theme/typography';
-import { formatDate } from '@/src/utils/normalizers';
+import type { PlayerRanks } from '@/src/types/tttracker';
+import { typeStyles } from '@/src/theme/typography';
 import { styles } from '../styles';
 
 type PlayerHeaderProps = {
@@ -18,12 +17,8 @@ type PlayerHeaderProps = {
   clubName?: string;
   clubOrganization?: string;
   clubNumber?: string;
-  ttr?: number;
-  ttrDate?: string;
-  ttrSource?: PlayerRatingSource;
-  // Plätze in den Ranglisten. Nur mit eingeschaltetem Badge und bekanntem Platz gesetzt.
+  // Places in the rankings. Only set when the badge is switched on and the place is known.
   ranks?: PlayerRanks | null;
-  monthlyDelta?: number;
   loading: boolean;
   claimLoading?: boolean;
   onOpenClub?: () => void;
@@ -31,18 +26,21 @@ type PlayerHeaderProps = {
   onShowInRanking?: () => void;
 };
 
-// Avatar, Name und Vereinslink, darunter der TTR groß mit Stand-Datum und Änderung der letzten 30 Tage.
-// Ist noch gar kein Ich-Profil gesetzt, steht darunter ein Hinweislink zum Festlegen.
+const AVATAR_SIZE = 64;
+const CLUB_LOGO_SIZE = 20;
+const ICON_SIZE = 16;
+const HIT_SLOP = { top: 8, bottom: 8 };
+
+/**
+ * Avatar, name and club link, below them the rank badges that open a small panel with all places.
+ * While no own profile is set, a hint link offers to make this player the own profile.
+ */
 export function PlayerHeader({
   name,
   clubName,
   clubOrganization,
   clubNumber,
-  ttr,
-  ttrDate,
-  ttrSource,
   ranks,
-  monthlyDelta,
   loading,
   claimLoading,
   onOpenClub,
@@ -70,13 +68,15 @@ export function PlayerHeader({
       ].filter((row) => row.show)
       : [];
 
+  const showRanks = !loading && ranks && ranks.germany !== null;
+
   return (
       <View style={styles.profileHead}>
         <View style={styles.profileIdentity}>
-          <Avatar name={name} size={60} tone="accent" />
+          <Avatar name={name} size={AVATAR_SIZE} tone="accent" />
 
           <View style={styles.profileIdentityText}>
-            <Text style={[typography.heading, { color: colors.text }]} numberOfLines={2}>
+            <Text accessibilityRole="header" style={[typeStyles.h2, { color: colors.ink }]} numberOfLines={2}>
               {name}
             </Text>
 
@@ -84,17 +84,17 @@ export function PlayerHeader({
                 accessibilityRole="link"
                 disabled={!onOpenClub}
                 onPress={onOpenClub}
-                hitSlop={{ top: 8, bottom: 8 }}
+                hitSlop={HIT_SLOP}
                 style={styles.clubLink}
             >
-              <ClubLogo organization={clubOrganization} clubNumber={clubNumber} size={20} fallback="none" />
+              <ClubLogo organization={clubOrganization} clubNumber={clubNumber} size={CLUB_LOGO_SIZE} fallback="none" />
               <Text
-                  style={[typography.metaStrong, styles.clubLinkText, { color: onOpenClub ? colors.primary : colors.mutedText }]}
+                  style={[typeStyles.bodySm, styles.clubLinkText, { color: onOpenClub ? colors.accentInk : colors.inkMuted }]}
                   numberOfLines={1}
               >
                 {clubName ?? t('entities.clubUnknown')}
               </Text>
-              {onOpenClub ? <Ionicons name="chevron-forward" size={15} color={colors.primary} /> : null}
+              {onOpenClub ? <Ionicons name="chevron-forward" size={ICON_SIZE} color={colors.accentInk} /> : null}
             </Pressable>
           </View>
         </View>
@@ -104,62 +104,43 @@ export function PlayerHeader({
                 accessibilityRole="button"
                 disabled={claimLoading}
                 onPress={onClaimProfile}
-                hitSlop={{ top: 8, bottom: 8 }}
+                hitSlop={HIT_SLOP}
                 style={({ pressed }) => [styles.claimLink, { opacity: pressed ? 0.6 : 1 }]}
             >
-              <Ionicons name="person-outline" size={15} color={colors.mutedText} />
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('player.claimQuestion')}</Text>
-              <Text style={[typography.metaStrong, { color: colors.primary }]}>{t('player.claimAction')}</Text>
-              {claimLoading ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+              <Ionicons name="person-outline" size={ICON_SIZE} color={colors.inkMuted} />
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('player.claimQuestion')}</Text>
+              <Text style={[typeStyles.bodySm, styles.strong, { color: colors.accentInk }]}>{t('player.claimAction')}</Text>
+              {claimLoading ? <ActivityIndicator size="small" color={colors.accent} /> : null}
             </Pressable>
         ) : null}
 
-        {!loading ? (
-            <View style={styles.ttrRow}>
-              <View style={styles.ttrValueBlock}>
-                <Text style={[typography.label, { color: colors.mutedText }]}>
-                  {ttrDate ? t('player.ttrAsOf', { date: formatDate(ttrDate) }) : 'TTR'}
-                </Text>
-                <Text style={[numeric.hero, { color: colors.text }]}>{ttr !== undefined ? ttr : '–'}</Text>
-                {ttr !== undefined && ttrSource && ttrSource !== 'official' ? (
-                    <Badge>{t(`player.ratingSource.${ttrSource}`)}</Badge>
-                ) : null}
+        {showRanks ? (
+            <View style={styles.badgeRow}>
+              <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('player.rankBadgeLabel', { rank: formatRank(ranks.germany, language) })}
+                  accessibilityState={{ expanded: ranksOpen }}
+                  onPress={() => setRanksOpen((open) => !open)}
+                  hitSlop={HIT_SLOP}
+                  style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+              >
+                <Badge tone="accent" icon={ranksOpen ? 'chevron-up' : 'podium-outline'}>
+                  {t('player.rankBadge', { rank: formatRank(ranks.germany, language) })}
+                </Badge>
+              </Pressable>
 
-                {ranks && ranks.germany !== null ? (
-                    <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={t('player.rankBadgeLabel', { rank: formatRank(ranks.germany, language) })}
-                        accessibilityState={{ expanded: ranksOpen }}
-                        onPress={() => setRanksOpen((open) => !open)}
-                        hitSlop={{ top: 8, bottom: 8 }}
-                        style={({ pressed }) => [
-                          styles.rankBadge,
-                          { backgroundColor: colors.primarySoft, borderColor: colors.primarySoftBorder, opacity: pressed ? 0.7 : 1 },
-                        ]}
-                    >
-                      <Ionicons name="podium-outline" size={14} color={colors.primary} />
-                      <Text style={[typography.metaStrong, { color: colors.primary }]}>
-                        {t('player.rankBadge', { rank: formatRank(ranks.germany, language) })}
-                      </Text>
-                      <Ionicons name={ranksOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.primary} />
-                    </Pressable>
-                ) : null}
-              </View>
-
-              {typeof monthlyDelta === 'number' ? (
-                  <View style={styles.ttrDelta}>
-                    <DeltaPill value={monthlyDelta} suffix={t('home.in30Days')} />
-                  </View>
+              {ranks.club !== null && ranks.clubSize > 0 ? (
+                  <Badge>{`${t('player.rankClub')} ${t('player.rankClubOf', { rank: ranks.club, size: ranks.clubSize })}`}</Badge>
               ) : null}
             </View>
         ) : null}
 
         {!loading && ranksOpen && rankRows.length > 0 ? (
-            <View style={[styles.rankPanel, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Card style={styles.rankPanel}>
               {rankRows.map((row) => (
                   <View key={row.label} style={styles.rankPanelRow}>
-                    <Text style={[typography.body, { color: colors.mutedText }]}>{row.label}</Text>
-                    <Text style={[numeric.row, { color: colors.text }]}>{row.value}</Text>
+                    <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{row.label}</Text>
+                    <Text style={[typeStyles.numRow, { color: colors.ink }]}>{row.value}</Text>
                   </View>
               ))}
 
@@ -167,14 +148,14 @@ export function PlayerHeader({
                   <Pressable
                       accessibilityRole="link"
                       onPress={onShowInRanking}
-                      hitSlop={{ top: 8, bottom: 8 }}
+                      hitSlop={HIT_SLOP}
                       style={({ pressed }) => [styles.rankPanelLink, { opacity: pressed ? 0.6 : 1 }]}
                   >
-                    <Text style={[typography.metaStrong, { color: colors.primary }]}>{t('player.rankShowInRanking')}</Text>
-                    <Ionicons name="chevron-forward" size={15} color={colors.primary} />
+                    <Text style={[typeStyles.bodySm, styles.strong, { color: colors.accentInk }]}>{t('player.rankShowInRanking')}</Text>
+                    <Ionicons name="chevron-forward" size={ICON_SIZE} color={colors.accentInk} />
                   </Pressable>
               ) : null}
-            </View>
+            </Card>
         ) : null}
       </View>
   );

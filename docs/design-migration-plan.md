@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batch 1 (Home) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home) and 2 (Player) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -170,6 +170,14 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
    `displayName`.
 2. **Player** `app/(tabs)/player/[nuid].tsx`, `src/features/player-details/**` → `Player.dc.html`
    (own profile uses ScoreboardCard; others a surface TTR card with source badge).
+   **Done.** Header is back, share and star; the identity block has rank badges (Germany place,
+   place in club) with the existing rank panel; `PlayerTtrCard` (new) is the scoreboard for the own
+   profile and a surface card otherwise, with the source badge (Offiziell / Öffentlicher Wert /
+   Geschätzt) and the compare button (moved from the header). History rows are `ListRow`s with
+   `DateBlock`, expanded matches show the S/N/U marker; the league filter is a `Chip`. The chart
+   lost its value bubble and area fill (the TTR is on the card above). Not taken from the mockup:
+   the TTR-Rechner button (the calculator needs both ratings, it stays reachable from the compare
+   screen) and the always visible search field (the existing search toggle stays).
 3. **Compare** `player/player-compare.tsx`, `src/features/player-compare/**` → `Compare.dc.html`
    (user side `accent`, opponent `rival`).
 4. **Calculator** `player/ttr-calculator.tsx`, `src/features/ttr-calculator/**` → `Calculator.dc.html`.
