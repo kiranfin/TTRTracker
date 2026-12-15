@@ -137,7 +137,7 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
 
 - Design system: [TT Tracker Design System](https://claude.ai/artifact/W3Avp2M7NwaGTem4gsz9TQ)
   (Claude Design System artifact). It is the source of truth for tokens and component design.
-  Status: migrated (phases 1 to 5 of the app; the widgets in Phase 6 are still open). Decided: type
+  Status: migrated (app and widgets). Decided: type
   pairing Barlow Semi Condensed + Barlow; seven accent presets **in addition to** the free color
   picker; scoreboard dark in both themes. Plan and per-phase status:
   [docs/design-migration-plan.md](docs/design-migration-plan.md). All screens and shared components

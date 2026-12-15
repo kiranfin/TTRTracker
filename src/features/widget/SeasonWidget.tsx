@@ -12,6 +12,7 @@ import { FONT, getSurface, type Surface } from './ui/theme';
 
 type Props = {
   env: WidgetEnv;
+  dark: boolean;
   width: number;
   height: number;
 };
@@ -37,9 +38,9 @@ function getStreakText(env: WidgetEnv, season: WidgetSeason) {
   return env.t(streak.kind === 'w' ? 'widget.streakWins' : 'widget.streakLosses', { n: streak.count });
 }
 
-export function SeasonWidget({ env, width, height }: Props) {
+export function SeasonWidget({ env, dark, width, height }: Props) {
   const { snapshot, t } = env;
-  const s: Surface = getSurface('accent', false, env.accent, env.foreground);
+  const s: Surface = getSurface('board', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const click = getProfileClick(snapshot);
   const problem = getMeProblem(env);

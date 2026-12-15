@@ -10,7 +10,7 @@
 | 3 Screens, feature by feature | done: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings), 11 (Onboarding) and 12 (What's new, Changelog), 13 (Events, Legal) and 14 (Account flows) done |
 | 4 States and motion pass | done, see "Phase 4 as built" |
 | 5 Cleanup | done, see "Phase 5 as built" |
-| 6 Widgets | open |
+| 6 Widgets | done, see "Phase 6 as built" |
 
 ## Context
 
@@ -353,6 +353,24 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
 design system: TTR and season widgets on `board`, the others on `surface`; Barlow in widgets
 only if `react-native-android-widget` supports custom fonts, else keep the system font. Preview
 via the debug Widget-Vorschau (`WidgetPreview.dc.html`).
+
+### Phase 6 as built
+
+- `src/features/widget/ui/theme.ts` no longer has a palette of its own. `getSurface(kind, dark, accent)` has two
+  kinds: `board` (TTR, combo and season widgets, scoreboard tokens `board`, `onBoard`, `boardMuted`, `boardLine`,
+  `boardAccent`, `boardPositive`, `boardNegative`, `boardLive`) and `surface` (next match, table, favorites,
+  shortcuts and the goal widget: `surface`, `ink`, `inkMuted`, `line`, accent tokens derived with
+  `deriveAccentTokens`, `positive`, `negative`, `live`). The old accent colored widget background is gone: the
+  user's accent now only appears as text, buttons and bars on the plain surface.
+- Every widget has a light and a dark version (`renderWidget` builds both for all eight; the board differs
+  between the themes). `WidgetEnv.foreground` was removed.
+- Font: the widget library takes a system font, so the widgets keep it (sizes come from `FONT`). Barlow is not
+  used in widgets.
+- The widget config screen uses `typeStyles`; the dev preview keeps its wallpaper colors as simulation.
+- Tests: `ui/theme.test.ts` checks the token mapping and the contrast of text and accent text on both surfaces for
+  a preset, a very light and a very dark accent.
+- Not verified on a device or launcher: please check each widget in light and dark on the home screen (the debug
+  Widget-Vorschau shows all sizes).
 
 ## Verification
 

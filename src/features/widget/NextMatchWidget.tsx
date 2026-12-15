@@ -83,7 +83,7 @@ function MessageView({ env, s, layout, view }: { env: WidgetEnv; s: Surface; lay
 }
 
 export function NextMatchWidget({ env, dark, width, height }: Props) {
-  const s = getSurface('neutral', dark, env.accent, env.foreground);
+  const s = getSurface('surface', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const view = getNextMatchView(env);
 

@@ -256,7 +256,7 @@ function ListView({ env, s, layout, lines }: { env: WidgetEnv; s: Surface; layou
 }
 
 export function FavoritesWidget({ env, dark, width, height }: Props) {
-  const s = getSurface('neutral', dark, env.accent, env.foreground);
+  const s = getSurface('surface', dark, env.accent);
   const layout = getWidgetLayout(width, height);
 
   // Ohne Favoriten gibt es nichts zu ordnen, auch wenn der eigene Wert da ist

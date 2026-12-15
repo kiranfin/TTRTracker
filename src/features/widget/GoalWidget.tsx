@@ -12,6 +12,7 @@ import { FONT, getSurface } from './ui/theme';
 
 type Props = {
   env: WidgetEnv;
+  dark: boolean;
   width: number;
   height: number;
 };
@@ -42,9 +43,9 @@ function getPaceMonth(env: WidgetEnv, remaining: number, delta30: number | undef
   return reached.toLocaleDateString(localeFor(env.language), { month: 'long', year: sameYear ? undefined : 'numeric' });
 }
 
-export function GoalWidget({ env, width, height }: Props) {
+export function GoalWidget({ env, dark, width, height }: Props) {
   const { snapshot, t, goal } = env;
-  const s = getSurface('accent', false, env.accent, env.foreground);
+  const s = getSurface('surface', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const profile = getProfileClick(snapshot);
   const settings = getSettingsClick(snapshot);

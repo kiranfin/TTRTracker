@@ -256,7 +256,7 @@ function WindowView({
 
 export function TableWidget({ env, dark, width, height }: Props) {
   const { t, tableTeam, table } = env;
-  const s = getSurface('neutral', dark, env.accent, env.foreground);
+  const s = getSurface('surface', dark, env.accent);
   const layout = getWidgetLayout(width, height);
 
   // Noch keine Mannschaft gewählt (zum Beispiel nach dem Hinzufügen ohne Einstellung)

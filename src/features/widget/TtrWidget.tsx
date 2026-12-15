@@ -27,6 +27,7 @@ import { FONT, PAD_H, PAD_H_ONE_ROW, getSurface, type Surface } from './ui/theme
 
 type Props = {
   env: WidgetEnv;
+  dark: boolean;
   width: number;
   height: number;
 };
@@ -101,9 +102,9 @@ function RecentRows({ env, s, entries, click }: { env: WidgetEnv; s: Surface; en
   );
 }
 
-export function TtrWidget({ env, width, height }: Props) {
+export function TtrWidget({ env, dark, width, height }: Props) {
   const { snapshot, t } = env;
-  const s = getSurface('accent', false, env.accent, env.foreground);
+  const s = getSurface('board', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const click = getClick(snapshot);
 

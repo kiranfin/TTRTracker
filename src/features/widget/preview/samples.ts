@@ -1,6 +1,5 @@
 import { createTranslator } from '@/src/features/notifications/texts';
 import type { AppLanguage } from '@/src/i18n';
-import { getReadableTextColor } from '@/src/theme/colorUtils';
 import { DEFAULT_SHORTCUTS, type ShortcutTarget, type TableTeamRef } from '../config';
 import type { WidgetEnv } from '../env';
 import type { WidgetFavoritePlayer } from '../favorites';
@@ -347,7 +346,6 @@ export function buildSampleEnv(widget: string, state: PreviewState, options: { a
     t: createTranslator(options.language),
     language: options.language,
     accent: options.accent,
-    foreground: getReadableTextColor(options.accent),
     // Der Zustand "live" ist ein verfolgtes Spiel, "running" läuft ohne Verfolgen
     followedIds: state === 'live' ? ['m1'] : state === 'test' ? ['sim-1'] : [],
     // Ohne Ziel zeigt das Widget die Aufforderung, das "erreicht" Ziel liegt unter dem Wert
