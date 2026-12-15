@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match) and 10 (Settings) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings) and 11 (Onboarding) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -264,6 +264,14 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
     its own change) and `AccountSheet`, `DebugSheet`, `MeClubSheet` keep their layout (only tokens).
 11. **Onboarding** `src/features/onboarding/**` → `Onboarding.dc.html` (accent swatches reuse
     the presets component; hex in `useOnboarding.ts`).
+    **Done.** `AccentPresets` moved from the settings feature to `src/components` and is shared; without
+    `onSelectCustom` it has no "Eigene" tile (the color wheel stays in the settings), so the welcome page
+    offers the seven presets and saves a preset's light color. The eight old hex swatches in
+    `useOnboarding.ts` are gone. The screen has the app icon, "Willkommen bei" and the 36 px app name, h4
+    section titles, the profile rows as `Avatar` rows with a green "Ausgewählt" `Badge` once chosen, the
+    myTischtennis card with a tonal `Button` (connected: badge instead of the button) and a sticky
+    footer with the primary button, "Überspringen" (only while nothing is chosen) and the disclaimer
+    with the privacy link. Tests render the screen with a mocked hook.
 12. **What's new / Changelog** `src/features/changelog/**`, `changelog.tsx` →
     `WhatsNew.dc.html`, `Changelog.dc.html`.
 13. **Events** `events.tsx`, `event/[id].tsx` → `Events.dc.html`, `EventDetail.dc.html`;

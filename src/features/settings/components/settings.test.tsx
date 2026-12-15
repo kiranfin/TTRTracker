@@ -1,10 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
+import { AccentPresets } from '@/src/components/AccentPresets';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import type { SettingsController } from '../hooks/useSettings';
-import { AccentPresets } from './AccentPresets';
 import { ConnectionsSection } from './ConnectionsSection';
 import { ProfileSection } from './ProfileSection';
 import { SystemSection } from './SystemSections';

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import ColorPicker, { HueCircular, Panel1, Preview } from 'reanimated-color-picker';
+import { AccentPresets } from '@/src/components/AccentPresets';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { CUSTOM_ACCENT_SWATCHES, findAccentPreset, normalizeAccent } from '@/src/theme/accents';
@@ -11,7 +12,7 @@ import { radius, space } from '@/src/theme/spacing';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typeStyles } from '@/src/theme/typography';
 import type { SettingsController } from '../hooks/useSettings';
-import { AccentPresets } from './AccentPresets';
+
 
 type SheetProps = {
   settings: SettingsController;
