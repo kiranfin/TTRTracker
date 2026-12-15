@@ -13,7 +13,8 @@ import { Screen } from '@/src/components/Screen';
 import { LegalSheet } from '@/src/features/legal/components';
 import { styles } from '@/src/features/onboarding/styles';
 import { onboardingAccentSwatches, useOnboarding } from '@/src/features/onboarding/useOnboarding';
-import { getReadableTextColor, normalizeHexColor } from '@/src/features/settings/utils';
+import { normalizeAccent } from '@/src/theme/accents';
+import { getReadableTextColor } from '@/src/theme/colorUtils';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { typography } from '@/src/theme/typography';
@@ -33,7 +34,7 @@ export function OnboardingScreen({ onFinished }: OnboardingScreenProps) {
     const insets = useSafeAreaInsets();
     const onboarding = useOnboarding(onFinished);
     const [legalOpen, setLegalOpen] = useState(false);
-    const selectedAccent = normalizeHexColor(onboarding.accent);
+    const selectedAccent = normalizeAccent(onboarding.accent);
     const hasSelection = onboarding.hasPlayer || Boolean(onboarding.clubName);
 
     function renderIcon(name: AppIconName) {

@@ -7,7 +7,9 @@ import { Button } from '@/src/components/Button';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { SettingsController } from '../hooks/useSettings';
 import { styles } from '../styles';
-import { accentSwatches, getReadableTextColor, normalizeHexColor } from '../utils';
+import { normalizeAccent } from '@/src/theme/accents';
+import { getReadableTextColor } from '@/src/theme/colorUtils';
+import { accentSwatches } from '../utils';
 
 type SheetProps = {
   settings: SettingsController;
@@ -43,8 +45,8 @@ export function AccentSheet({ settings, visible, onClose }: SheetProps) {
 
             <View style={styles.swatchGrid}>
               {accentSwatches.map((swatch) => {
-                const normalizedSwatch = normalizeHexColor(swatch);
-                const selected = normalizeHexColor(draftAccent) === normalizedSwatch;
+                const normalizedSwatch = normalizeAccent(swatch);
+                const selected = normalizeAccent(draftAccent) === normalizedSwatch;
 
                 return (
                     <Pressable

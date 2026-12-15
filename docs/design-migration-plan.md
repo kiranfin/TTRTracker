@@ -1,0 +1,208 @@
+# Design migration plan: TT Tracker app to the new design system
+
+## Status
+
+| Phase | State |
+| --- | --- |
+| 0 Setup (baseline, version 1.1.0) | done |
+| 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
+| 2 Core components | open |
+| 3 Screens, feature by feature | open |
+| 4 States and motion pass | open |
+| 5 Cleanup | open |
+| 6 Widgets | open |
+
+## Context
+
+The TT Tracker app (`TTRTracker/`, Expo SDK 54, RN 0.81) gets a new visual design. A design system
+and mockups of every screen were made and approved step by step:
+
+- **Design system** (source of truth for tokens and components): TT Tracker Design System,
+  slug `eb26a07b-9dd3-4d17-8284-eb167cab4843`. Read `project/README.md` (brand book) and
+  `project/tokens.json` with the artifact `read_file` tool; component guidelines are in
+  `project/components/<Name>/README.md`, styles in `project/components/bundle.css`.
+- **Screen mockups** (target layout per screen): TT Tracker Screens,
+  slug `08a943b7-7df8-4018-8508-3a9ce784fc0c`. One artboard per screen, e.g.
+  `project/Main.dc.html` (Start), `project/Player.dc.html`, `project/Settings.dc.html`.
+  Each has a Theme tweak (light/dark). The artifacts are the only copy.
+
+### Decisions already made (do not ask again)
+
+| Topic | Decision |
+| --- | --- |
+| Type | Option A: **Barlow Semi Condensed** (`display`: headings, all numbers) + **Barlow** (`text`) |
+| Scoreboard | Dark navy `board` surface in **both** themes (own TTR hero, live match report, calculator total, TTR and season widgets). Other players' TTR uses a normal `surface` card |
+| Accent | 7 tuned presets **plus** the free color picker ("Eigene"). No feature is removed |
+| Presets | Tischblau `#1a5cd6`/`#5b9bff`, Hallengrün `#11753a`/`#4fd987`, Pink `#b8216b`/`#ff7ab8`, Violett `#6d3fd1`/`#a98bff`, Petrol `#0b6f7c`/`#4cc7d6`, Graphit `#3d4a5f`/`#a9b6cb`, Orange `#c2410c`/`#ff8f5a` (light/dark) |
+| Old accents | Only exact old preset values are migrated: `#2563eb`→Tischblau, `#0f766e`→Petrol, `#7c3aed`→Violett, `#ea580c`→Orange, legacy `green #16a34a`→Hallengrün, `pink #db2777`→Pink. Every other saved custom color stays unchanged |
+| Kept features | Free accent picker, background image, light/dark/system, events widget, rank badges, all notification settings, debug section |
+| Widgets | Not part of the app migration; separate last phase (Phase 6) |
+| Version | **1.1.0** (MINOR, approved). New entry in `src/features/changelog/data.ts`, type `design` |
+
+Note: the design system's AccentPresets README says saved custom colors are never mapped to a
+preset. The decision above wins (exact old preset values are mapped), the README needs a fix.
+
+## Ground rules for every phase (from `AGENTS.md`)
+
+- Never commit, stage or push. End each phase with a commit message (English, title + 1 to 3 bullets).
+- Ask before new dependencies other than the font swap (implied by option A, but name it).
+- English for comments and docs; rewrite German comments in code you touch.
+- Files under ~300 lines; split large files you touch (`app/(tabs)/settings.tsx` is 713 lines).
+- No dead code: when a token or component is replaced, delete the old one in the same phase
+  or, for aliases, at the latest in Phase 5.
+- After each phase: `npx tsc --noEmit`, `npm run lint`, `npm test` must pass; report results.
+- Use `AppDialog`, never system alerts.
+
+## Phase 0: Setup
+
+1. Read both artifacts (README, tokens.json, the artboards of the screens in the next phase).
+2. Baseline: run typecheck, lint, tests; note results.
+3. Bump to **1.1.0**: `package.json`, `package-lock.json` (`version` and `packages[""].version`),
+   `app.config.js` `expo.version`, and a new newest entry in `src/features/changelog/data.ts`
+   (`version: '1.1.0'`, `date: ''`, item type `design`).
+
+## Phase 1: Theme foundation (tokens, colors, accent, type)
+
+Goal: the full token set in code, with the old API still working, so screens can move one by one.
+
+**Colors** (`src/theme/`):
+
+- `tokens.ts`: light and dark palettes with the design system names in camelCase.
+- Accent dependent tokens `accent, onAccent, accentSoft, accentInk, focus`, derived per theme:
+  presets use the tuned light/dark pair; custom colors keep the pick in light and use a lightened
+  variant in dark; `onAccent` is white or dark ink; `accentInk` is adjusted until it reads well on
+  `surface` and `accentSoft`; `accentSoft` is a mix with `surface`.
+- One color utility module: `colorUtils.ts`. Copies in `ThemeProvider.tsx` and
+  `features/settings/utils.ts` are deleted.
+- `accents.ts`: the 7 presets and `migrateLegacyAccent`. `DEFAULT_ACCENT` is Tischblau.
+- `ThemeProvider`: migrates the saved accent once, exposes `colors` with the new keys and the old
+  keys as aliases (removed in Phase 5).
+
+**Typography** (`typography.ts`): Barlow (400 to 700) and Barlow Semi Condensed (500 to 700),
+design system style names (`h1` to `h6`, `bodyLg`, `body`, `bodyStrong`, `bodySm`, `label`,
+`caption`, `overline`, `numDisplay`, `numXl`, `numLg`, `numMd`, `numRow`), `font()` and
+`displayFont()`. Old `typography` / `numeric` keys stay as aliases until Phase 5.
+
+**Spacing, radius, sizes, elevation** (`spacing.ts`): `space`, `radius`, `size`, `getElevation`;
+old `spacing` keys stay as aliases until Phase 5.
+
+**Tests**: accent derivation contrast for all presets and random custom colors in both themes,
+legacy migration table, palette contrast, ThemeProvider migration.
+
+Done when: app looks almost unchanged (aliases), tokens exist, tests pass.
+
+### Phase 1 as built
+
+- New: `tokens.ts`, `accents.ts`, `accentTokens.ts` (derivation), `colors.ts` (`createColors`,
+  `AppColors`, legacy alias block), tests `accents.test.ts`, `ThemeProvider.test.tsx`.
+- `useTheme()` also returns `elevation` (`raised`, `overlay` styles for the current theme).
+- The accent migration runs once, guarded by the storage key `tttracker.accentMigrated.v2`, so a
+  custom pick of an old preset value later is not remapped on the next start.
+- `accentInk` aims for 6:1 on `surface` and `accentSoft` (minimum 4.5:1 is tested); with that,
+  Tischblau lands close to, not exactly on, the reference values `#174fb5` / `#8fb8ff`.
+- `@expo-google-fonts/inter` was removed together with the font swap, because nothing uses it any
+  more.
+- Settings and onboarding still show the old swatch list; the preset UI comes in Phase 3, batches
+  10 and 11.
+
+## Phase 2: Core components (`src/components/`)
+
+Restyle every shared component to its design system counterpart (README in the artifact under
+`project/components/<Name>/README.md`). Only tokens, no literals. Keep props stable where
+possible so screens keep compiling.
+
+| Code component | Design system reference | Notes |
+| --- | --- | --- |
+| `Button.tsx`, `ActionButton.tsx` | Button | primary/secondary/outline/ghost/destructive, 44 px, `radius.sm`, pressed scale .98 + 86% opacity, loading spinner. Merge ActionButton into Button if it is a variant |
+| `Card.tsx`, `ListGroup.tsx`, `ListRow.tsx` | Card, ListRow | hairline `line`, no shadow; row min 60 px with subtitle; divider inset 72 px with leading |
+| `ScreenHeader.tsx` | ScreenHeader | large (h1, tab roots) and compact (title 17/22, back + actions) |
+| `AppTabBar.tsx` | TabBar | floating pill bar, `surface`, `radius.lg`, `elevation.raised`, active pill `accentSoft` + filled icon |
+| `SegmentedTabs.tsx` | SegmentedControl | `surfaceSunken` track, selected `surface` |
+| `Chip.tsx`, `Badge.tsx` | Chip, Badge | badge tones accent/pos/neg/warn/live; live badge with pulsing dot |
+| `Avatar.tsx`, `ClubLogo.tsx` | Avatar | `accentSoft`/neutral; club variant rounded square |
+| `SearchInput.tsx` | SearchField | |
+| `BottomSheet.tsx`, `AppDialog.tsx`, `ContactActionSheet.tsx`, pickers | BottomSheet, Dialog, ActionMenu | `radius.xl` top, `scrim`, `elevation.overlay` |
+| `EmptyState.tsx`, `SkeletonRow.tsx` | EmptyState, ErrorState, Skeleton | |
+| `DataFreshness.tsx`, `Delta.tsx`, `Sparkline.tsx`, `StatStrip.tsx`, `DateBlock.tsx`, `MatchRow.tsx`, `MatchHighlightCard.tsx` | DataFreshness, DeltaPill, Sparkline, StatStrip, DateBlock, MatchRow, LiveScore | delta always with sign or arrow, real minus `−` |
+| `SectionHeader.tsx`, `Breadcrumb.tsx`, `StarButton.tsx`, `Screen.tsx` | SectionHeader, Breadcrumb, IconButton | `Screen` keeps the background image overlay; overlay color from `canvas` at 78% |
+
+New components (only those the screens need): `ScoreboardCard` (the `board` surface with label,
+big number, delta, sparkline, stat row, freshness; used by Home hero, Match hero, Calculator
+total), `Banner` (info/warn/error/ok), `TextField` (label, helper, error), `Switch` row
+(today's switches), `LeagueTable` (zones with legend). Each new component gets a render test
+like `Delta.test.tsx`.
+
+Done when: all components use tokens only; the drift check below shows no literals in
+`src/components`.
+
+## Phase 3: Screens, feature by feature
+
+Order (one batch each, typecheck/lint/test after each, commit message per batch). For each
+screen: open its artboard in the Screens canvas, match layout, spacing, type and states
+(loading Skeleton, EmptyState, ErrorState/Banner), remove `fontSize`/hex literals in its
+`styles.ts`, switch to new color keys.
+
+1. **Home** `app/(tabs)/index.tsx`, `src/features/home/**` → `Main.dc.html`
+   (ScoreboardCard hero, recent TTR events, Mein Verein card with live first, events card).
+2. **Player** `app/(tabs)/player/[nuid].tsx`, `src/features/player-details/**` → `Player.dc.html`
+   (own profile uses ScoreboardCard; others a surface TTR card with source badge).
+3. **Compare** `player/player-compare.tsx`, `src/features/player-compare/**` → `Compare.dc.html`
+   (user side `accent`, opponent `rival`).
+4. **Calculator** `player/ttr-calculator.tsx`, `src/features/ttr-calculator/**` → `Calculator.dc.html`.
+5. **Rankings** `rankings.tsx`, `src/features/rankings/**` → `Rankings.dc.html`.
+6. **Search** `search.tsx` → `Search.dc.html`; **Leagues** `leagues.tsx` → `Leagues.dc.html`;
+   **Region** `region/[region].tsx` → `Region.dc.html`; **Favorites** `favorites.tsx` → `Favorites.dc.html`.
+7. **Club** `club/[clubKey].tsx`, `src/features/club-details/**` → `Club.dc.html`
+   (hex literals in `club-details/styles.ts` and `CalendarPickerModal.tsx`).
+8. **Team** `team/[teamId].tsx` → `Team.dc.html`; **League** `league/[leagueKey].tsx` → `League.dc.html`.
+9. **Match** `match/[meetingId].tsx`, `src/features/match-details/**` → `Match.dc.html`
+   (ScoreboardCard live hero with `boardLive`, running game tinted `liveSoft`).
+10. **Settings** `app/(tabs)/settings.tsx` (split: 713 lines) + `src/features/settings/**` →
+    `Settings.dc.html` and `AccentSheet.dc.html`: accent row opens a sheet with the 7 presets
+    plus "Eigene" (today's swatch grid and picker stay inside); background image, theme,
+    language, widgets toggles, notifications, debug unchanged in function.
+11. **Onboarding** `src/features/onboarding/**` → `Onboarding.dc.html` (accent swatches reuse
+    the presets component; hex in `useOnboarding.ts`).
+12. **What's new / Changelog** `src/features/changelog/**`, `changelog.tsx` →
+    `WhatsNew.dc.html`, `Changelog.dc.html`.
+13. **Events** `events.tsx`, `event/[id].tsx` → `Events.dc.html`, `EventDetail.dc.html`;
+    **Legal** `legal.tsx` → `Legal.dc.html`.
+14. **Account flows** `app/mytt-connect.tsx`, `app/request-password-reset.tsx`,
+    `app/reset-password.tsx` → `MyttConnect.dc.html`, `RequestPasswordReset.dc.html`,
+    `ResetPassword.dc.html`. `widget-preview.tsx` only gets the new screen chrome here.
+
+## Phase 4: States and motion pass
+
+- Every data screen has loading (Skeleton in content shape), empty, error and success states.
+- Motion: 150 ms press/toggle, 250 ms sheets/segments, 400 ms entrance, easing
+  `cubic-bezier(0.2, 0, 0, 1)` (Reanimated `Easing.bezier`), spring for the tab pill, respect
+  reduced motion (`AccessibilityInfo.isReduceMotionEnabled`), haptic selection on tab and
+  segment changes (expo-haptics is installed).
+
+## Phase 5: Cleanup
+
+- Remove the color, typography and spacing aliases (`LegacyColors` in `src/theme/colors.ts`,
+  `typography` and `numeric` in `typography.ts`, `spacing` in `spacing.ts`); fix every remaining use.
+- Drift check returns nothing (see Verification).
+- Update `AGENTS.md` design section: status "migrated", token module paths, the rule
+  "screens use tokens only"; finish the 1.1.0 changelog entry.
+
+## Phase 6: Widgets (separate, after the app)
+
+`src/features/widget/ui/theme.ts` has its own palette (`NEUTRAL`, accent surface). Map it to the
+design system: TTR and season widgets on `board`, the others on `surface`; Barlow in widgets
+only if `react-native-android-widget` supports custom fonts, else keep the system font. Preview
+via the debug Widget-Vorschau (`WidgetPreview.dc.html`).
+
+## Verification
+
+- Per phase: `npx tsc --noEmit` (0 errors), `npm run lint` (0 problems), `npm test` (all pass).
+- Drift check (Python is not installed; use Grep): no `fontSize:` and no `'#rrggbb'` literals
+  outside `src/theme` and `src/features/widget` (baseline before Phase 1: 34 files with
+  `fontSize`, 8 files with hex: `ActionButton, Badge, ClubLogo, CalendarPickerModal,
+  club-details/styles, useOnboarding, settings/utils, app/(tabs)/settings.tsx`).
+- Run the app (`npx expo start`, dev client on Android) after Phase 1, 2 and each screen batch:
+  compare each screen with its artboard in light and dark (Theme tweak), with a preset accent
+  and an extreme custom accent (e.g. `#facc15`, `#111827`), and with a background image set.
+- Contrast: unit tests from Phase 1; spot-check text on `board`, `accentSoft`, `liveSoft`.
+- Accessibility: touch targets ≥44 px, labels on icon buttons, live state never by color alone.

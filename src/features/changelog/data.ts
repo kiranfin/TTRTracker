@@ -7,6 +7,17 @@ import type { ChangelogRelease } from './types';
 // trotzdem nach dem Release das echte Datum eintragen, damit es auch nach späteren Builds stimmt.
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: '1.1.0',
+    date: '',
+    items: [
+      {
+        type: 'design',
+        de: 'Neues Design: Anzeigetafel, Barlow, abgestimmte Farben',
+        en: 'New design: scoreboard, Barlow, tuned colors',
+      },
+    ],
+  },
+  {
     version: '1.0.2',
     date: '',
     items: [

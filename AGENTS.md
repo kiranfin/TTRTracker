@@ -137,16 +137,23 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
 
 - Design system: [TT Tracker Design System](https://claude.ai/artifact/W3Avp2M7NwaGTem4gsz9TQ)
   (Claude Design System artifact). It is the source of truth for tokens and component design.
-  Status: under review. Decided: type pairing Barlow Semi Condensed + Barlow; six accent
-  presets **in addition to** the free color picker. Open: scoreboard hero dark in the light
-  theme. The code in `src/theme` still has the previous values until the migration.
+  Status: approved, migration in progress. Decided: type pairing Barlow Semi Condensed +
+  Barlow; seven accent presets **in addition to** the free color picker; scoreboard dark in
+  both themes. Plan and per-phase status:
+  [docs/design-migration-plan.md](docs/design-migration-plan.md). The theme foundation
+  (Phase 1) is done; components and screens still use the old look through legacy aliases.
 - Screen mockups: [TT Tracker Screens](https://claude.ai/artifact/252sJg7BvY5GhJeKNx7Dpw)
   (Claude Design canvas, one artboard per app screen, light/dark via the Theme tweak). It is
   the target layout for the migration.
 - Never remove a user-facing feature during design work (free accent picker, background
   image, light/dark/system mode stay); the design system only adds options.
-- Tokens in code: `src/theme/` (`ThemeProvider.tsx` colors incl. user accent,
-  `typography.ts`, `spacing.ts`). Components: `src/components/`. Showcase: none yet.
+- Tokens in code: `src/theme/` (`tokens.ts` palettes, `accents.ts` presets and legacy accent
+  migration, `accentTokens.ts` accent derivation, `colors.ts` `createColors`,
+  `ThemeProvider.tsx`, `typography.ts`, `spacing.ts`, `colorUtils.ts` as the only color math).
+  Components: `src/components/`. Showcase: none yet.
+- Fonts: Barlow Semi Condensed (`displayFont`, headings and numbers) and Barlow (`font`).
+- Legacy aliases (`colors.background/card/text/primary...`, `typography`, `numeric`,
+  `spacing`) exist only until Phase 5 of the migration. New code uses the design system names.
 - Base library: none; components are custom on React Native primitives (Pressable, Text,
   View, reanimated). Screens import shared UI from `src/components/`, never re-create it.
 - Design skills: before handing back UI work, follow Impeccable (audit, then typeset /

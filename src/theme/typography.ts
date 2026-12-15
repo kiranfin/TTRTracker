@@ -1,56 +1,105 @@
 import type { TextStyle } from 'react-native';
 
-// Inter wird in app/_layout.tsx geladen. Jede Stärke ist eine eigene Familie,
-// deshalb nie fontWeight setzen, sondern immer font('700') o. ä. verwenden.
+// Barlow (text) and Barlow Semi Condensed (display: headings and all numbers) are loaded in app/_layout.tsx.
+// Every weight is its own font family, so never set fontWeight: use font('700') or displayFont('600').
 export const fontFamilies = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
-  extrabold: 'Inter_800ExtraBold',
+  text: {
+    regular: 'Barlow_400Regular',
+    medium: 'Barlow_500Medium',
+    semibold: 'Barlow_600SemiBold',
+    bold: 'Barlow_700Bold',
+  },
+  display: {
+    medium: 'BarlowSemiCondensed_500Medium',
+    semibold: 'BarlowSemiCondensed_600SemiBold',
+    bold: 'BarlowSemiCondensed_700Bold',
+  },
 } as const;
 
 export type FontWeightToken = '400' | '500' | '600' | '700' | '800' | '900';
 
-const familyByWeight: Record<FontWeightToken, string> = {
-  '400': fontFamilies.regular,
-  '500': fontFamilies.medium,
-  '600': fontFamilies.semibold,
-  '700': fontFamilies.bold,
-  '800': fontFamilies.extrabold,
-  '900': fontFamilies.extrabold,
+// Barlow has no heavier cut than bold in the app, so 800 and 900 resolve to bold.
+const textFamilyByWeight: Record<FontWeightToken, string> = {
+  '400': fontFamilies.text.regular,
+  '500': fontFamilies.text.medium,
+  '600': fontFamilies.text.semibold,
+  '700': fontFamilies.text.bold,
+  '800': fontFamilies.text.bold,
+  '900': fontFamilies.text.bold,
 };
 
+// The display face starts at medium, lighter weights resolve to medium.
+const displayFamilyByWeight: Record<FontWeightToken, string> = {
+  '400': fontFamilies.display.medium,
+  '500': fontFamilies.display.medium,
+  '600': fontFamilies.display.semibold,
+  '700': fontFamilies.display.bold,
+  '800': fontFamilies.display.bold,
+  '900': fontFamilies.display.bold,
+};
+
+/** Text face (Barlow) in the given weight. */
 export function font(weight: FontWeightToken = '400'): Pick<TextStyle, 'fontFamily'> {
-  return { fontFamily: familyByWeight[weight] };
+  return { fontFamily: textFamilyByWeight[weight] };
+}
+
+/** Display face (Barlow Semi Condensed) in the given weight: headings and numbers. */
+export function displayFont(weight: FontWeightToken = '600'): Pick<TextStyle, 'fontFamily'> {
+  return { fontFamily: displayFamilyByWeight[weight] };
 }
 
 export const tabularNums: Pick<TextStyle, 'fontVariant'> = {
   fontVariant: ['tabular-nums'],
 };
 
-export const typography = {
-  titleLarge: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6, ...font('800') },
-  title: { fontSize: 22, lineHeight: 28, letterSpacing: -0.3, ...font('800') },
-  heading: { fontSize: 26, lineHeight: 32, letterSpacing: -0.5, ...font('800') },
-  section: { fontSize: 17, lineHeight: 22, ...font('700') },
-  body: { fontSize: 15, lineHeight: 20, ...font('500') },
-  bodyStrong: { fontSize: 15, lineHeight: 20, ...font('600') },
-  meta: { fontSize: 13, lineHeight: 18, ...font('400') },
-  metaStrong: { fontSize: 13, lineHeight: 18, ...font('600') },
-  label: { fontSize: 12, lineHeight: 16, ...font('500') },
-  // Kleine graue Überschrift über Listen ("Spieler", "Oktober 2026")
-  groupLabel: { fontSize: 13, lineHeight: 18, ...font('700') },
-  caption: { fontSize: 11, lineHeight: 14, ...font('600') },
+/** Text styles of the design system. No letter spacing except `overline`. */
+export const typeStyles = {
+  h1: { fontSize: 32, lineHeight: 36, ...displayFont('700') },
+  h2: { fontSize: 26, lineHeight: 30, ...displayFont('700') },
+  h3: { fontSize: 22, lineHeight: 28, ...displayFont('600') },
+  h4: { fontSize: 19, lineHeight: 24, ...displayFont('600') },
+  h5: { fontSize: 17, lineHeight: 22, ...font('600') },
+  h6: { fontSize: 15, lineHeight: 20, ...font('600') },
+
+  bodyLg: { fontSize: 18, lineHeight: 26, ...font('400') },
+  body: { fontSize: 16, lineHeight: 24, ...font('400') },
+  bodyStrong: { fontSize: 16, lineHeight: 24, ...font('600') },
+  bodySm: { fontSize: 14, lineHeight: 20, ...font('400') },
+  label: { fontSize: 15, lineHeight: 18, ...font('600') },
+  caption: { fontSize: 12, lineHeight: 16, ...font('500') },
+  overline: { fontSize: 12, lineHeight: 16, letterSpacing: 0.72, textTransform: 'uppercase', ...font('600') },
+
+  // Numerals: display face with tabular figures, so columns and deltas line up.
+  numDisplay: { fontSize: 64, lineHeight: 64, ...displayFont('600'), ...tabularNums },
+  numXl: { fontSize: 40, lineHeight: 44, ...displayFont('600'), ...tabularNums },
+  numLg: { fontSize: 28, lineHeight: 32, ...displayFont('600'), ...tabularNums },
+  numMd: { fontSize: 20, lineHeight: 24, ...displayFont('600'), ...tabularNums },
+  numRow: { fontSize: 17, lineHeight: 22, ...displayFont('600'), ...tabularNums },
 } satisfies Record<string, TextStyle>;
 
-// Zahlen immer mit gleich breiten Ziffern, damit Spalten und Deltas sauber stehen.
+// Previous style names, mapped to the closest design system style.
+// Phase 5 of the design migration removes `typography` and `numeric`.
+export const typography = {
+  titleLarge: typeStyles.h2,
+  title: typeStyles.h3,
+  heading: typeStyles.h2,
+  section: typeStyles.h5,
+  body: typeStyles.body,
+  bodyStrong: typeStyles.bodyStrong,
+  meta: typeStyles.bodySm,
+  metaStrong: { ...typeStyles.bodySm, ...font('600') },
+  label: typeStyles.caption,
+  // Small grey heading above lists ("Spieler", "Oktober 2026")
+  groupLabel: { ...typeStyles.bodySm, ...font('600') },
+  caption: typeStyles.caption,
+} satisfies Record<string, TextStyle>;
+
 export const numeric = {
-  display: { fontSize: 56, lineHeight: 60, letterSpacing: -1.6, ...font('800'), ...tabularNums },
-  hero: { fontSize: 52, lineHeight: 56, letterSpacing: -1.5, ...font('800'), ...tabularNums },
-  large: { fontSize: 26, lineHeight: 32, ...font('800'), ...tabularNums },
-  stat: { fontSize: 20, lineHeight: 26, ...font('700'), ...tabularNums },
-  medium: { fontSize: 17, lineHeight: 22, ...font('700'), ...tabularNums },
-  row: { fontSize: 15, lineHeight: 20, ...font('700'), ...tabularNums },
-  small: { fontSize: 13, lineHeight: 18, ...font('600'), ...tabularNums },
+  display: typeStyles.numDisplay,
+  hero: typeStyles.numDisplay,
+  large: typeStyles.numLg,
+  stat: typeStyles.numMd,
+  medium: typeStyles.numRow,
+  row: typeStyles.numRow,
+  small: { ...typeStyles.bodySm, ...displayFont('600'), ...tabularNums },
 } satisfies Record<string, TextStyle>;
