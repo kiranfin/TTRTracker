@@ -1,41 +1,40 @@
-// src/theme/colorUtils.ts
+// Color helpers shared by the theme, the widgets and the background tasks.
+// This is the only place that parses hex colors or computes contrast.
 
-export const DEFAULT_ACCENT_COLOR = '#2563eb';
+const HEX_6 = /^#[0-9a-fA-F]{6}$/;
+const HEX_3 = /^#[0-9a-fA-F]{3}$/;
 
-const LEGACY_ACCENTS: Record<string, string> = {
-    default: '#f3f4f6',
-    blue: '#2563eb',
-    green: '#16a34a',
-    orange: '#ea580c',
-    pink: '#db2777',
-};
+const WHITE = '#ffffff';
+const BLACK = '#000000';
+// Dark text for light backgrounds.
+const DARK_INK = '#111827';
 
-export function normalizeHexColor(value?: string | null) {
-    if (!value) return DEFAULT_ACCENT_COLOR;
+/** Returns "#rrggbb" (lower case) for a 3 or 6 digit hex color, or null when the value is not one. */
+export function parseHexColor(value?: string | null): string | null {
+    const trimmed = value?.trim();
 
-    const trimmed = value.trim();
+    if (!trimmed) return null;
 
-    if (LEGACY_ACCENTS[trimmed]) {
-        return LEGACY_ACCENTS[trimmed];
-    }
-
-    if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
+    if (HEX_6.test(trimmed)) {
         return trimmed.toLowerCase();
     }
 
-    if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
-        const r = trimmed[1];
-        const g = trimmed[2];
-        const b = trimmed[3];
+    if (HEX_3.test(trimmed)) {
+        const [, r, g, b] = trimmed;
 
         return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
     }
 
-    return DEFAULT_ACCENT_COLOR;
+    return null;
+}
+
+/** Like `parseHexColor`, but returns `fallback` for anything that is not a hex color. */
+export function normalizeHexColor(value: string | null | undefined, fallback: string) {
+    return parseHexColor(value) ?? fallback;
 }
 
 function hexToRgb(hex: string) {
-    const normalized = normalizeHexColor(hex).replace('#', '');
+    const normalized = (parseHexColor(hex) ?? BLACK).replace('#', '');
 
     return {
         r: parseInt(normalized.slice(0, 2), 16),
@@ -72,11 +71,12 @@ export function getContrastRatio(colorA: string, colorB: string) {
     return (lighter + 0.05) / (darker + 0.05);
 }
 
+/** White or dark text, whichever reads better on `backgroundColor`. */
 export function getReadableTextColor(backgroundColor: string) {
-    const whiteContrast = getContrastRatio('#ffffff', backgroundColor);
-    const darkContrast = getContrastRatio('#111827', backgroundColor);
+    const whiteContrast = getContrastRatio(WHITE, backgroundColor);
+    const darkContrast = getContrastRatio(DARK_INK, backgroundColor);
 
-    return whiteContrast >= darkContrast ? '#ffffff' : '#111827';
+    return whiteContrast >= darkContrast ? WHITE : DARK_INK;
 }
 
 export function withAlpha(hex: string, alpha: number) {
@@ -90,8 +90,8 @@ function toHexChannel(value: number) {
 }
 
 /**
- * Mischt zwei Farben im sRGB Raum wie CSS `color-mix(in srgb, a ratio, b)`: `ratio` (0 bis 1) ist der Anteil von `a`,
- * der Rest kommt von `b`. Das Ergebnis ist "#rrggbb". Die Widgets brauchen das, weil sie kein color-mix kennen.
+ * Mixes two colors in sRGB like CSS `color-mix(in srgb, a ratio, b)`: `ratio` (0 to 1) is the share of `a`,
+ * the rest comes from `b`. The result is "#rrggbb". Widgets need this because they have no color-mix.
  */
 export function mixColors(a: string, b: string, ratio: number) {
     const weight = Math.min(1, Math.max(0, ratio));

@@ -1,95 +1,78 @@
 import { StyleSheet } from 'react-native';
-import { font } from '@/src/theme/typography';
+import { radius, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
+
+export const TEAM_LOGO_SIZE = 56;
+export const INFO_ICON_SIZE = 32;
+const POSITION_BADGE_SIZE = 36;
+const TEAM_PHOTO_ASPECT_RATIO = 16 / 9;
 
 export const styles = StyleSheet.create({
     content: {
-        paddingHorizontal: 16,
-        paddingTop: 4,
-        paddingBottom: 112,
-        gap: 18,
-    },
-    error: {
-        ...font('500'),
-        fontSize: 14,
-        lineHeight: 20,
+        paddingHorizontal: space[4],
+        paddingTop: space[1],
+        paddingBottom: TAB_BAR_CLEARANCE,
+        gap: space[5],
     },
     stack: {
-        gap: 18,
+        gap: space[5],
     },
     section: {
-        gap: 8,
+        gap: space[2],
     },
-
     teamHead: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 14,
+        gap: space[4],
     },
     teamHeadText: {
         flex: 1,
         minWidth: 0,
-        gap: 4,
+        gap: space[1],
     },
-    actionRow: {
-        flexDirection: 'row',
-        gap: 8,
-    },
-
-    warningCard: {
-        padding: 14,
-    },
-    sectionHeaderCompact: {
+    headLink: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
+        gap: space[1],
+        alignSelf: 'flex-start',
+        maxWidth: '100%',
+        minHeight: space[6],
     },
-    warningText: {
-        flex: 1,
-        fontSize: 13,
-        lineHeight: 18,
-        ...font('500'),
+    headLinkText: {
+        flexShrink: 1,
     },
-
     imageCard: {
         overflow: 'hidden',
     },
     teamImage: {
         width: '100%',
-        aspectRatio: 16 / 9,
+        aspectRatio: TEAM_PHOTO_ASPECT_RATIO,
     },
     emptyCard: {
-        padding: 16,
+        padding: space[4],
     },
     infoRow: {
-        minHeight: 56,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
+        minHeight: space[12] + space[2],
+        paddingHorizontal: space[4],
+        paddingVertical: space[2] + 2,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-    },
-    infoIcon: {
-        width: 32,
-        height: 32,
-        borderRadius: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
+        gap: space[3],
     },
     infoContent: {
         flex: 1,
         minWidth: 0,
-        gap: 1,
+        gap: space.half,
     },
     positionBadge: {
-        minWidth: 30,
-        height: 30,
-        paddingHorizontal: 6,
-        borderRadius: 9,
+        minWidth: POSITION_BADGE_SIZE,
+        height: POSITION_BADGE_SIZE,
+        paddingHorizontal: space[2] - 2,
+        borderRadius: radius.sm,
         alignItems: 'center',
         justifyContent: 'center',
     },
     valueBlock: {
         alignItems: 'flex-end',
-        gap: 1,
+        gap: space.half,
     },
 });

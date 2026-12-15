@@ -16,7 +16,7 @@ import { requestNotificationPermission } from '@/src/features/notifications/perm
 import { runChecks } from '@/src/features/notifications/runChecks';
 import { getMePlayerNuid } from '@/src/storage/mePlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { font, typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import type { SettingsController } from '../hooks/useSettings';
 import { styles } from '../styles';
 import { LiveSimSection } from './LiveSimSection';
@@ -27,7 +27,7 @@ type SheetProps = {
   onClose: () => void;
 };
 
-// Relay ist an, solange er nicht ausdrücklich abgeschaltet wurde (wie in relay.ts, der Wert wird beim Build eingesetzt).
+// The relay is on unless it was switched off explicitly (like in relay.ts, the value is inlined at build time).
 const RELAY_ENABLED = process.env.EXPO_PUBLIC_RELAY_ENABLED !== 'false';
 
 function Line({ label, value }: { label: string; value: string }) {
@@ -35,20 +35,20 @@ function Line({ label, value }: { label: string; value: string }) {
 
   return (
       <View style={styles.debugLine}>
-        <Text style={[typography.meta, styles.debugLabel, { color: colors.mutedText }]}>{label}</Text>
-        <Text style={[typography.meta, styles.debugValue, { color: colors.text, ...font('600') }]}>{value}</Text>
+        <Text style={[typeStyles.bodySm, styles.debugLabel, { color: colors.inkMuted }]}>{label}</Text>
+        <Text style={[typeStyles.bodySm, styles.debugValue, { color: colors.ink, ...font('600') }]}>{value}</Text>
       </View>
   );
 }
 
-// Debug Infos: das Kontingent dieses Geräts, Zähler der Sitzung, letzte Abrufe, Zwischenspeicher, Live Abfragen und System.
+// Debug info: the quota of this device, session counters, recent calls, cache, live queries and system.
 export function DebugSheet({ settings, visible, onClose }: SheetProps) {
   const { colors } = useTheme();
   const { t, language, apiTarget, apiBaseUrl, health, healthOk, checking, checkHealth } = settings;
   const stats = useDebugStats();
   const [cache, setCache] = useState<{ entries: number; oldestSavedAt: number | null } | null>(null);
   const [notifBusy, setNotifBusy] = useState<'checks' | 'task' | 'test' | null>(null);
-  // Erhöht sich beim Aktualisieren, damit die Pausen (kein Store) neu gelesen werden
+  // Increments on refresh, so the pauses (no store) are read again
   const [, setTick] = useState(0);
 
   const locale = language === 'en' ? 'en-GB' : 'de-DE';
@@ -74,7 +74,7 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
           return;
         }
 
-        // Mit gesetztem Spielerprofil öffnet der Tipp das Profil, sonst die Einstellungen.
+        // With a player profile set, the tap opens the profile, otherwise the settings.
         const nuid = await getMePlayerNuid();
 
         await presentNow({
@@ -115,7 +115,7 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
           ) : null}
           {quota ? <Line label={t('settings.debugQuotaUpdated')} value={time(quota.at)} /> : null}
           {quota ? <Line label={t('settings.debugQuotaHeader')} value={quota.raw} /> : null}
-          <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.debugQuotaHint')}</Text>
+          <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.debugQuotaHint')}</Text>
 
           <SectionHeader variant="label" title={t('settings.debugPause')} />
           <Line label={t('settings.debugPauseDevice')} value={pauseText(devicePausedUntil)} />
@@ -130,12 +130,12 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
 
           <SectionHeader variant="label" title={t('settings.debugRecent')} />
           {stats.calls.length === 0 ? (
-              <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.debugRecentEmpty')}</Text>
+              <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.debugRecentEmpty')}</Text>
           ) : (
               stats.calls.map((call, index) => (
                   <Text
                       key={`${call.at}-${index}`}
-                      style={[styles.backendText, { color: call.status === 'ERR' || Number(call.status) >= 400 ? colors.destructive : colors.text }]}
+                      style={[styles.backendText, { color: call.status === 'ERR' || Number(call.status) >= 400 ? colors.negative : colors.ink }]}
                   >
                     {`${time(call.at)}  ${call.source === 'device' ? 'myTT' : 'API'}  ${call.method} ${call.path}  ${call.status}  ${call.durationMs} ms`}
                   </Text>
@@ -148,7 +148,7 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
 
           <SectionHeader variant="label" title={t('settings.debugLive')} />
           {liveEntries.length === 0 ? (
-              <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.debugLiveEmpty')}</Text>
+              <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.debugLiveEmpty')}</Text>
           ) : (
               liveEntries.map(([id, activity]) => (
                   <Line key={id} label={id} value={t('settings.debugLiveLine', { count: activity.count, time: time(activity.lastAt) })} />
@@ -186,7 +186,7 @@ export function DebugSheet({ settings, visible, onClose }: SheetProps) {
               variant="outline"
               icon="sparkles-outline"
               onPress={() => {
-                // Erst das Sheet schließen, sonst liegen zwei Modals übereinander.
+                // Close the sheet first, otherwise two modals stack up.
                 onClose();
                 setTimeout(() => {
                   resetWhatsNew().catch(() => undefined);

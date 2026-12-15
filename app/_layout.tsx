@@ -1,4 +1,4 @@
-import 'react-native-gesture-handler';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
@@ -10,7 +10,6 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AppDialogHost } from '../src/components/AppDialog';
 import { loadDebugMode } from '../src/debug/debugMode';
@@ -29,13 +28,13 @@ function RootStack() {
         <>
             <StatusBar
                 style={isDark ? 'light' : 'dark'}
-                backgroundColor={colors.background}
+                backgroundColor={colors.canvas}
             />
 
             <Stack
                 screenOptions={{
                     headerShown: false,
-                    contentStyle: { backgroundColor: colors.background },
+                    contentStyle: { backgroundColor: colors.canvas },
                 }}
             />
         </>
@@ -51,7 +50,7 @@ export default function RootLayout() {
         Inter_800ExtraBold,
     });
 
-    // Schlägt das Laden fehl, läuft die App mit der Systemschrift weiter.
+    // If loading fails, the app keeps running with the system font.
     const ready = fontsLoaded || Boolean(fontError);
 
     // Gespeicherten Debug Modus laden, ohne den Start zu blockieren.

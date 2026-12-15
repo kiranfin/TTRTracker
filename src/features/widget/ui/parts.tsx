@@ -213,13 +213,13 @@ export function Segments({ s, states }: { s: Surface; states: SegmentState[] }) 
   );
 }
 
-/** Kachel mit Datum: oben, groß, unten ("Sa", "06", "Dez"). */
+/** Date tile: top, big, bottom ("Sa", "06", "Dez"). Only the big line carries the accent, the small ones step back. */
 export function DateTile({ s, top, big, bottom }: { s: Surface; top: string; big: string; bottom?: string }) {
   return (
     <Col width={46} align="center" style={{ backgroundColor: color(s.tileBg), borderRadius: 12, paddingVertical: 5 }}>
-      <Txt text={top} size={10} weight="600" color={s.tileText} align="center" />
+      <Txt text={top} size={10} weight="600" color={s.muted} align="center" />
       <Txt text={big} size={18} weight="700" color={s.tileText} align="center" />
-      {bottom ? <Txt text={bottom} size={10} weight="600" color={s.tileText} align="center" /> : null}
+      {bottom ? <Txt text={bottom} size={10} weight="600" color={s.muted} align="center" /> : null}
     </Col>
   );
 }

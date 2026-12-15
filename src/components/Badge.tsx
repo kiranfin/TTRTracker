@@ -1,75 +1,68 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '../theme/ThemeProvider';
-import { font } from '@/src/theme/typography';
 
-type BadgeTone = 'secondary' | 'outline' | 'green' | 'blue' | 'orange' | 'red';
+import { radius, space } from '../theme/spacing';
+import { useTheme, type AppColors } from '../theme/ThemeProvider';
+import { font, typeStyles } from '../theme/typography';
+import { LiveDot } from './LiveDot';
+
+export type BadgeTone = 'neutral' | 'accent' | 'pos' | 'neg' | 'warn' | 'live';
 
 type BadgeProps = {
   children: ReactNode;
-  tone?: BadgeTone | string;
+  tone?: BadgeTone;
   icon?: keyof typeof Ionicons.glyphMap;
 };
 
-export function Badge({ children, tone = 'secondary', icon }: BadgeProps) {
-  const { colors } = useTheme();
+const BADGE_HEIGHT = 22;
+const ICON_SIZE = 14;
 
-  const palette = getPalette(tone, colors);
-
-  return (
-      <View style={[styles.badge, { backgroundColor: palette.bg, borderColor: palette.border }]}>
-        {icon ? <Ionicons name={icon} size={13} color={palette.text} /> : null}
-        <Text style={[styles.text, { color: palette.text }]} numberOfLines={1}>
-          {children}
-        </Text>
-      </View>
-  );
+function getTonePalette(tone: BadgeTone, colors: AppColors) {
+  switch (tone) {
+    case 'accent':
+      return { background: colors.accentSoft, text: colors.accentInk };
+    case 'pos':
+      return { background: colors.positiveSoft, text: colors.positive };
+    case 'neg':
+      return { background: colors.negativeSoft, text: colors.negative };
+    case 'warn':
+      return { background: colors.warningSoft, text: colors.warning };
+    case 'live':
+      return { background: colors.liveSoft, text: colors.live };
+    case 'neutral':
+      return { background: colors.surfaceSunken, text: colors.inkMuted };
+  }
 }
 
-function getPalette(tone: BadgeTone | string, colors: any) {
-  if (tone === 'green') {
-    return { bg: '#dcfce7', border: '#86efac', text: '#15803d' };
-  }
+/** Small status label. The live tone always shows a pulsing dot next to its text. */
+export function Badge({ children, tone = 'neutral', icon }: BadgeProps) {
+  const { colors } = useTheme();
+  const palette = getTonePalette(tone, colors);
 
-  if (tone === 'blue') {
-    return { bg: '#dbeafe', border: '#93c5fd', text: '#1d4ed8' };
-  }
-
-  if (tone === 'orange') {
-    return { bg: '#ffedd5', border: '#fdba74', text: '#c2410c' };
-  }
-
-  if (tone === 'red') {
-    return { bg: '#fee2e2', border: '#fca5a5', text: '#b91c1c' };
-  }
-
-  if (tone === 'outline') {
-    return { bg: colors.card, border: colors.border, text: colors.text };
-  }
-
-  return {
-    bg: colors.primarySoft,
-    border: colors.primarySoftBorder,
-    text: colors.primary,
-  };
+  return (
+    <View style={[styles.badge, { backgroundColor: palette.background }]}>
+      {tone === 'live' ? <LiveDot color={palette.text} /> : null}
+      {icon ? <Ionicons name={icon} size={ICON_SIZE} color={palette.text} /> : null}
+      <Text style={[styles.text, { color: palette.text }]} numberOfLines={1}>
+        {children}
+      </Text>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   badge: {
-    minHeight: 25,
-    borderRadius: 9,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    height: BADGE_HEIGHT,
+    borderRadius: radius.xs,
+    paddingHorizontal: space[2],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: space[1],
     alignSelf: 'flex-start',
   },
   text: {
-    fontSize: 12,
-    lineHeight: 16,
-    ...font('900'),
+    ...typeStyles.caption,
+    ...font('600'),
   },
 });

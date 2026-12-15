@@ -1,6 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
-import { Button } from '@/src/components/Button';
-import { Card } from '@/src/components/Card';
+import { Text, View } from 'react-native';
+import { Banner } from '@/src/components/Banner';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
@@ -8,14 +7,14 @@ import { SectionHeader } from '@/src/components/SectionHeader';
 import { SkeletonList } from '@/src/components/SkeletonRow';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { displayText, typeStyles } from '@/src/theme/typography';
 import type { LeagueAssociation } from '@/src/types/tttracker';
 import { styles } from '../styles';
 import { devOr } from '@/src/utils/errorText';
 
 type AssociationsSectionProps = {
   associations: LeagueAssociation[];
-  // Kürzel des Verbands des gespeicherten Vereins, er steht als eigene Zeile vor dem Raster.
+  // Short name of the association of the saved club, it gets its own group above the others.
   ownOrganization: string | null;
   loading: boolean;
   error: string | null;
@@ -23,19 +22,38 @@ type AssociationsSectionProps = {
   onOpen: (association: LeagueAssociation) => void;
 };
 
+const BADGE_FONT_SIZE = 13;
+const BADGE_MAX_CHARS = 5;
+
 function AssociationBadge({ shortName }: { shortName: string }) {
   const { colors } = useTheme();
 
   return (
-      <View style={[styles.associationBadge, { backgroundColor: colors.soft }]}>
-        <Text style={[styles.associationBadgeText, { color: colors.text }]} numberOfLines={1}>
-          {shortName.slice(0, 6)}
+      <View style={[styles.associationBadge, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+        <Text style={[displayText(BADGE_FONT_SIZE, '700'), { color: colors.ink }]} numberOfLines={1}>
+          {shortName.slice(0, BADGE_MAX_CHARS)}
         </Text>
       </View>
   );
 }
 
-// "Verbände": der eigene Verband als Zeile, die übrigen als Raster aus drei Spalten.
+function AssociationRows({ items, onOpen }: { items: LeagueAssociation[]; onOpen: (association: LeagueAssociation) => void }) {
+  return (
+      <ListGroup>
+        {items.map((association) => (
+            <ListRow
+                key={association.id}
+                leading={<AssociationBadge shortName={association.shortName} />}
+                title={association.shortName || association.name}
+                subtitle={association.shortName ? association.name : undefined}
+                onPress={() => onOpen(association)}
+            />
+        ))}
+      </ListGroup>
+  );
+}
+
+/** "Associations": the own association as its own group, the others below it. */
 export function AssociationsSection({ associations, ownOrganization, loading, error, onRetry, onOpen }: AssociationsSectionProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -45,54 +63,30 @@ export function AssociationsSection({ associations, ownOrganization, loading, er
 
   return (
       <View style={styles.section}>
-        <SectionHeader variant="label" title={t('leagues.associations')} meta={t('leagues.drillHint')} />
+        <SectionHeader title={t('leagues.associations')} meta={t('leagues.drillHint')} />
 
         {loading ? <SkeletonList count={3} /> : null}
 
-        {error ? (
-            <Card style={styles.errorCard}>
-              <Text style={[typography.body, { color: colors.destructive }]}>{error}</Text>
-              <Button variant="secondary" icon="refresh-outline" onPress={onRetry}>
-                {t('common.retry')}
-              </Button>
-            </Card>
-        ) : null}
+        {error ? <Banner tone="error" title={error} action={{ label: t('common.retry'), onPress: onRetry }} /> : null}
 
         {!loading && !error && associations.length === 0 ? (
             <EmptyState icon="map-outline" title={t('leagues.emptyTitle')} subtitle={devOr(t, 'leagues.emptySubtitle', 'errors.noData')} />
         ) : null}
 
         {!loading && !error && own ? (
-            <ListGroup>
-              <ListRow
-                  leading={<AssociationBadge shortName={own.shortName} />}
-                  title={own.name}
-                  subtitle={t('leagues.ownAssociation')}
-                  onPress={() => onOpen(own)}
-              />
-            </ListGroup>
+            <>
+              <Text style={[typeStyles.overline, styles.groupLabel, { color: colors.inkMuted }]}>{t('leagues.ownAssociation')}</Text>
+              <AssociationRows items={[own]} onOpen={onOpen} />
+            </>
         ) : null}
 
         {!loading && !error && others.length > 0 ? (
-            <View style={styles.tileGrid}>
-              {others.map((association) => (
-                  <Pressable
-                      key={association.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={association.name}
-                      onPress={() => onOpen(association)}
-                      style={({ pressed }) => [
-                        styles.tile,
-                        { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
-                      ]}
-                  >
-                    <AssociationBadge shortName={association.shortName} />
-                    <Text style={[typography.label, styles.tileName, { color: colors.mutedText }]} numberOfLines={2}>
-                      {association.name}
-                    </Text>
-                  </Pressable>
-              ))}
-            </View>
+            <>
+              {own ? (
+                  <Text style={[typeStyles.overline, styles.groupLabel, { color: colors.inkMuted }]}>{t('leagues.otherAssociations')}</Text>
+              ) : null}
+              <AssociationRows items={others} onOpen={onOpen} />
+            </>
         ) : null}
       </View>
   );

@@ -2,106 +2,6 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import type { MeClub } from '@/src/storage/meClub';
 import type { MyttStatusView, MyttGrant } from './types';
 
-export const DEFAULT_ACCENT = '#2563eb';
-
-export const legacyAccentMap: Record<string, string> = {
-  default: DEFAULT_ACCENT,
-  blue: '#2563eb',
-  green: '#16a34a',
-  orange: '#ea580c',
-  pink: '#db2777',
-};
-
-export const accentSwatches = [
-  '#111827',
-  '#f3f4f6',
-  '#dc2626',
-  '#e11d48',
-  '#ea580c',
-  '#d97706',
-  '#facc15',
-  '#65a30d',
-  '#16a34a',
-  '#059669',
-  '#0d9488',
-  '#0891b2',
-  '#0284c7',
-  '#2563eb',
-  '#4f46e5',
-  '#7c3aed',
-];
-
-export function normalizeHexColor(value?: string | null) {
-  if (!value) return DEFAULT_ACCENT;
-
-  const trimmed = value.trim();
-
-  if (legacyAccentMap[trimmed]) {
-    return legacyAccentMap[trimmed];
-  }
-
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
-    return trimmed.toLowerCase();
-  }
-
-  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
-    const r = trimmed[1];
-    const g = trimmed[2];
-    const b = trimmed[3];
-
-    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
-  }
-
-  return DEFAULT_ACCENT;
-}
-
-export function hexToRgb(hex: string) {
-  const normalized = normalizeHexColor(hex).replace('#', '');
-
-  return {
-    r: parseInt(normalized.slice(0, 2), 16),
-    g: parseInt(normalized.slice(2, 4), 16),
-    b: parseInt(normalized.slice(4, 6), 16),
-  };
-}
-
-export function srgbToLinear(value: number) {
-  const normalized = value / 255;
-
-  if (normalized <= 0.04045) {
-    return normalized / 12.92;
-  }
-
-  return Math.pow((normalized + 0.055) / 1.055, 2.4);
-}
-
-export function getRelativeLuminance(hex: string) {
-  const { r, g, b } = hexToRgb(hex);
-
-  const red = srgbToLinear(r);
-  const green = srgbToLinear(g);
-  const blue = srgbToLinear(b);
-
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-export function getContrastRatio(colorA: string, colorB: string) {
-  const luminanceA = getRelativeLuminance(colorA);
-  const luminanceB = getRelativeLuminance(colorB);
-
-  const lighter = Math.max(luminanceA, luminanceB);
-  const darker = Math.min(luminanceA, luminanceB);
-
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-export function getReadableTextColor(backgroundColor: string) {
-  const whiteContrast = getContrastRatio('#ffffff', backgroundColor);
-  const darkContrast = getContrastRatio('#111827', backgroundColor);
-
-  return whiteContrast >= darkContrast ? '#ffffff' : '#111827';
-}
-
 export function unwrapData(value: unknown): unknown {
   if (!value || typeof value !== 'object') {
     return value;
@@ -214,3 +114,11 @@ export function parseClubIdInput(value: string) {
     clubNumber: match[2],
   };
 }
+
+/** The times before a match at which a reminder can fire, in the order they are shown. */
+export const REMINDER_LEAD_OPTIONS = [
+  { value: 'dayBefore18', labelKey: 'settings.notifLeadDayBefore18' },
+  { value: 'hours3', labelKey: 'settings.notifLeadHours3' },
+  { value: 'hours1', labelKey: 'settings.notifLeadHours1' },
+  { value: 'start', labelKey: 'settings.notifLeadStart' },
+] as const;

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Banner } from '@/src/components/Banner';
 import { Avatar } from '@/src/components/Avatar';
 import { Chip, ChipRow } from '@/src/components/Chip';
 import { ClubLogo } from '@/src/components/ClubLogo';
@@ -7,20 +8,23 @@ import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { Screen } from '@/src/components/Screen';
+import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { SearchInput } from '@/src/components/SearchInput';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { favoriteKey } from '@/src/storage/favorites';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import { PlayerRow, ClubRow } from '../../src/features/search/components';
 import { styles } from '../../src/features/search/styles';
 import { useSearch } from '../../src/features/search/hooks/useSearch';
 import { SkeletonList } from '@/src/components/SkeletonRow';
 
 const OVERVIEW_LIMIT = 4;
+const SHOW_ALL_ICON_SIZE = 16;
+const RECENT_ICON_SIZE = 18;
 
-// Letzte Zeile einer gekürzten Liste: "Alle 14 Spieler anzeigen"
+// Last row of a shortened list: "Show all 14 players"
 function ShowAllRow({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
 
@@ -30,8 +34,8 @@ function ShowAllRow({ label, onPress }: { label: string; onPress: () => void }) 
           onPress={onPress}
           style={({ pressed }) => [styles.showAllRow, { opacity: pressed ? 0.6 : 1 }]}
       >
-        <Text style={[typography.metaStrong, styles.showAllText, { color: colors.primary }]}>{label}</Text>
-        <Ionicons name="chevron-down" size={16} color={colors.primary} />
+        <Text style={[typeStyles.bodySm, font('600'), { color: colors.accentInk }]}>{label}</Text>
+        <Ionicons name="chevron-down" size={SHOW_ALL_ICON_SIZE} color={colors.accentInk} />
       </Pressable>
   );
 }
@@ -75,7 +79,7 @@ export default function SearchScreen() {
   return (
       <Screen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Text style={[typography.titleLarge, { color: colors.text }]}>{t('search.title')}</Text>
+          <ScreenHeader hideBack title={t('search.title')} />
 
           <SearchInput value={query} onChangeText={handleQueryChange} placeholder={t('search.placeholder')} />
 
@@ -97,12 +101,12 @@ export default function SearchScreen() {
               </ChipRow>
           ) : null}
 
-          {error ? <Text style={[typography.meta, { color: colors.destructive }]}>{error}</Text> : null}
+          {error ? <Banner tone="error" title={error} /> : null}
 
           {loading ? <SkeletonList count={3} /> : null}
 
           {!hasQuery && query.trim().length > 0 ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('search.minCharacters')}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('search.minCharacters')}</Text>
           ) : null}
 
           {!hasQuery && query.trim().length === 0 ? (
@@ -123,14 +127,14 @@ export default function SearchScreen() {
                               key={`${item.type}-${item.id}`}
                               leading={
                                 item.type === 'player' ? (
-                                    <Avatar name={item.title} size={40} />
+                                    <Avatar name={item.title} />
                                 ) : (
-                                    <ClubLogo organization={item.params.organization} clubNumber={item.params.clubNumber} size={40} />
+                                    <ClubLogo organization={item.params.organization} clubNumber={item.params.clubNumber} />
                                 )
                               }
                               title={item.title}
                               subtitle={item.subtitle || undefined}
-                              trailing={<Ionicons name="time-outline" size={18} color={colors.mutedText} />}
+                              trailing={<Ionicons name="time-outline" size={RECENT_ICON_SIZE} color={colors.inkSubtle} />}
                               chevron={false}
                               onPress={() => openRecent(item)}
                           />

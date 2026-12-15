@@ -7,13 +7,16 @@ import { SectionHeader } from '@/src/components/SectionHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric, typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { splitLocalDateTime } from '@/src/utils/dates';
 import { formatDate } from '@/src/utils/normalizers';
 import type { PlayerComparisonData, SideId } from '../types';
 import { formatOptionalNumber, getEvents, getPlayerName, numberFromUnknown, sortEventsNewestFirst } from '../utils';
 import { styles } from '../styles';
 
+const EVENT_DELTA_SIZE = 14;
+
+/** The latest events of the chosen player with the TTR afterwards and the change. */
 export function RecentEventsSection({ comparison }: { comparison: PlayerComparisonData }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -44,15 +47,15 @@ export function RecentEventsSection({ comparison }: { comparison: PlayerComparis
                       subtitle={event.event_date_time ? formatDate(splitLocalDateTime(event.event_date_time).date) : t('common.dateUnknown')}
                       trailing={
                         <View style={styles.eventTrailing}>
-                          <Text style={[numeric.medium, { color: colors.text }]}>{formatOptionalNumber(numberFromUnknown(event.ttr_after))}</Text>
-                          <DeltaText value={numberFromUnknown(event.ttr_delta)} size={13} />
+                          <Text style={[typeStyles.numRow, { color: colors.ink }]}>{formatOptionalNumber(numberFromUnknown(event.ttr_after))}</Text>
+                          <DeltaText value={numberFromUnknown(event.ttr_delta)} size={EVENT_DELTA_SIZE} />
                         </View>
                       }
                   />
               ))}
             </ListGroup>
         ) : (
-            <Text style={[typography.body, { color: colors.mutedText }]}>{t('compare.noEvents')}</Text>
+            <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{t('compare.noEvents')}</Text>
         )}
       </View>
   );

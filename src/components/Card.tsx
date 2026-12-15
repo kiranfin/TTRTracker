@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+
+import { radius } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
 
 type CardProps = {
@@ -9,51 +11,31 @@ type CardProps = {
   onPress?: () => void;
 };
 
+/** Content surface with a hairline border. Cards carry no shadow, only the tab bar does. */
 export function Card({ children, style, pressable, onPress }: CardProps) {
-  const { colors } = useTheme();
-  const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : {};
-
-  const baseStyle = [
-    styles.card,
-    {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      shadowColor: colors.shadow,
-    },
-    style,
-  ];
+  const { colors, isDark } = useTheme();
+  const base = { backgroundColor: colors.surface, borderColor: colors.line };
 
   if (pressable || onPress) {
+    // A pressed card lifts one surface step in dark and sinks one in light.
+    const pressedColor = isDark ? colors.surfaceRaised : colors.surfaceSunken;
+
     return (
-        <Pressable
-            onPress={onPress}
-            style={({ pressed }) => [
-              ...baseStyle,
-              noWebOutline,
-              {
-                opacity: pressed ? 0.82 : 1,
-              },
-            ]}
-        >
-          {children}
-        </Pressable>
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [styles.card, base, pressed && { backgroundColor: pressedColor }, style]}
+      >
+        {children}
+      </Pressable>
     );
   }
 
-  return (
-      <View style={baseStyle}>
-        {children}
-      </View>
-  );
+  return <View style={[styles.card, base, style]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: radius.md,
     borderWidth: 1,
-    shadowOpacity: 0.04,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 8,
-    elevation: 1,
   },
 });

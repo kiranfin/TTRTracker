@@ -1,156 +1,118 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import {
-    ActivityIndicator,
-    Platform,
-    Pressable,
-    StyleProp,
-    StyleSheet,
-    Text,
-    ViewStyle,
-} from 'react-native';
-import { useTheme } from '../theme/ThemeProvider';
-import { font } from '@/src/theme/typography';
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { usePressTransition } from '../hooks/usePressTransition';
+import { radius, size, space } from '../theme/spacing';
+import { useTheme, type AppColors } from '../theme/ThemeProvider';
+import { font, typeStyles } from '../theme/typography';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
+export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
 
 type ButtonProps = {
-    children: ReactNode;
-    onPress?: () => void;
-    icon?: keyof typeof Ionicons.glyphMap;
-    variant?: ButtonVariant;
-    disabled?: boolean;
-    loading?: boolean;
-    style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+  onPress?: () => void;
+  icon?: keyof typeof Ionicons.glyphMap;
+  variant?: ButtonVariant;
+  // sm: 36 px high, for buttons inside cards (the hit area stays 44 px)
+  size?: 'md' | 'sm';
+  disabled?: boolean;
+  loading?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
-export function Button({
-                           children,
-                           onPress,
-                           icon,
-                           variant = 'primary',
-                           disabled,
-                           loading,
-                           style,
-                       }: ButtonProps) {
-    const { colors } = useTheme();
-    const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null;
+const PRESSED_SCALE = 0.98;
+const PRESSED_OPACITY = 0.86;
+const DISABLED_OPACITY = 0.4;
+const ICON_SIZE = 18;
+const SMALL_HIT_SLOP = (size.touch - size.controlSm) / 2;
 
-    const backgroundColor =
-        variant === 'primary'
-            ? colors.primary
-            : variant === 'destructive'
-                ? colors.destructive
-                : variant === 'secondary'
-                    ? colors.soft
-                    : variant === 'outline'
-                        ? colors.card
-                        : 'transparent';
-
-    const borderColor =
-        variant === 'primary'
-            ? colors.primary
-            : variant === 'destructive'
-                ? colors.destructive
-                : variant === 'secondary'
-                    ? colors.soft
-                    : variant === 'outline'
-                        ? colors.border
-                        : 'transparent';
-
-    const textColor =
-        variant === 'primary' || variant === 'destructive'
-            ? colors.primaryForeground
-            : variant === 'secondary'
-                ? colors.text
-                : variant === 'outline'
-                    ? colors.text
-                    : colors.primary;
-
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(loading) }}
-            onPress={disabled || loading ? undefined : onPress}
-            style={({ pressed }) => [
-                styles.button,
-                noWebOutline,
-                {
-                    backgroundColor,
-                    borderColor,
-                    opacity: disabled ? 0.48 : pressed ? 0.78 : 1,
-                },
-                style,
-            ]}
-        >
-            {loading ? (
-                <ActivityIndicator color={textColor} size="small" />
-            ) : icon ? (
-                <Ionicons name={icon} size={18} color={textColor} />
-            ) : null}
-
-            <Text style={[styles.buttonText, { color: textColor }]} numberOfLines={1}>
-                {children}
-            </Text>
-        </Pressable>
-    );
+function getButtonColors(variant: ButtonVariant, colors: AppColors) {
+  switch (variant) {
+    case 'primary':
+      return { background: colors.accent, border: 'transparent', text: colors.onAccent };
+    case 'secondary':
+      return { background: colors.accentSoft, border: 'transparent', text: colors.accentInk };
+    case 'outline':
+      return { background: colors.surface, border: colors.lineStrong, text: colors.ink };
+    case 'ghost':
+      return { background: 'transparent', border: 'transparent', text: colors.accentInk };
+    case 'destructive':
+      return { background: colors.negative, border: 'transparent', text: colors.onNegative };
+  }
 }
 
-type IconButtonProps = {
-    icon: keyof typeof Ionicons.glyphMap;
-    onPress?: () => void;
-    active?: boolean;
-    accessibilityLabel?: string;
-};
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function IconButton({ icon, onPress, active, accessibilityLabel }: IconButtonProps) {
-    const { colors } = useTheme();
-    const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null;
+/** The one button of the design system. One primary button per screen. */
+export function Button({
+  children,
+  onPress,
+  icon,
+  variant = 'primary',
+  size: buttonSize = 'md',
+  disabled,
+  loading,
+  style,
+}: ButtonProps) {
+  const { colors } = useTheme();
+  const palette = getButtonColors(variant, colors);
+  const small = buttonSize === 'sm';
+  const press = usePressTransition({
+    pressedScale: PRESSED_SCALE,
+    pressedOpacity: PRESSED_OPACITY,
+    restOpacity: disabled ? DISABLED_OPACITY : 1,
+  });
 
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={accessibilityLabel}
-            onPress={onPress}
-            hitSlop={8}
-            style={({ pressed }) => [
-                styles.iconButton,
-                noWebOutline,
-                {
-                    backgroundColor: active ? colors.primarySoft : colors.card,
-                    borderColor: active ? colors.primarySoftBorder : colors.border,
-                    opacity: pressed ? 0.72 : 1,
-                },
-            ]}
-        >
-            <Ionicons name={icon} size={20} color={active ? colors.primary : colors.mutedText} />
-        </Pressable>
-    );
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(loading) }}
+      disabled={disabled || loading}
+      onPress={onPress}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      hitSlop={small ? { top: SMALL_HIT_SLOP, bottom: SMALL_HIT_SLOP } : undefined}
+      style={[
+        styles.button,
+        small ? styles.small : styles.medium,
+        { backgroundColor: palette.background, borderColor: palette.border },
+        style,
+        press.animatedStyle,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator color={palette.text} size="small" />
+      ) : icon ? (
+        <Ionicons name={icon} size={ICON_SIZE} color={palette.text} />
+      ) : null}
+
+      <Text style={[small ? styles.textSmall : typeStyles.label, { color: palette.text }]} numberOfLines={1}>
+        {children}
+      </Text>
+    </AnimatedPressable>
+  );
 }
 
 const styles = StyleSheet.create({
-    button: {
-        minHeight: 48,
-        borderRadius: 14,
-        borderWidth: 1,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'row',
-        gap: 8,
-    },
-    buttonText: {
-        fontSize: 15,
-        lineHeight: 20,
-        ...font('600'),
-    },
-    iconButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        borderWidth: 1,
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
+  button: {
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: space[2],
+  },
+  medium: {
+    height: size.touch,
+    paddingHorizontal: space[4] + 2,
+  },
+  small: {
+    height: size.controlSm,
+    paddingHorizontal: space[3] + 2,
+  },
+  textSmall: {
+    ...typeStyles.bodySm,
+    ...font('600'),
+  },
 });

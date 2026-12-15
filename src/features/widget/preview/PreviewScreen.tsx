@@ -6,14 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/src/components/Button';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { COMBO_WIDGET, FAVORITES_WIDGET, GOAL_WIDGET, NEXT_MATCH_WIDGET, SEASON_WIDGET, SHORTCUTS_WIDGET, TABLE_WIDGET, TTR_WIDGET } from '../names';
 import { renderWidget } from '../render';
 import { buildSampleEnv, getStatesFor, PREVIEW_SIZES, type PreviewState } from './samples';
 
-// Entwicklungsansicht: jedes Widget in allen Größen des Design Canvas, hell und dunkel, in jedem Zustand, ohne dass
-// ein Widget auf dem Homescreen liegen muss. Gezeichnet wird mit WidgetPreview der Bibliothek, also mit demselben
-// Code wie das echte Widget.
+// Development view: every widget in all sizes of the design canvas, light and dark, in every state, without a widget
+// on the home screen. It is drawn with the library's WidgetPreview, so with the same code as the real widget.
 
 const WALL = { light: '#c7d0de', dark: '#0d1119' } as const;
 
@@ -33,7 +32,7 @@ function PreviewItem({ widget, state, dark, accent, size }: ItemProps) {
     ({ width, height }: { width: number; height: number }) => {
       const representation: WidgetRepresentation = renderWidget(widget, buildSampleEnv(widget, state, { accent, language }), { width, height });
 
-      // Ohne dunkle Fassung zeichnet das System die helle
+      // Without a dark version the system draws the light one
       return 'light' in representation ? ((dark ? representation.dark : null) ?? representation.light) : representation;
     },
     [widget, state, dark, accent, language],
@@ -41,7 +40,7 @@ function PreviewItem({ widget, state, dark, accent, size }: ItemProps) {
 
   return (
     <View style={{ gap: 6 }}>
-      <Text style={[typography.metaStrong, { color: colors.text }]}>{`${size.label}  (${size.width} x ${size.height} dp)`}</Text>
+      <Text style={[typeStyles.bodySm, { color: colors.ink }]}>{`${size.label}  (${size.width} x ${size.height} dp)`}</Text>
       <View style={{ alignSelf: 'flex-start', padding: 12, borderRadius: 12, backgroundColor: dark ? WALL.dark : WALL.light }}>
         <WidgetPreview renderWidget={render} width={size.width} height={size.height} />
       </View>
@@ -66,41 +65,41 @@ export function PreviewScreen() {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: colors.canvas }}
       contentContainerStyle={{ padding: 16, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 32, gap: 16 }}
     >
-      <Text style={[typography.section, { color: colors.text }]}>{t('widgetPreview.title')}</Text>
+      <Text style={[typeStyles.h3, { color: colors.ink }]}>{t('widgetPreview.title')}</Text>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Button variant={widget === TTR_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(TTR_WIDGET)}>
+        <Button variant={widget === TTR_WIDGET ? 'primary' : 'secondary'} onPress={() => selectWidget(TTR_WIDGET)}>
           {t('widgetPreview.ttr')}
         </Button>
-        <Button variant={widget === NEXT_MATCH_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(NEXT_MATCH_WIDGET)}>
+        <Button variant={widget === NEXT_MATCH_WIDGET ? 'primary' : 'secondary'} onPress={() => selectWidget(NEXT_MATCH_WIDGET)}>
           {t('widgetPreview.nextMatch')}
         </Button>
-        <Button variant={widget === COMBO_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(COMBO_WIDGET)}>
+        <Button variant={widget === COMBO_WIDGET ? 'primary' : 'secondary'} onPress={() => selectWidget(COMBO_WIDGET)}>
           {t('widgetPreview.combo')}
         </Button>
-        <Button variant={widget === SEASON_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(SEASON_WIDGET)}>
+        <Button variant={widget === SEASON_WIDGET ? 'primary' : 'secondary'} onPress={() => selectWidget(SEASON_WIDGET)}>
           {t('widgetPreview.season')}
         </Button>
-        <Button variant={widget === GOAL_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(GOAL_WIDGET)}>
+        <Button variant={widget === GOAL_WIDGET ? 'primary' : 'secondary'} onPress={() => selectWidget(GOAL_WIDGET)}>
           {t('widgetPreview.goal')}
         </Button>
-        <Button variant={widget === TABLE_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(TABLE_WIDGET)}>
+        <Button variant={widget === TABLE_WIDGET ? 'primary' : 'secondary'} onPress={() => selectWidget(TABLE_WIDGET)}>
           {t('widgetPreview.table')}
         </Button>
-        <Button variant={widget === SHORTCUTS_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(SHORTCUTS_WIDGET)}>
+        <Button variant={widget === SHORTCUTS_WIDGET ? 'primary' : 'secondary'} onPress={() => selectWidget(SHORTCUTS_WIDGET)}>
           {t('widgetPreview.shortcuts')}
         </Button>
-        <Button variant={widget === FAVORITES_WIDGET ? 'primary' : 'outline'} onPress={() => selectWidget(FAVORITES_WIDGET)}>
+        <Button variant={widget === FAVORITES_WIDGET ? 'primary' : 'secondary'} onPress={() => selectWidget(FAVORITES_WIDGET)}>
           {t('widgetPreview.favorites')}
         </Button>
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {states.map((entry) => (
-          <Button key={entry} variant={entry === state ? 'primary' : 'outline'} onPress={() => setState(entry)}>
+          <Button key={entry} variant={entry === state ? 'primary' : 'secondary'} onPress={() => setState(entry)}>
             {entry}
           </Button>
         ))}
@@ -108,7 +107,7 @@ export function PreviewScreen() {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Switch value={dark} onValueChange={setDark} />
-        <Text style={[typography.body, { color: colors.text }]}>{t('widgetPreview.dark')}</Text>
+        <Text style={[typeStyles.body, { color: colors.ink }]}>{t('widgetPreview.dark')}</Text>
       </View>
 
       {PREVIEW_SIZES.map((size) => (

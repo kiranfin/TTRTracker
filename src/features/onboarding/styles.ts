@@ -1,75 +1,38 @@
 import { StyleSheet } from 'react-native';
+import { radius, space } from '@/src/theme/spacing';
+
+const APP_ICON_SIZE = 56;
 
 export const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 24,
-    gap: 22,
+    paddingHorizontal: space[4],
+    paddingTop: space[6],
+    paddingBottom: space[6],
+    gap: space[5],
   },
   hero: {
-    gap: 14,
-  },
-  heroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
+    gap: space[2],
   },
   appIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 15,
+    width: APP_ICON_SIZE,
+    height: APP_ICON_SIZE,
+    borderRadius: radius.md,
+    marginBottom: space[3],
   },
   section: {
-    gap: 8,
-  },
-  sectionLabel: {
-    marginLeft: 4,
-  },
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: space[2],
   },
   card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    gap: 14,
-  },
-  myttRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  myttText: {
-    flex: 1,
-    gap: 2,
-  },
-  swatchRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  swatchRing: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  swatch: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: space[4],
+    gap: space[3],
   },
   footer: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    gap: 4,
+    paddingHorizontal: space[4],
+    paddingTop: space[2],
+    gap: space[2],
+  },
+  disclaimer: {
+    textAlign: 'center',
+    marginTop: space[1],
   },
 });

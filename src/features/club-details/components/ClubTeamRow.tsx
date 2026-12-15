@@ -1,16 +1,17 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
+import { Avatar } from '@/src/components/Avatar';
 import { ListRow } from '@/src/components/ListRow';
 import { StarButton } from '@/src/components/StarButton';
 import { useTeamFavorite } from '@/src/features/team-details/hooks/useTeamFavorite';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric, typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { getCurrentSeason } from '@/src/utils/dates';
 import type { ClubTeam } from '@/src/types/tttracker';
 import { styles } from '../styles';
 
-// Mannschaft mit Liga. Der Tabellenplatz erscheint nur, wenn ihn die Teamliste schon mitliefert.
+/** Team with its league. The table place shows only when the team list already delivers it. */
 export function ClubTeamRow({
   team,
   organization,
@@ -37,20 +38,21 @@ export function ClubTeamRow({
     clubNumber: clubNumber ?? '',
     clubLogoUrl: logoUrl ?? '',
   };
-  // Der Stern speichert genau die Parameter, mit denen die Zeile die Mannschaft öffnet.
+  // The star stores exactly the params with which the row opens the team.
   const { isFavorite, toggle, canFavorite } = useTeamFavorite(routeParams, { haptic: false });
 
   return (
       <ListRow
+          leading={<Avatar icon="team" tone="neutral" />}
           title={team.teamName}
           subtitle={team.leagueName || undefined}
           trailing={
             <View style={styles.teamTrailing}>
               {team.tableRank ? (
                   <View style={styles.rankBlock}>
-                    <Text style={[numeric.row, { color: colors.text }]}>{team.tableRank}.</Text>
+                    <Text style={[typeStyles.numRow, { color: colors.ink }]}>{team.tableRank}.</Text>
                     {team.pointsWon && team.pointsLost ? (
-                        <Text style={[typography.label, { color: colors.mutedText }]}>
+                        <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>
                           {t('club.pointsValue', { won: team.pointsWon, lost: team.pointsLost })}
                         </Text>
                     ) : null}

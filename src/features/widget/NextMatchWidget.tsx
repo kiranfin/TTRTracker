@@ -83,7 +83,7 @@ function MessageView({ env, s, layout, view }: { env: WidgetEnv; s: Surface; lay
 }
 
 export function NextMatchWidget({ env, dark, width, height }: Props) {
-  const s = getSurface('neutral', dark, env.accent, env.foreground);
+  const s = getSurface('surface', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const view = getNextMatchView(env);
 
@@ -321,7 +321,7 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
         {tile ? <DateTile s={s} top={tile.top} big={tile.big} bottom={tile.bottom} /> : null}
         <Grow>
           <Col>
-            {running ? liveTag : <Label s={s} text={[until, tag].filter(Boolean).join(' · ') || whenShort} />}
+            {running ? liveTag : <Meta s={s} text={[until, tag].filter(Boolean).join(' · ') || whenShort} />}
             <Title s={s} text={vsTitle} />
           </Col>
         </Grow>
@@ -347,7 +347,7 @@ function MatchView({ env, s, layout, width, height, view }: { env: WidgetEnv; s:
         {tile ? <DateTile s={s} top={tile.top} big={tile.big} bottom={tile.bottom} /> : null}
         <Grow>
           <Col>
-            {running ? liveTag : <Label s={s} text={[time, tag].filter(Boolean).join(' · ') || whenShort} />}
+            {running ? liveTag : <Meta s={s} text={[time, tag].filter(Boolean).join(' · ') || whenShort} />}
             <Title s={s} text={vsTitle} />
           </Col>
         </Grow>

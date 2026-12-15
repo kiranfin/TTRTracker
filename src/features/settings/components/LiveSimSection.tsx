@@ -18,12 +18,12 @@ import {
 } from '@/src/features/live-follow/simulator';
 import { startSimulation, stopSimulation, toggleSimFault } from '@/src/features/live-follow/simulatorControl';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { font, typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import type { SettingsController } from '../hooks/useSettings';
 import { styles } from '../styles';
 
-// "Live testen" im Debug Sheet: ein erfundenes Spiel durchspielen, ohne Netz. Benachrichtigung, Now Bar und Widget
-// laufen über denselben Weg wie beim echten Verfolgen.
+// "Test live" in the debug sheet: play through an invented match, without network. Notification, Now Bar and widget
+// take the same route as when really following a match.
 
 type Props = {
   t: SettingsController['t'];
@@ -63,7 +63,7 @@ export function LiveSimSection({ t, language, visible }: Props) {
     setNow(Date.now());
   }, []);
 
-  // Solange das Sheet offen ist, jede Sekunde nachsehen (der Stand ergibt sich aus der Uhrzeit)
+  // While the sheet is open, check every second (the score follows from the clock)
   useEffect(() => {
     if (!visible) return undefined;
 
@@ -78,7 +78,7 @@ export function LiveSimSection({ t, language, visible }: Props) {
 
   const score = sim ? getSimScore(sim, now).data : null;
   const finished = Boolean(score?.is_completed);
-  // Eine beendete Simulation braucht keine Störung mehr
+  // A finished simulation needs no fault any more
   const active = Boolean(sim) && !finished;
   const activeFault = fault && fault.until > now ? fault : null;
 
@@ -132,9 +132,9 @@ export function LiveSimSection({ t, language, visible }: Props) {
   return (
     <>
       <SectionHeader variant="label" title={t('settings.debugSimTitle')} />
-      <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.debugSimHint')}</Text>
+      <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.debugSimHint')}</Text>
 
-      <Text style={[typography.metaStrong, { color: colors.mutedText }]}>{t('settings.debugSimTempo')}</Text>
+      <Text style={[typeStyles.label, { color: colors.inkMuted }]}>{t('settings.debugSimTempo')}</Text>
       <SegmentedTabs
         compact
         value={tempo}
@@ -145,7 +145,7 @@ export function LiveSimSection({ t, language, visible }: Props) {
         ]}
       />
 
-      <Text style={[typography.metaStrong, { color: colors.mutedText }]}>{t('settings.debugSimOutcome')}</Text>
+      <Text style={[typeStyles.label, { color: colors.inkMuted }]}>{t('settings.debugSimOutcome')}</Text>
       <SegmentedTabs
         compact
         value={outcome}
@@ -158,7 +158,7 @@ export function LiveSimSection({ t, language, visible }: Props) {
         ]}
       />
 
-      <Text style={[typography.metaStrong, { color: colors.mutedText }]}>{t('settings.debugSimBegin')}</Text>
+      <Text style={[typeStyles.label, { color: colors.inkMuted }]}>{t('settings.debugSimBegin')}</Text>
       <SegmentedTabs
         compact
         value={begin}
@@ -169,7 +169,7 @@ export function LiveSimSection({ t, language, visible }: Props) {
         ]}
       />
 
-      <Text style={[typography.metaStrong, { color: colors.mutedText }]}>{t('settings.debugSimFault')}</Text>
+      <Text style={[typeStyles.label, { color: colors.inkMuted }]}>{t('settings.debugSimFault')}</Text>
       <View style={styles.twoGrid}>
         {FAULTS.map((entry) => (
           <View key={entry.kind} style={{ opacity: active ? 1 : 0.4 }} pointerEvents={active ? 'auto' : 'none'}>
@@ -184,7 +184,7 @@ export function LiveSimSection({ t, language, visible }: Props) {
         ))}
       </View>
       {activeFault ? (
-        <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.debugSimFaultUntil', { time: clock(activeFault.until) })}</Text>
+        <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('settings.debugSimFaultUntil', { time: clock(activeFault.until) })}</Text>
       ) : null}
 
       <Button icon="play-outline" loading={busy === 'start'} disabled={busy !== null} onPress={() => void handleStart()}>
@@ -200,7 +200,7 @@ export function LiveSimSection({ t, language, visible }: Props) {
         {t('settings.debugSimStop')}
       </Button>
 
-      <Text style={[typography.meta, { color: colors.text, ...font('600') }]}>{statusText()}</Text>
+      <Text style={[typeStyles.bodySm, { color: colors.ink, ...font('600') }]}>{statusText()}</Text>
     </>
   );
 }

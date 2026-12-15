@@ -1,13 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Avatar } from '@/src/components/Avatar';
 import { ClubLogo } from '@/src/components/ClubLogo';
+import { IconButton } from '@/src/components/IconButton';
 import { ListRow } from '@/src/components/ListRow';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { FavoriteItem } from '@/src/storage/favorites';
-import { MIN_TOUCH } from '@/src/theme/spacing';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { styles } from '../styles';
 
 type FavoriteRowProps = {
@@ -17,13 +16,14 @@ type FavoriteRowProps = {
   onRemove: () => void;
 };
 
-// Neue Favoriten speichern den TTR im Feld `ttr`, ältere nur als String in params.
+// New favorites store the TTR in the `ttr` field, older ones only as a string in params.
 function getFavoriteTtr(item: FavoriteItem) {
   const value = typeof item.ttr === 'number' ? item.ttr : Number(item.params?.ttr);
 
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
+/** One saved favorite: player, club, team or league, with the TTR for players and a remove button while editing. */
 export function FavoriteRow({ item, editing, onPress, onRemove }: FavoriteRowProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -45,23 +45,21 @@ export function FavoriteRow({ item, editing, onPress, onRemove }: FavoriteRowPro
 
   const leading =
       item.type === 'player' ? (
-          <Avatar name={item.title} size={40} />
+          <Avatar name={item.title} />
       ) : item.type === 'club' ? (
           <ClubLogo
               organization={item.params?.organization}
               clubNumber={item.params?.clubNumber}
-              size={40}
           />
       ) : item.type === 'team' ? (
           <ClubLogo
               organization={item.params?.clubOrganization}
               clubNumber={item.params?.clubNumber}
               uri={item.params?.clubLogoUrl || undefined}
-              size={40}
-              fallback={<Avatar icon="team" shape="square" size={40} tone="neutral" />}
+              fallback={<Avatar icon="team" shape="square" tone="neutral" />}
           />
       ) : (
-          <Avatar icon="trophy-outline" shape="square" size={40} tone="neutral" />
+          <Avatar icon="trophy-outline" shape="square" tone="neutral" />
       );
 
   return (
@@ -73,24 +71,15 @@ export function FavoriteRow({ item, editing, onPress, onRemove }: FavoriteRowPro
           onPress={editing ? undefined : onPress}
           trailing={
             <View style={styles.trailing}>
-              {typeof ttr === 'number' ? <Text style={[numeric.medium, { color: colors.text }]}>{ttr}</Text> : null}
+              {typeof ttr === 'number' ? <Text style={[typeStyles.numRow, { color: colors.ink }]}>{ttr}</Text> : null}
 
               {editing ? (
-                  <Pressable
-                      accessibilityRole="button"
+                  <IconButton
+                      icon="remove-circle"
+                      color={colors.negative}
                       accessibilityLabel={`${t('favorites.removeFavorite')}: ${item.title}`}
                       onPress={onRemove}
-                      style={({ pressed }) => ({
-                        width: MIN_TOUCH,
-                        height: MIN_TOUCH,
-                        marginRight: -8,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        opacity: pressed ? 0.6 : 1,
-                      })}
-                  >
-                    <Ionicons name="remove-circle" size={26} color={colors.destructive} />
-                  </Pressable>
+                  />
               ) : null}
             </View>
           }

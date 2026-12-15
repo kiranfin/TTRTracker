@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Avatar } from '@/src/components/Avatar';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import type { ContactTarget } from '@/src/components/ContactActionSheet';
+import { IconButton } from '@/src/components/IconButton';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
@@ -9,41 +11,25 @@ import { useContactActions } from '@/src/hooks/useContactActions';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { searchPlayerByName } from '@/src/navigation/openPlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { formatAddress, openExternalUrl, toWebsiteUrl } from '@/src/utils/links';
 import type { ClubAddress, ClubInfo, ClubOfficial } from '../types';
 import { formatOfficialRole, formatPersonName } from '../utils';
-import { styles } from '../styles';
+import { SHEET_ICON_SIZE, styles } from '../styles';
 
 type IconName = keyof typeof Ionicons.glyphMap;
+
+const OPEN_ICON_SIZE = 16;
 
 type OpenContact = (target: ContactTarget) => void;
 
 function RowIcon({ icon }: { icon: IconName }) {
-  const { colors } = useTheme();
-
-  return (
-      <View style={[styles.infoIcon, { backgroundColor: colors.soft }]}>
-        <Ionicons name={icon} size={17} color={colors.text} />
-      </View>
-  );
+  return <Avatar icon={icon} tone="neutral" size={SHEET_ICON_SIZE} />;
 }
 
-// Kleiner runder Button für Mail oder Anruf rechts in einer Zeile. Er öffnet das Aktions Sheet.
+/** Small round button for mail or call at the right of a row. It opens the action sheet. */
 function ContactButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  const { colors } = useTheme();
-
-  return (
-      <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          onPress={onPress}
-          hitSlop={4}
-          style={({ pressed }) => [styles.contactButton, { backgroundColor: colors.primarySoft, opacity: pressed ? 0.6 : 1 }]}
-      >
-        <Ionicons name={icon} size={17} color={colors.primary} />
-      </Pressable>
-  );
+  return <IconButton tonal icon={icon} accessibilityLabel={label} onPress={onPress} />;
 }
 
 function ContactButtons({ name, email, phone, openContact }: { name?: string; email?: string; phone?: string; openContact: OpenContact }) {
@@ -71,7 +57,7 @@ function VenueGroup({ venue, index, total, openContact }: { venue: ClubAddress; 
 
   return (
       <View style={styles.sheetSection}>
-        <SectionHeader variant="label" title={venue.label ?? fallbackTitle} />
+        <SectionHeader title={venue.label ?? fallbackTitle} />
         <ListGroup>
           <ListRow
               leading={<RowIcon icon="location-outline" />}
@@ -93,7 +79,7 @@ function VenueGroup({ venue, index, total, openContact }: { venue: ClubAddress; 
           ) : null}
         </ListGroup>
         {venue.note ? (
-            <Text style={[typography.meta, styles.sheetNote, { color: colors.mutedText }]}>{venue.note}</Text>
+            <Text style={[typeStyles.bodySm, styles.sheetNote, { color: colors.inkMuted }]}>{venue.note}</Text>
         ) : null}
       </View>
   );
@@ -121,7 +107,7 @@ type ClubInfoSheetProps = {
   clubNumber?: string;
 };
 
-// Alles, was myTT unter "Vereinsinfo" zeigt: Spiellokale mit Kartenlink, Kontaktadresse, Vorstand, Stammdaten.
+/** Everything myTT shows under "Club info": venues with a map link, contact address, board, master data. */
 export function ClubInfoSheet({ visible, onClose, title, info, organization, clubNumber }: ClubInfoSheetProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -131,7 +117,7 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
   const contactAddress = contact ? formatAddress(contact) : undefined;
   const contactName = formatPersonName(contact?.name);
 
-  // Das Sheet ist ein Modal und liegt über dem Screen: erst schließen, dann zur Suche navigieren.
+  // The sheet is a modal above the screen: close it first, then navigate to the search.
   function searchName(name: string) {
     onClose();
     searchPlayerByName(name);
@@ -146,7 +132,7 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
 
           {contact ? (
               <View style={styles.sheetSection}>
-                <SectionHeader variant="label" title={t('club.contact')} />
+                <SectionHeader title={t('club.contact')} />
                 <ListGroup>
                   <ListRow
                       leading={<RowIcon icon="person-outline" />}
@@ -173,7 +159,7 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
                       <ListRow
                           leading={<RowIcon icon="globe-outline" />}
                           title={contact.website}
-                          trailing={<Ionicons name="open-outline" size={16} color={colors.mutedText} />}
+                          trailing={<Ionicons name="open-outline" size={OPEN_ICON_SIZE} color={colors.inkSubtle} />}
                           chevron={false}
                           onPress={() => openExternalUrl(toWebsiteUrl(contact.website!))}
                       />
@@ -184,7 +170,7 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
 
           {info && info.officials.length > 0 ? (
               <View style={styles.sheetSection}>
-                <SectionHeader variant="label" title={t('club.officials')} />
+                <SectionHeader title={t('club.officials')} />
                 <ListGroup>
                   {info.officials.map((official, index) => (
                       <OfficialRow key={`${official.name}-${index}`} official={official} onSearchName={searchName} openContact={openContact} />
@@ -194,7 +180,7 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
           ) : null}
 
           <View style={styles.sheetSection}>
-            <SectionHeader variant="label" title={t('club.masterData')} />
+            <SectionHeader title={t('club.masterData')} />
             <ListGroup>
               {info?.organizationName || organization ? (
                   <ListRow
@@ -216,10 +202,10 @@ export function ClubInfoSheet({ visible, onClose, title, info, organization, clu
           </View>
 
           {!info ? (
-              <Text style={[typography.meta, styles.sheetNote, { color: colors.mutedText }]}>{t('club.infoUnavailable')}</Text>
+              <Text style={[typeStyles.bodySm, styles.sheetNote, { color: colors.inkMuted }]}>{t('club.infoUnavailable')}</Text>
           ) : null}
 
-          {/* Ein Modal im Modal: nebeneinander erscheint das zweite auf iOS nicht. */}
+          {/* A modal inside the modal: side by side the second one does not show on iOS. */}
           {contactSheet}
         </View>
       </BottomSheet>

@@ -1,20 +1,24 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Button } from '@/src/components/Button';
+import { Chip } from '@/src/components/Chip';
 import { EmptyState } from '@/src/components/EmptyState';
+import { IconButton } from '@/src/components/IconButton';
 import { ListGroup } from '@/src/components/ListGroup';
+import { SearchInput } from '@/src/components/SearchInput';
+import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
-import { MIN_TOUCH } from '@/src/theme/spacing';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { font, typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import type { PlayerDetailsController } from '../hooks/usePlayerDetails';
 import { styles } from '../styles';
 import { HistoryEventRow } from './HistoryEventRow';
 import { LeagueFilterSheet } from './LeagueFilterSheet';
 
-// Verlauf nach Monat gruppiert, Liga-Filter im Bottom Sheet und eine Suche hinter dem Lupen-Icon.
+const RESET_HIT_SLOP = 8;
+
+/** History grouped by month, league filter in a bottom sheet and a search behind the magnifier icon. */
 export function HistorySection({ details }: { details: PlayerDetailsController }) {
-    const { colors, } = useTheme();
+    const { colors } = useTheme();
     const { t, language } = useI18n();
 
     const {
@@ -38,85 +42,46 @@ export function HistorySection({ details }: { details: PlayerDetailsController }
     } = details;
 
     const filtersActive = selectedLeague !== null || historySearchQuery.trim().length > 0;
-    const leagueActive = selectedLeague !== null;
-    const leagueTextColor = leagueActive ? colors.card : colors.text;
     const locale = language === 'de' ? 'de-DE' : 'en-GB';
 
     return (
         <View style={styles.historySection}>
             <View style={styles.historyHeader}>
                 <View style={styles.historyHeaderText}>
-                    <Text style={[typography.section, { color: colors.text }]}>{t('player.allEntries')}</Text>
+                    <SectionHeader title={t('player.allEntries')} />
                 </View>
 
                 {filtersActive ? (
-                    <Pressable onPress={clearHistoryFilters} hitSlop={8} style={styles.historyIconButton}>
-                        <Text style={[typography.meta, { color: colors.primary, ...font('700') }]}>
-                            {t('common.reset')}
-                        </Text>
+                    <Pressable onPress={clearHistoryFilters} hitSlop={RESET_HIT_SLOP} style={styles.historyReset}>
+                        <Text style={[typeStyles.bodySm, font('600'), { color: colors.accentInk }]}>{t('common.reset')}</Text>
                     </Pressable>
                 ) : null}
 
-                <Pressable
-                    accessibilityRole="button"
+                <IconButton
+                    icon="search-outline"
+                    active={searchOpen}
                     accessibilityLabel={t('player.searchHistory')}
                     onPress={() => setSearchOpen(!searchOpen)}
-                    style={styles.historyIconButton}
-                >
-                    <Ionicons name="search-outline" size={22} color={searchOpen ? colors.primary : colors.text} />
-                </Pressable>
+                />
             </View>
 
             {searchOpen ? (
-                <View style={[styles.searchInputWrap, { backgroundColor: colors.input, borderColor: colors.border, minHeight: MIN_TOUCH }]}>
-                    <Ionicons name="search-outline" size={16} color={colors.mutedText} />
-
-                    <TextInput
-                        value={historySearchQuery}
-                        onChangeText={setHistorySearchQuery}
-                        placeholder={t('player.searchPlaceholder')}
-                        placeholderTextColor={colors.mutedText}
-                        style={[styles.searchInput, { color: colors.text }]}
-                        autoCorrect={false}
-                        autoCapitalize="none"
-                        autoFocus
-                    />
-
-                    {historySearchQuery.trim().length > 0 ? (
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={t('common.reset')}
-                            onPress={() => setHistorySearchQuery('')}
-                            hitSlop={8}
-                        >
-                            <Ionicons name="close-circle" size={18} color={colors.mutedText} />
-                        </Pressable>
-                    ) : null}
-                </View>
+                <SearchInput
+                    value={historySearchQuery}
+                    onChangeText={setHistorySearchQuery}
+                    placeholder={t('player.searchPlaceholder')}
+                    autoFocus
+                />
             ) : null}
 
             {leagueOptions.length > 1 ? (
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t('player.filterLeague')}
-                    onPress={() => setLeagueSheetOpen(true)}
-                    style={({ pressed }) => [
-                        styles.leagueFilterButton,
-                        {
-                            backgroundColor: leagueActive ? colors.text : colors.card,
-                            borderColor: leagueActive ? colors.text : colors.border,
-                            opacity: pressed ? 0.78 : 1,
-                        },
-                    ]}
-                >
-                    <Ionicons name="funnel-outline" size={16} color={leagueTextColor} />
-
-                    <Text style={[typography.metaStrong, styles.leagueFilterLabel, { color: leagueTextColor }]} numberOfLines={1}>
-                        {selectedLeague ?? t('player.allLeagues')}
-                    </Text>
-
-                    <Ionicons name="chevron-down" size={16} color={leagueTextColor} />
-                </Pressable>
+                <View style={styles.leagueFilterRow}>
+                    <Chip
+                        label={selectedLeague ?? t('player.allLeagues')}
+                        active={selectedLeague !== null}
+                        onPress={() => setLeagueSheetOpen(true)}
+                    />
+                </View>
             ) : null}
 
             <LeagueFilterSheet
@@ -136,11 +101,14 @@ export function HistorySection({ details }: { details: PlayerDetailsController }
                 <>
                     {monthGroups.map((group) => (
                         <View key={group.key} style={styles.monthGroup}>
-                            <Text style={[typography.groupLabel, styles.monthLabel, { color: colors.mutedText }]}>
-                                {group.month
-                                    ? group.month.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
-                                    : t('common.dateUnknown')}
-                            </Text>
+                            <SectionHeader
+                                variant="label"
+                                title={
+                                    group.month
+                                        ? group.month.toLocaleDateString(locale, { month: 'long', year: 'numeric' })
+                                        : t('common.dateUnknown')
+                                }
+                            />
 
                             <ListGroup>
                                 {group.events.map((event) => (

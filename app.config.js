@@ -1,6 +1,6 @@
 const IS_DEV = process.env.APP_VARIANT === "development";
 
-// Tag des Builds (YYYY-MM-DD). Die App zeigt ihn im Changelog, solange die installierte Version dort noch kein Datum hat.
+// Tag des Builds (YYYY-MM-DD). Die App zeigt ihn im Changelog, für jede Version ohne eingetragenes Datum bis zur installierten.
 const now = new Date();
 const BUILD_DATE = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
     .map((part) => String(part).padStart(2, "0"))
@@ -10,7 +10,7 @@ export default {
     expo: {
         name: IS_DEV ? "MyTTR Tracker Dev" : "MyTTR Tracker",
         slug: "tttracker",
-        version: "1.0.2",
+        version: "1.1.1",
         orientation: "portrait",
         icon: "./assets/images/icon.png",
         scheme: IS_DEV ? "tttracker-dev" : "tttracker",

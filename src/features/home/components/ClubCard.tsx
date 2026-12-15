@@ -1,18 +1,23 @@
 import { openMatch } from '@/src/features/match-details/navigation';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Banner } from '@/src/components/Banner';
 import { Button } from '@/src/components/Button';
 import { Card } from '@/src/components/Card';
 import { ClubLogo } from '@/src/components/ClubLogo';
-import { ListGroup } from '@/src/components/ListGroup';
+import { ListRow } from '@/src/components/ListRow';
 import { MatchRow } from '@/src/components/MatchRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
+import { Skeleton } from '@/src/components/SkeletonRow';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { clubForList } from '@/src/storage/clubLogos';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import { formatShortWeekdayDate } from '@/src/utils/dates';
 import type { HomeClubMatch } from '../types';
 import { styles } from '../styles';
+
+const LOGO_SIZE = 40;
+const SKELETON_HEIGHT = 44;
 
 function getOpenMatchHandler(match: HomeClubMatch) {
   if (!match.id || match.status === 'free') return undefined;
@@ -24,7 +29,7 @@ function normalizeName(value?: string | null) {
   return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-// Heim oder Auswärts über den gespeicherten Vereinsnamen; unklar bleibt undefined.
+// Home or away by the saved club name; undefined when unclear.
 function getHomeSide(match: HomeClubMatch, clubName?: string | null) {
   const club = normalizeName(clubName);
   if (club.length < 3) return undefined;
@@ -49,55 +54,71 @@ type ClubCardProps = {
   onOpenSearch: () => void;
 };
 
-function ClubMatchList({ title, matches, emptyText, clubName, organization, clubNumber, onOpenClub }: {
+type ClubMatchGroupProps = {
   title: string;
   matches: HomeClubMatch[];
   emptyText: string;
+  // Results carry their date in the meta line, upcoming matches in the date block.
+  showDateBlock: boolean;
   clubName?: string | null;
   organization?: string;
   clubNumber?: string;
   onOpenClub: () => void;
-}) {
+  divided?: boolean;
+};
+
+function ClubMatchGroup({
+                          title,
+                          matches,
+                          emptyText,
+                          showDateBlock,
+                          clubName,
+                          organization,
+                          clubNumber,
+                          onOpenClub,
+                          divided,
+                        }: ClubMatchGroupProps) {
   const { colors } = useTheme();
   const { language } = useI18n();
 
   return (
-      <View style={styles.section}>
-        <SectionHeader variant="label" title={title} />
+      <View style={divided ? [styles.groupDivider, { borderTopColor: colors.line }] : undefined}>
+        <Text style={[typeStyles.overline, styles.groupLabel, { color: colors.inkMuted }]}>{title}</Text>
 
         {matches.length === 0 ? (
-            <Card style={styles.clubMessage}>
-              <Text style={[typography.body, { color: colors.mutedText }]}>{emptyText}</Text>
-            </Card>
+            <Text style={[typeStyles.body, styles.groupLabel, { color: colors.inkMuted }]}>{emptyText}</Text>
         ) : (
-            <ListGroup>
-              {matches.map((match, index) => {
-                const homeSide = getHomeSide(match, clubName);
+            matches.map((match, index) => {
+              const homeSide = getHomeSide(match, clubName);
 
-                return (
-                    <MatchRow
-                        key={`${match.id ?? 'no-id'}-${index}`}
-                        homeTeam={match.homeTeam}
-                        awayTeam={match.awayTeam}
-                        homeScore={match.homeScore}
-                        awayScore={match.awayScore}
-                        homeClub={clubForList(match.association, match.homeClubId, { organization, clubNumber })}
-                        awayClub={clubForList(match.association, match.awayClubId, { organization, clubNumber })}
-                        status={match.status}
-                        time={match.time}
-                        meta={[formatShortWeekdayDate(match.date, language), match.leagueName].filter(Boolean).join(' · ')}
-                        highlightTeam={homeSide === undefined ? undefined : homeSide ? match.homeTeam : match.awayTeam}
-                        onPress={getOpenMatchHandler(match) ?? onOpenClub}
-                    />
-                );
-              })}
-            </ListGroup>
+              return (
+                  <MatchRow
+                      key={`${match.id ?? 'no-id'}-${index}`}
+                      homeTeam={match.homeTeam}
+                      awayTeam={match.awayTeam}
+                      homeScore={match.homeScore}
+                      awayScore={match.awayScore}
+                      homeClub={clubForList(match.association, match.homeClubId, { organization, clubNumber })}
+                      awayClub={clubForList(match.association, match.awayClubId, { organization, clubNumber })}
+                      status={match.status}
+                      time={match.time}
+                      date={showDateBlock ? match.date : undefined}
+                      meta={
+                        showDateBlock
+                            ? match.leagueName
+                            : [formatShortWeekdayDate(match.date, language), match.leagueName].filter(Boolean).join(' · ')
+                      }
+                      highlightTeam={homeSide === undefined ? undefined : homeSide ? match.homeTeam : match.awayTeam}
+                      onPress={getOpenMatchHandler(match) ?? onOpenClub}
+                  />
+              );
+            })
         )}
       </View>
   );
 }
 
-// Vereinsbereich: Überschrift mit Link zum Verein, darunter die letzten zwei Ergebnisse und die nächsten zwei Spiele.
+/** Club section: club row with a link to the club, then the next two matches and the last two results. */
 export function ClubCard({
                            clubName,
                            organization,
@@ -117,8 +138,8 @@ export function ClubCard({
     return (
         <Card style={styles.messageCard}>
           <View style={styles.messageText}>
-            <Text style={[typography.section, { color: colors.text }]}>{t('home.noClubTitle')}</Text>
-            <Text style={[typography.body, { color: colors.mutedText }]}>{t('home.noClubSubtitle')}</Text>
+            <Text style={[typeStyles.h4, { color: colors.ink }]}>{t('home.noClubTitle')}</Text>
+            <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{t('home.noClubSubtitle')}</Text>
           </View>
 
           <Button variant="primary" icon="search-outline" onPress={onOpenSearch}>
@@ -130,47 +151,54 @@ export function ClubCard({
 
   return (
       <View style={styles.section}>
-        <View style={styles.clubHeaderRow}>
-          <ClubLogo organization={organization} clubNumber={clubNumber} size={32} />
-          <View style={styles.clubHeaderTitle}>
-            <SectionHeader
-                title={clubName ?? t('entities.clubUnknown')}
-                actionLabel={t('home.toClub')}
-                onActionPress={onOpenClub}
-            />
-          </View>
-        </View>
+        <SectionHeader title={t('home.myClub')} />
 
-        {loading ? (
-            <Card style={styles.clubMessage}>
-              <ActivityIndicator color={colors.primary} />
-            </Card>
-        ) : error ? (
-            <Card style={styles.clubMessage}>
-              <Text style={[typography.body, { color: colors.destructive }]}>{error}</Text>
-            </Card>
-        ) : (
-            <>
-              <ClubMatchList
-                  title={t('home.lastResults')}
-                  matches={results}
-                  emptyText={t('home.noRecentResults')}
-                  clubName={clubName}
-                  organization={organization}
-                  clubNumber={clubNumber}
-                  onOpenClub={onOpenClub}
-              />
-              <ClubMatchList
-                  title={t('home.upcomingMatches')}
-                  matches={upcoming}
-                  emptyText={t('home.noUpcomingMatch')}
-                  clubName={clubName}
-                  organization={organization}
-                  clubNumber={clubNumber}
-                  onOpenClub={onOpenClub}
-              />
-            </>
-        )}
+        <Card style={styles.clubCard}>
+          <ListRow
+              leading={<ClubLogo organization={organization} clubNumber={clubNumber} size={LOGO_SIZE} />}
+              title={clubName ?? t('entities.clubUnknown')}
+              chevron={false}
+              onPress={onOpenClub}
+              trailing={
+                <Text style={[typeStyles.body, font('600'), { color: colors.accentInk }]}>{t('home.toClub')}</Text>
+              }
+          />
+
+          {loading ? (
+              <View style={styles.inlineMessage}>
+                <Skeleton height={SKELETON_HEIGHT} />
+                <Skeleton height={SKELETON_HEIGHT} />
+              </View>
+          ) : error ? (
+              <View style={styles.inlineMessage}>
+                <Banner tone="error" title={error} />
+              </View>
+          ) : (
+              <>
+                <ClubMatchGroup
+                    title={t('home.upcomingMatches')}
+                    matches={upcoming}
+                    emptyText={t('home.noUpcomingMatch')}
+                    showDateBlock
+                    clubName={clubName}
+                    organization={organization}
+                    clubNumber={clubNumber}
+                    onOpenClub={onOpenClub}
+                />
+                <ClubMatchGroup
+                    title={t('home.lastResults')}
+                    matches={results}
+                    emptyText={t('home.noRecentResults')}
+                    showDateBlock={false}
+                    clubName={clubName}
+                    organization={organization}
+                    clubNumber={clubNumber}
+                    onOpenClub={onOpenClub}
+                    divided
+                />
+              </>
+          )}
+        </Card>
       </View>
   );
 }

@@ -5,6 +5,7 @@ import { getMeProblem, getProfileClick, getSettingsClick, MeMessage } from './me
 import { localeFor } from '@/src/features/notifications/texts';
 import { DESIGN_HEIGHT, getWidgetLayout, type WidgetLayout } from './ui/layout';
 import { BigNumber, Col, Frame, Grow, Label, Meta, Pill, ProgressBar, Ring, Row } from './ui/parts';
+import { getTtrGoalProgress } from '@/src/utils/ttrGoal';
 import { FONT, getSurface } from './ui/theme';
 
 // Das Widget "TTR Ziel" nach dem Board "Goal": das Ziel aus den Einstellungen, der Start ist der Wert zum Saisonbeginn.
@@ -12,6 +13,7 @@ import { FONT, getSurface } from './ui/theme';
 
 type Props = {
   env: WidgetEnv;
+  dark: boolean;
   width: number;
   height: number;
 };
@@ -42,9 +44,9 @@ function getPaceMonth(env: WidgetEnv, remaining: number, delta30: number | undef
   return reached.toLocaleDateString(localeFor(env.language), { month: 'long', year: sameYear ? undefined : 'numeric' });
 }
 
-export function GoalWidget({ env, width, height }: Props) {
+export function GoalWidget({ env, dark, width, height }: Props) {
   const { snapshot, t, goal } = env;
-  const s = getSurface('accent', false, env.accent, env.foreground);
+  const s = getSurface('surface', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const profile = getProfileClick(snapshot);
   const settings = getSettingsClick(snapshot);
@@ -61,10 +63,7 @@ export function GoalWidget({ env, width, height }: Props) {
 
   const ttr = snapshot.ttr ?? 0;
   const start = snapshot.season?.startTtr ?? ttr;
-  const reached = ttr >= goal;
-  const remaining = Math.max(0, goal - ttr);
-  const span = goal - start;
-  const fraction = reached ? 1 : span > 0 ? Math.min(1, Math.max(0, (ttr - start) / span)) : 0;
+  const { reached, remaining, fraction } = getTtrGoalProgress(ttr, start, goal);
   // Erst beim Erreichen 100 Prozent, davor höchstens 99
   const percent = reached ? 100 : Math.min(99, Math.round(fraction * 100));
   const click = reached ? settings : profile;

@@ -1,19 +1,23 @@
 import { ScrollView, Text, View } from 'react-native';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
+import { Banner } from '@/src/components/Banner';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import { Screen } from '@/src/components/Screen';
 import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
+import { SkeletonList } from '@/src/components/SkeletonRow';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { displayText, typeStyles } from '@/src/theme/typography';
 import { formatSeasonLong } from '@/src/utils/dates';
 import { formatDate } from '@/src/utils/normalizers';
-import { LeagueMatchGroup, LeagueScheduleTab, LeagueTable } from '../../../src/features/league-details/components';
+import { LeagueMatchGroup, LeagueScheduleTab, LeagueStandings } from '../../../src/features/league-details/components';
 import { useLeagueDetails } from '../../../src/features/league-details/hooks/useLeagueDetails';
 import { styles } from '../../../src/features/league-details/styles';
-import { SkeletonList } from '../../../src/components/SkeletonRow';
+
+const TITLE_SIZE = 28;
+const TITLE_LINE_HEIGHT = 32;
 
 export default function LeagueDetailsScreen() {
     const { colors } = useTheme();
@@ -46,10 +50,11 @@ export default function LeagueDetailsScreen() {
                 refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
             >
                 <ScreenHeader
+                    variant="compact"
                     right={
                         <HeaderIconButton
                             icon={isFavoriteLeague ? 'star' : 'star-outline'}
-                            color={isFavoriteLeague ? colors.warning : colors.text}
+                            color={isFavoriteLeague ? colors.warning : undefined}
                             accessibilityLabel={isFavoriteLeague ? t('league.removeFavorite') : t('league.addFavorite')}
                             onPress={() => { toggleFavoriteLeague().catch(() => undefined); }}
                         />
@@ -57,11 +62,15 @@ export default function LeagueDetailsScreen() {
                 />
 
                 <View style={styles.leagueHeadText}>
-                    <Text style={[typography.heading, { color: colors.text }]} numberOfLines={2}>
+                    <Text
+                        accessibilityRole="header"
+                        style={[displayText(TITLE_SIZE, '700'), { lineHeight: TITLE_LINE_HEIGHT, color: colors.ink }]}
+                        numberOfLines={2}
+                    >
                         {league.title}
                     </Text>
 
-                    <Text style={[typography.meta, styles.leagueHeadSubtitle, { color: colors.mutedText }]} numberOfLines={1}>
+                    <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]} numberOfLines={1}>
                         {[
                             t('leagues.seasonLabel', { season: formatSeasonLong(league.season) }),
                             league.association ?? t('league.associationUnknown'),
@@ -75,23 +84,18 @@ export default function LeagueDetailsScreen() {
                     value={activeTab}
                     onChange={setActiveTab}
                     options={[
-                        { value: 'table', label: t('league.table'), icon: 'podium-outline' },
-                        { value: 'matches', label: t('league.schedule'), icon: 'calendar-outline' },
+                        { value: 'table', label: t('league.table') },
+                        { value: 'matches', label: t('league.schedule') },
                     ]}
                 />
 
                 {loading ? <SkeletonList count={3} /> : null}
-                {error ? <Text style={[styles.error, { color: colors.destructive }]}>{error}</Text> : null}
+                {error ? <Banner tone="error" title={error} action={{ label: t('common.retry'), onPress: () => { onRefresh().catch(() => undefined); } }} /> : null}
                 {!loading && !error ? <DataFreshness freshness={activeTab === 'table' ? tableFreshness : scheduleFreshness} /> : null}
 
                 {!loading && !error && activeTab === 'table' ? (
                     <>
-                        <LeagueTable
-                            rows={tableRows}
-                            league={league}
-                            scheduleStatsByTeam={scheduleStatsByTeam}
-                            meClub={meClub}
-                        />
+                        <LeagueStandings rows={tableRows} league={league} scheduleStatsByTeam={scheduleStatsByTeam} meClub={meClub} />
 
                         {lastMatchday.length > 0 ? (
                             <View style={styles.stack}>

@@ -2,7 +2,7 @@ import { Text } from 'react-native';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { styles } from '../styles';
 
-// Die Hook-Meldungen sind reine Strings, die Farbe leiten wir deshalb aus Textbausteinen ab.
+// The hook messages are plain strings, so the color is derived from text fragments.
 const POSITIVE_HINTS = [
   'gespeichert',
   'entfernt',
@@ -29,7 +29,7 @@ export function MessageText({ message, tone }: { message: string | null; tone?: 
   const positive = tone ? tone === 'positive' : POSITIVE_HINTS.some((hint) => message.includes(hint));
 
   return (
-      <Text style={[styles.backendText, { color: positive ? colors.positive : colors.destructive }]}>
+      <Text style={[styles.backendText, { color: positive ? colors.positive : colors.negative }]}>
         {message}
       </Text>
   );

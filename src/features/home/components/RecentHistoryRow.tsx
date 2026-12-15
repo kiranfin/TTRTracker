@@ -6,8 +6,10 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { getEventMeetingId, getEventWinLoss } from '../../player-details/utils';
 
-// Ein Eintrag der letzten Spiele: Datum links, Gegner und Bilanz in der Mitte, TTR-Änderung rechts.
-// Mit Spielbericht öffnet die Zeile diesen, sonst das eigene Profil.
+/**
+ * One entry of the recent matches: date on the left, opponent and record in the middle, TTR change on the right.
+ * With a match report the row opens it, otherwise the own profile.
+ */
 export function RecentHistoryRow({
                                    event,
                                    onOpenProfile,

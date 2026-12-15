@@ -1,67 +1,69 @@
-import { AppIcon, type AppIconName } from './AppIcon';
-import { ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+
 import { useTheme } from '../theme/ThemeProvider';
-import { font } from '../theme/typography';
+import { radius, size, space } from '../theme/spacing';
+import { font, typeStyles } from '../theme/typography';
+import { AppIcon, type AppIconName } from './AppIcon';
 
 type ActionButtonProps = {
   icon: AppIconName;
   label: string;
   onPress?: () => void;
-  // primary: Akzent gefüllt; secondary: weiße Karte; active: hervorgehoben (z. B. Favorit gesetzt)
+  // primary: accent fill; secondary: surface card; active: highlighted (e.g. favorite is set)
   variant?: 'primary' | 'secondary' | 'active';
-  // horizontal: Icon neben dem Text, flacher (z. B. Verein: Mein Verein / Favorit)
+  // inline: icon next to the text, flatter (e.g. club: My club / Favorite)
   layout?: 'stacked' | 'inline';
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-const ACTIVE_COLOR = '#D97706';
+const STACKED_HEIGHT = 68;
+const DISABLED_OPACITY = 0.4;
+const PRESSED_OPACITY = 0.86;
 
-// Aktionsleisten: mehrere davon mit flex: 1 nebeneinander.
+// Action bars: several of these next to each other with flex: 1.
 export function ActionButton({
-                               icon,
-                               label,
-                               onPress,
-                               variant = 'secondary',
-                               layout = 'stacked',
-                               loading,
-                               disabled,
-                               style,
-                             }: ActionButtonProps) {
+  icon,
+  label,
+  onPress,
+  variant = 'secondary',
+  layout = 'stacked',
+  loading,
+  disabled,
+  style,
+}: ActionButtonProps) {
   const { colors } = useTheme();
-  const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null;
   const primary = variant === 'primary';
   const active = variant === 'active';
 
-  const foreground = primary ? colors.primaryForeground : active ? ACTIVE_COLOR : colors.text;
-  const backgroundColor = primary ? colors.primary : active ? `${ACTIVE_COLOR}1F` : colors.card;
-  const borderColor = primary ? colors.primary : active ? `${ACTIVE_COLOR}59` : colors.border;
+  const foreground = primary ? colors.onAccent : active ? colors.warning : colors.ink;
+  const backgroundColor = primary ? colors.accent : active ? colors.warningSoft : colors.surface;
+  const borderColor = primary ? colors.accent : active ? colors.warningSoft : colors.line;
 
   return (
-      <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(loading), selected: active }}
-          onPress={disabled || loading ? undefined : onPress}
-          style={({ pressed }) => [
-            styles.button,
-            layout === 'inline' ? styles.inline : styles.stacked,
-            noWebOutline,
-            { backgroundColor, borderColor, opacity: disabled ? 0.45 : pressed ? 0.78 : 1 },
-            style,
-          ]}
-      >
-        {loading ? (
-            <ActivityIndicator size="small" color={foreground} />
-        ) : (
-            <AppIcon name={icon} size={layout === 'inline' ? 17 : 21} color={foreground} />
-        )}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(loading), selected: active }}
+      onPress={disabled || loading ? undefined : onPress}
+      style={({ pressed }) => [
+        styles.button,
+        layout === 'inline' ? styles.inline : styles.stacked,
+        { backgroundColor, borderColor, opacity: disabled ? DISABLED_OPACITY : pressed ? PRESSED_OPACITY : 1 },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={foreground} />
+      ) : (
+        <AppIcon name={icon} size={layout === 'inline' ? 18 : size.icon} color={foreground} />
+      )}
 
-        <Text style={[styles.label, layout === 'inline' && styles.labelInline, { color: foreground }]} numberOfLines={1}>
-          {label}
-        </Text>
-      </Pressable>
+      <Text style={[styles.label, { color: foreground }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -71,25 +73,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: space[2],
   },
   stacked: {
-    height: 68,
-    borderRadius: 16,
-    gap: 6,
+    height: STACKED_HEIGHT,
+    borderRadius: radius.md,
+    gap: space[1] + 2,
   },
   inline: {
-    height: 44,
-    borderRadius: 14,
+    height: size.touch,
+    borderRadius: radius.sm,
     flexDirection: 'row',
-    gap: 8,
+    gap: space[2],
   },
   label: {
-    fontSize: 13,
-    lineHeight: 16,
+    ...typeStyles.bodySm,
     ...font('600'),
-  },
-  labelInline: {
-    fontSize: 14,
   },
 });

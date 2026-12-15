@@ -1,121 +1,102 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { spacing } from '../theme/spacing';
+import { StyleSheet, Text, TextStyle, View } from 'react-native';
+
+import { radius, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { numeric, typography } from '../theme/typography';
+import { typeStyles } from '../theme/typography';
 
 export type StatItem = {
   label: string;
   value: string;
-  // Eigene Farbe für den Wert, z. B. colors.positive
+  // Own color for the value, e.g. colors.positive
   color?: string;
   helper?: string;
 };
 
-// Label oben, Wert darunter, optional eine kleine Zusatzzeile.
-function StatCell({ item }: { item: StatItem }) {
+/** Label on top, value below, optional small helper line. */
+function StatCell({ item, valueStyle }: { item: StatItem; valueStyle: TextStyle }) {
   const { colors } = useTheme();
 
   return (
-      <View style={styles.cell}>
-        <Text style={[typography.label, { color: colors.mutedText }]} numberOfLines={1}>
-          {item.label}
+    <View style={styles.cell}>
+      <Text style={[typeStyles.caption, { color: colors.inkMuted }]} numberOfLines={1}>
+        {item.label}
+      </Text>
+      <Text style={[valueStyle, { color: item.color ?? colors.ink }]} numberOfLines={1}>
+        {item.value}
+      </Text>
+      {item.helper ? (
+        <Text style={[typeStyles.caption, { color: colors.inkMuted }]} numberOfLines={1}>
+          {item.helper}
         </Text>
-        <Text style={[numeric.stat, { color: item.color ?? colors.text }]} numberOfLines={1}>
-          {item.value}
-        </Text>
-        {item.helper ? (
-            <Text style={[typography.caption, styles.helper, { color: colors.mutedText }]} numberOfLines={1}>
-              {item.helper}
-            </Text>
-        ) : null}
-      </View>
+      ) : null}
+    </View>
   );
 }
 
-// Zwei bis vier Werte nebeneinander in einer Karte, getrennt durch dünne Linien.
+/** Two to four values side by side in one card, separated by hairlines. */
 export function StatStrip({ items }: { items: StatItem[] }) {
   const { colors } = useTheme();
 
   return (
-      <View style={[styles.strip, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        {items.map((item, index) => (
-            <View key={`${item.label}-${index}`} style={styles.stripItem}>
-              {index > 0 ? <View style={[styles.separator, { backgroundColor: colors.border }]} /> : null}
-              <StatCell item={item} />
-            </View>
-        ))}
-      </View>
+    <View style={[styles.strip, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+      {items.map((item, index) => (
+        <View
+          key={`${item.label}-${index}`}
+          style={[styles.stripItem, index > 0 && { borderLeftWidth: 1, borderLeftColor: colors.line }]}
+        >
+          <StatCell item={item} valueStyle={typeStyles.numLg} />
+        </View>
+      ))}
+    </View>
   );
 }
 
-// 2x2 Raster kompakter Kennzahlen, Label oben.
+/** 2x2 grid of compact figures, label on top. */
 export function StatGrid({ items, footer }: { items: StatItem[]; footer?: ReactNode }) {
   const { colors } = useTheme();
 
   return (
-      <View>
-        <View style={styles.grid}>
-          {items.map((item, index) => (
-              <View
-                  key={`${item.label}-${index}`}
-                  style={[styles.gridItem, { backgroundColor: colors.card, borderColor: colors.border }]}
-              >
-                <Text style={[typography.label, { color: colors.mutedText }]} numberOfLines={1}>
-                  {item.label}
-                </Text>
-                <Text style={[numeric.stat, { color: item.color ?? colors.text }]} numberOfLines={1}>
-                  {item.value}
-                </Text>
-                {item.helper ? (
-                    <Text style={[typography.caption, styles.helper, { color: colors.mutedText }]} numberOfLines={1}>
-                      {item.helper}
-                    </Text>
-                ) : null}
-              </View>
-          ))}
-        </View>
-        {footer}
+    <View>
+      <View style={styles.grid}>
+        {items.map((item, index) => (
+          <View
+            key={`${item.label}-${index}`}
+            style={[styles.gridItem, { backgroundColor: colors.surface, borderColor: colors.line }]}
+          >
+            <StatCell item={item} valueStyle={typeStyles.numMd} />
+          </View>
+        ))}
       </View>
+      {footer}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   strip: {
     flexDirection: 'row',
-    borderRadius: 20,
+    borderRadius: radius.md,
     borderWidth: 1,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.xs,
   },
   stripItem: {
     flex: 1,
-    flexDirection: 'row',
-  },
-  separator: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
+    paddingVertical: space[3],
+    paddingHorizontal: space[3] + 2,
   },
   cell: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: spacing.xs,
-  },
-  helper: {
-    fontSize: 11,
+    gap: space.half,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: spacing.sm,
+    gap: space[2],
   },
   gridItem: {
     flexBasis: '48%',
     flexGrow: 1,
-    borderRadius: 16,
+    borderRadius: radius.md,
     borderWidth: 1,
-    padding: 14,
-    gap: 2,
+    padding: space[3] + 2,
   },
 });

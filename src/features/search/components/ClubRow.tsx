@@ -11,6 +11,7 @@ type ClubRowProps = {
   onToggleFavorite: () => void;
 };
 
+/** Search result for a club: logo, name, state and association, and the favorite star. */
 export function ClubRow({ club, favorite, onPress, onToggleFavorite }: ClubRowProps) {
   const { t } = useI18n();
 
@@ -21,7 +22,7 @@ export function ClubRow({ club, favorite, onPress, onToggleFavorite }: ClubRowPr
 
   return (
       <ListRow
-          leading={<ClubLogo organization={club.organization} clubNumber={club.clubNumber} size={40} />}
+          leading={<ClubLogo organization={club.organization} clubNumber={club.clubNumber} />}
           title={club.name}
           subtitle={subtitle}
           chevron={false}

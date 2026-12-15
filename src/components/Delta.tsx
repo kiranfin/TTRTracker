@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
+
+import { radius, space } from '../theme/spacing';
 import { useTheme, type AppColors } from '../theme/ThemeProvider';
-import { font, tabularNums } from '../theme/typography';
+import { numeralText } from '../theme/typography';
 
 type DeltaValue = number | null | undefined;
 
 type DeltaTextProps = {
   value: DeltaValue;
-  // Anzeige bei fehlendem Wert
+  // Shown when the value is missing
   fallback?: string;
   decimals?: number;
   arrow?: boolean;
@@ -19,7 +21,7 @@ function isValid(value: DeltaValue): value is number {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-// Echtes Minuszeichen statt Bindestrich, damit Vorzeichen gleich breit sind.
+// A real minus sign instead of a hyphen, so signs have the same width.
 export function formatDelta(value: DeltaValue, decimals = 0) {
   if (!isValid(value)) return '–';
 
@@ -31,65 +33,63 @@ export function formatDelta(value: DeltaValue, decimals = 0) {
   return '±0';
 }
 
+/** Gain, loss or no change in text color. */
 export function getDeltaColor(value: DeltaValue, colors: AppColors) {
-  if (!isValid(value) || value === 0) return colors.mutedText;
-  return value > 0 ? colors.positive : colors.negative;
+  if (!isValid(value) || value === 0) return colors.inkMuted;
+  if (value > 0) return colors.positive;
+
+  return colors.negative;
 }
 
-export function DeltaText({ value, fallback, decimals = 0, arrow, size = 15, style }: DeltaTextProps) {
+const DEFAULT_TEXT_SIZE = 17;
+const ARROW_SIZE = 14;
+
+export function DeltaText({ value, fallback, decimals = 0, arrow, size = DEFAULT_TEXT_SIZE, style }: DeltaTextProps) {
   const { colors } = useTheme();
   const color = getDeltaColor(value, colors);
   const valid = isValid(value);
 
   return (
-      <View style={styles.inline}>
-        {arrow && valid && value !== 0 ? (
-            <Ionicons name={value > 0 ? 'arrow-up' : 'arrow-down'} size={size} color={color} />
-        ) : null}
+    <View style={styles.inline}>
+      {arrow && valid && value !== 0 ? (
+        <Ionicons name={value > 0 ? 'arrow-up' : 'arrow-down'} size={size} color={color} />
+      ) : null}
 
-        <Text style={[styles.text, tabularNums, { color, fontSize: size, lineHeight: size + 5 }, style]}>
-          {valid ? formatDelta(value, decimals) : fallback ?? '–'}
-        </Text>
-      </View>
+      <Text style={[numeralText(size), { color }, style]}>
+        {valid ? formatDelta(value, decimals) : fallback ?? '–'}
+      </Text>
+    </View>
   );
 }
 
 type DeltaPillProps = {
   value: DeltaValue;
   decimals?: number;
-  // Text hinter der Zahl, z. B. "in 30 Tagen"
+  // Text after the number, e.g. "in 30 Tagen"
   suffix?: string;
-  // Auf farbigem Grund (Hero-Karte): weiß auf halbtransparentem Weiß
-  onPrimary?: boolean;
 };
 
-export function DeltaPill({ value, decimals = 0, suffix, onPrimary }: DeltaPillProps) {
+/** Change as a pill. Direction is always shown by an arrow (or the sign for zero), never by color alone. */
+export function DeltaPill({ value, decimals = 0, suffix }: DeltaPillProps) {
   const { colors } = useTheme();
   const valid = isValid(value);
 
-  const color = onPrimary ? colors.primaryForeground : getDeltaColor(value, colors);
-  const backgroundColor = onPrimary
-      ? 'rgba(255,255,255,0.18)'
-      : !valid || value === 0
-          ? colors.soft
-          : value > 0
-              ? `${colors.positive}21`
-              : `${colors.negative}21`;
+  const color = getDeltaColor(value, colors);
+  const neutral = !valid || value === 0;
+  const backgroundColor = neutral ? colors.surfaceSunken : value > 0 ? colors.positiveSoft : colors.negativeSoft;
 
-  // Mit Pfeil steht nur der Betrag da, das Vorzeichen zeigt der Pfeil.
+  // With an arrow only the amount is shown, the arrow carries the sign.
   const label = valid && value !== 0 ? String(Math.abs(Math.round(value))) : formatDelta(value, decimals);
 
   return (
-      <View style={[styles.pill, { backgroundColor }]}>
-        {valid && value !== 0 ? (
-            <Ionicons name={value > 0 ? 'arrow-up' : 'arrow-down'} size={14} color={color} />
-        ) : null}
+    <View style={[styles.pill, { backgroundColor }]}>
+      {valid && value !== 0 ? <Ionicons name={value > 0 ? 'arrow-up' : 'arrow-down'} size={ARROW_SIZE} color={color} /> : null}
 
-        <Text style={[styles.pillText, tabularNums, { color }]}>
-          {label}
-          {suffix ? ` ${suffix}` : ''}
-        </Text>
-      </View>
+      <Text style={[styles.pillText, { color }]}>
+        {label}
+        {suffix ? ` ${suffix}` : ''}
+      </Text>
+    </View>
   );
 }
 
@@ -97,23 +97,18 @@ const styles = StyleSheet.create({
   inline: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-  },
-  text: {
-    ...font('700'),
+    gap: space.half,
   },
   pill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    height: 28,
-    paddingHorizontal: 10,
-    borderRadius: 999,
+    gap: space.half,
+    height: 26,
+    paddingHorizontal: space[2],
+    borderRadius: radius.xs,
   },
   pillText: {
-    fontSize: 13,
-    lineHeight: 18,
-    ...font('700'),
+    ...numeralText(14),
   },
 });

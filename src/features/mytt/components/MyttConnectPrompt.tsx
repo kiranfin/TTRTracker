@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { useI18n } from '@/src/i18n/I18nProvider';
+import { space } from '@/src/theme/spacing';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 
 export type MyttConnectReason = 'missing' | 'expired';
 
@@ -12,11 +13,11 @@ type MyttConnectPromptProps = {
   visible: boolean;
   onClose: () => void;
   reason?: MyttConnectReason;
-  // Zielroute für den Fall, dass es nach dem Login kein "Zurück" gibt.
+  // Target route for the case that there is no "back" after the login.
   returnTo?: string;
 };
 
-// Erklärt kurz, wofür myTischtennis nötig ist, und öffnet den Login Flow.
+/** Explains briefly what myTischtennis is needed for and opens the login flow. */
 export function MyttConnectPrompt({ visible, onClose, reason = 'missing', returnTo }: MyttConnectPromptProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -33,12 +34,12 @@ export function MyttConnectPrompt({ visible, onClose, reason = 'missing', return
           title={expired ? t('mytt.renewTitle') : t('mytt.promptTitle')}
           onClose={onClose}
       >
-        <View style={{ gap: 16 }}>
-          <Text style={[typography.body, { color: colors.mutedText }]}>
+        <View style={styles.body}>
+          <Text style={[typeStyles.body, { color: colors.inkMuted }]}>
             {expired ? t('mytt.renewBody') : t('mytt.promptBody')}
           </Text>
 
-          <View style={{ gap: 8 }}>
+          <View style={styles.actions}>
             <Button variant="primary" icon="log-in-outline" onPress={openConnect}>
               {expired ? t('mytt.renewAction') : t('mytt.promptConnect')}
             </Button>
@@ -51,3 +52,12 @@ export function MyttConnectPrompt({ visible, onClose, reason = 'missing', return
       </BottomSheet>
   );
 }
+
+const styles = StyleSheet.create({
+  body: {
+    gap: space[4],
+  },
+  actions: {
+    gap: space[2],
+  },
+});

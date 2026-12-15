@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { MIN_TOUCH, spacing } from '../theme/spacing';
+import { AccessibilityRole, AccessibilityState, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+
+import { size, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { typography } from '../theme/typography';
+import { typeStyles } from '../theme/typography';
 
 type ListRowProps = {
   title: string;
@@ -12,80 +13,85 @@ type ListRowProps = {
   trailing?: ReactNode;
   chevron?: boolean;
   destructive?: boolean;
+  // Highlighted row (accent soft), e.g. the current choice in a picker
+  selected?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
+  accessibilityRole?: AccessibilityRole;
+  accessibilityState?: AccessibilityState;
   style?: StyleProp<ViewStyle>;
 };
 
+const CHEVRON_SIZE = 18;
+// Long hints ("connect myTischtennis first") wrap instead of being cut off
+const SUBTITLE_LINES = 2;
+
+/** List row: at least 60 px high, title with optional subtitle, leading and trailing slots. */
 export function ListRow({
-                          title,
-                          subtitle,
-                          leading,
-                          trailing,
-                          chevron,
-                          destructive,
-                          onPress,
-                          accessibilityLabel,
-                          style,
-                        }: ListRowProps) {
+  title,
+  subtitle,
+  leading,
+  trailing,
+  chevron,
+  destructive,
+  selected,
+  onPress,
+  accessibilityLabel,
+  accessibilityRole = 'button',
+  accessibilityState,
+  style,
+}: ListRowProps) {
   const { colors } = useTheme();
-  const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null;
   const showChevron = chevron ?? Boolean(onPress);
+  const restColor = selected ? colors.accentSoft : 'transparent';
 
   const content = (
-      <>
-        {leading ? <View style={styles.leading}>{leading}</View> : null}
+    <>
+      {leading ? <View style={styles.leading}>{leading}</View> : null}
 
-        <View style={styles.main}>
-          <Text
-              style={[typography.bodyStrong, { color: destructive ? colors.destructive : colors.text }]}
-              numberOfLines={1}
-          >
-            {title}
+      <View style={styles.main}>
+        <Text style={[typeStyles.bodyStrong, { color: destructive ? colors.negative : colors.ink }]} numberOfLines={1}>
+          {title}
+        </Text>
+
+        {subtitle ? (
+          <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]} numberOfLines={SUBTITLE_LINES}>
+            {subtitle}
           </Text>
+        ) : null}
+      </View>
 
-          {subtitle ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]} numberOfLines={1}>
-                {subtitle}
-              </Text>
-          ) : null}
-        </View>
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
 
-        {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
-
-        {showChevron ? <Ionicons name="chevron-forward" size={18} color={colors.mutedText} /> : null}
-      </>
+      {showChevron ? <Ionicons name="chevron-forward" size={CHEVRON_SIZE} color={colors.inkSubtle} /> : null}
+    </>
   );
 
   if (!onPress) {
-    return <View style={[styles.row, style]}>{content}</View>;
+    return <View style={[styles.row, { backgroundColor: restColor }, style]}>{content}</View>;
   }
 
   return (
-      <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={accessibilityLabel ?? title}
-          onPress={onPress}
-          style={({ pressed }) => [
-            styles.row,
-            noWebOutline,
-            pressed && { backgroundColor: colors.soft },
-            style,
-          ]}
-      >
-        {content}
-      </Pressable>
+    <Pressable
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={accessibilityState ?? { selected: Boolean(selected) }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfaceSunken : restColor }, style]}
+    >
+      {content}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: MIN_TOUCH + 12,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    minHeight: size.row,
+    paddingHorizontal: space[4],
+    paddingVertical: space[3] - 2,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: space[3],
   },
   leading: {
     alignItems: 'center',
@@ -94,10 +100,10 @@ const styles = StyleSheet.create({
   main: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
   },
   trailing: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
   },
 });

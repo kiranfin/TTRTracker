@@ -1,9 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet } from 'react-native';
 import { useI18n } from '../i18n/I18nProvider';
-import { MIN_TOUCH } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
 import { hapticLight } from '../utils/haptics';
+import { IconButton } from './IconButton';
 
 type StarButtonProps = {
   active: boolean;
@@ -11,37 +9,21 @@ type StarButtonProps = {
   accessibilityLabel?: string;
 };
 
-// Stern zum Merken, 44 pt Touch-Ziel. Der Press-Handler liegt in Listenzeilen bewusst nicht im Zeilen-Press.
+/** Star to save something as a favorite, 44 px target. In list rows its press handler stays separate from the row. */
 export function StarButton({ active, onPress, accessibilityLabel }: StarButtonProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
 
   return (
-      <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={accessibilityLabel ?? t('tabs.favorites')}
-          accessibilityState={{ selected: active }}
-          onPress={() => {
-            hapticLight();
-            onPress();
-          }}
-          style={({ pressed }) => [styles.button, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <Ionicons
-            name={active ? 'star' : 'star-outline'}
-            size={22}
-            color={active ? colors.warning : colors.mutedText}
-        />
-      </Pressable>
+    <IconButton
+      icon={active ? 'star' : 'star-outline'}
+      active={active}
+      color={active ? colors.warning : colors.inkSubtle}
+      accessibilityLabel={accessibilityLabel ?? t('tabs.favorites')}
+      onPress={() => {
+        hapticLight();
+        onPress();
+      }}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    width: MIN_TOUCH,
-    height: MIN_TOUCH,
-    marginRight: -8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

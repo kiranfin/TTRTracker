@@ -10,14 +10,14 @@ import { ListRow } from '@/src/components/ListRow';
 import { SearchInput } from '@/src/components/SearchInput';
 import { SkeletonList } from '@/src/components/SkeletonRow';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { font, typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import type { NormalizedClub } from '@/src/types/tttracker';
 import { normalizeClub } from '@/src/utils/normalizers';
 import type { SettingsController } from '../hooks/useSettings';
 import { styles } from '../styles';
 import { formatClubId, getClubDisplayName } from '../utils';
 import { MessageText } from './MessageText';
-import { SettingsInput } from './SettingsInput';
+import { TextField } from '@/src/components/TextField';
 import { describeApiError } from '@/src/utils/apiErrors';
 import { messageOf } from '@/src/utils/errorText';
 
@@ -54,7 +54,7 @@ export function MeClubSheet({ settings, visible, onClose }: SheetProps) {
   const [manualOpen, setManualOpen] = useState(false);
   const requestCounter = useRef(0);
 
-  // Beim Schließen zurücksetzen, damit das Sheet beim nächsten Öffnen leer startet.
+  // Reset on close, so the sheet starts empty the next time it opens.
   useEffect(() => {
     if (visible) return;
 
@@ -91,7 +91,7 @@ export function MeClubSheet({ settings, visible, onClose }: SheetProps) {
             const normalized = (Array.isArray(rows) ? rows : [])
                 .map((row) => normalizeClub(row))
                 .filter((club) => {
-                  // Ohne Verband und Vereinsnummer lässt sich der Verein nicht speichern
+                  // Without federation and club number the club cannot be saved
                   if (!club.organization || !club.clubNumber || seen.has(club.id)) return false;
                   seen.add(club.id);
                   return true;
@@ -133,14 +133,14 @@ export function MeClubSheet({ settings, visible, onClose }: SheetProps) {
 
           {loading ? <SkeletonList count={3} /> : null}
 
-          {error ? <Text style={[typography.meta, { color: colors.destructive }]}>{error}</Text> : null}
+          {error ? <Text style={[typeStyles.bodySm, { color: colors.negative }]}>{error}</Text> : null}
 
           {!hasQuery && !loading ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('picker.hint')}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('picker.hint')}</Text>
           ) : null}
 
           {hasQuery && !loading && !error && clubs.length === 0 ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.clubSearchNoResults')}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('settings.clubSearchNoResults')}</Text>
           ) : null}
 
           {clubs.length > 0 ? (
@@ -153,7 +153,7 @@ export function MeClubSheet({ settings, visible, onClose }: SheetProps) {
                         subtitle={[club.state, club.organizationName ?? club.organization].filter(Boolean).join(' · ') || undefined}
                         chevron={false}
                         trailing={
-                          club.id === savedId ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : undefined
+                          club.id === savedId ? <Ionicons name="checkmark" size={20} color={colors.accentInk} /> : undefined
                         }
                         onPress={() => {
                           select(club).catch(() => undefined);
@@ -164,12 +164,12 @@ export function MeClubSheet({ settings, visible, onClose }: SheetProps) {
           ) : null}
 
           {savedMeClub ? (
-              <View style={[styles.savedBox, { borderColor: colors.border }]}>
+              <View style={[styles.savedBox, { borderColor: colors.line }]}>
                 <Ionicons name="checkmark-circle-outline" size={18} color={colors.positive} />
 
                 <View style={styles.savedBoxText}>
-                  <Text style={[styles.savedBoxTitle, { color: colors.text }]}>{t('settings.clubSavedTitle')}</Text>
-                  <Text style={[styles.savedBoxMeta, { color: colors.mutedText }]} numberOfLines={1}>
+                  <Text style={[styles.savedBoxTitle, { color: colors.ink }]}>{t('settings.clubSavedTitle')}</Text>
+                  <Text style={[styles.savedBoxMeta, { color: colors.inkMuted }]} numberOfLines={1}>
                     {getClubDisplayName(savedMeClub) || t('settings.clubSavedTitle')} · {formatClubId(savedMeClub)}
                   </Text>
                 </View>
@@ -183,7 +183,7 @@ export function MeClubSheet({ settings, visible, onClose }: SheetProps) {
                     }}
                     hitSlop={12}
                 >
-                  <Ionicons name="open-outline" size={20} color={colors.text} />
+                  <Ionicons name="open-outline" size={20} color={colors.ink} />
                 </Pressable>
               </View>
           ) : null}
@@ -194,24 +194,26 @@ export function MeClubSheet({ settings, visible, onClose }: SheetProps) {
               hitSlop={8}
               style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}
           >
-            <Text style={[typography.meta, { color: colors.primary, ...font('700') }]}>
+            <Text style={[typeStyles.bodySm, { color: colors.accentInk, ...font('700') }]}>
               {t('settings.clubManualToggle')}
             </Text>
           </Pressable>
 
           {manualOpen ? (
               <>
-                <SettingsInput
+                <TextField
                     value={clubIdInput}
                     onChangeText={setClubIdInput}
                     placeholder={t('settings.clubIdPlaceholder')}
+                    accessibilityLabel={t('settings.clubIdPlaceholder')}
                     autoCapitalize="characters"
                 />
 
-                <SettingsInput
+                <TextField
                     value={clubNameInput}
                     onChangeText={setClubNameInput}
                     placeholder={t('settings.clubNamePlaceholder')}
+                    accessibilityLabel={t('settings.clubNamePlaceholder')}
                     autoCapitalize="words"
                 />
 

@@ -1,11 +1,13 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { Banner } from '@/src/components/Banner';
 import { Button } from '@/src/components/Button';
 import { Screen } from '@/src/components/Screen';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
+import { radius, space } from '@/src/theme/spacing';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { useMyttConnect } from '../hooks/useMyttConnect';
 import { CONSENT_BANNER_FIX_SCRIPT, MYTT_LOGIN_URL } from '../utils/login';
 
@@ -13,7 +15,7 @@ type MyttConnectViewProps = {
   returnTo?: string;
 };
 
-// Login Seite von myTischtennis in einer WebView. Der Login wird erkannt und gespeichert, ohne weitere Eingabe.
+/** Login page of myTischtennis in a WebView. The login is detected and saved without further input. */
 export function MyttConnectView({ returnTo }: MyttConnectViewProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -22,68 +24,71 @@ export function MyttConnectView({ returnTo }: MyttConnectViewProps) {
   const busy = status === 'preparing' || status === 'saving';
 
   return (
-      <Screen>
-        <View style={styles.container}>
-          <ScreenHeader title={t('mytt.title')} />
+    <Screen>
+      <View style={styles.container}>
+        <ScreenHeader title={t('mytt.title')} />
 
-          <Text style={[typography.meta, styles.hint, { color: colors.mutedText }]}>{t('mytt.loginHint')}</Text>
+        <Banner tone="info" title={t('mytt.loginHint')} />
 
-          <View style={[styles.webContainer, { borderColor: colors.border }]}>
-            {status === 'login' || status === 'saving' ? (
-                <WebView
-                    key={attempt}
-                    source={{ uri: MYTT_LOGIN_URL }}
-                    sharedCookiesEnabled
-                    thirdPartyCookiesEnabled
-                    javaScriptEnabled
-                    domStorageEnabled
-                    injectedJavaScriptBeforeContentLoaded={CONSENT_BANNER_FIX_SCRIPT}
-                    onNavigationStateChange={onNavigationStateChange}
-                    style={styles.webView}
-                />
-            ) : null}
+        <View style={[styles.webContainer, { borderColor: colors.line }]}>
+          {status === 'login' || status === 'saving' ? (
+            <WebView
+              key={attempt}
+              source={{ uri: MYTT_LOGIN_URL }}
+              sharedCookiesEnabled
+              thirdPartyCookiesEnabled
+              javaScriptEnabled
+              domStorageEnabled
+              injectedJavaScriptBeforeContentLoaded={CONSENT_BANNER_FIX_SCRIPT}
+              onNavigationStateChange={onNavigationStateChange}
+              style={styles.webView}
+            />
+          ) : null}
 
-            {busy ? (
-                <View style={[styles.overlay, { backgroundColor: colors.background }]}>
-                  <ActivityIndicator color={colors.primary} />
-                  <Text style={[typography.body, { color: colors.mutedText }]}>
-                    {status === 'saving' ? t('mytt.saving') : t('mytt.loading')}
-                  </Text>
-                </View>
-            ) : null}
+          {busy ? (
+            <View style={[styles.overlay, { backgroundColor: colors.canvas }]}>
+              <ActivityIndicator color={colors.accent} />
+              <Text style={[typeStyles.body, { color: colors.inkMuted }]}>
+                {status === 'saving' ? t('mytt.saving') : t('mytt.loading')}
+              </Text>
+            </View>
+          ) : null}
 
-            {status === 'error' ? (
-                <View style={[styles.overlay, { backgroundColor: colors.background }]}>
-                  <Text style={[typography.body, styles.errorText, { color: colors.destructive }]}>{message}</Text>
-                  <Button variant="primary" icon="refresh-outline" onPress={retry}>
-                    {t('mytt.retry')}
-                  </Button>
-                </View>
-            ) : null}
-          </View>
+          {status === 'error' ? (
+            <View style={[styles.overlay, { backgroundColor: colors.canvas }]}>
+              <Text style={[typeStyles.body, styles.errorText, { color: colors.negative }]}>{message}</Text>
+              <Button variant="primary" icon="refresh-outline" onPress={retry}>
+                {t('mytt.retry')}
+              </Button>
+            </View>
+          ) : null}
+        </View>
 
-          <Button variant="outline" icon="checkmark-circle-outline" disabled={status !== 'login'} onPress={saveNow}>
+        <View style={styles.actions}>
+          <Button variant="primary" disabled={status !== 'login'} onPress={saveNow}>
             {t('mytt.finish')}
           </Button>
+          <Button variant="ghost" icon="refresh-outline" disabled={busy} onPress={retry}>
+            {t('mytt.reload')}
+          </Button>
         </View>
-      </Screen>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 12,
-    gap: 12,
-  },
-  hint: {
-    paddingHorizontal: 4,
+    paddingHorizontal: space[4],
+    paddingBottom: space[3],
+    gap: space[3],
   },
   webContainer: {
     flex: 1,
     overflow: 'hidden',
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: radius.lg,
   },
   webView: {
     flex: 1,
@@ -93,10 +98,13 @@ const styles = StyleSheet.create({
     zIndex: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-    padding: 24,
+    gap: space[3],
+    padding: space[6],
   },
   errorText: {
     textAlign: 'center',
+  },
+  actions: {
+    gap: space[1],
   },
 });

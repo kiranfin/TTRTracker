@@ -557,7 +557,7 @@ export function hasLastYearNoGame(value?: string) {
     return normalized.length > 0 && normalized !== 'no';
 }
 export function isDarkTheme(colors: ThemeColors) {
-    return getRelativeLuminance(colors.background) < 0.45;
+    return getRelativeLuminance(colors.canvas) < 0.45;
 }
 
 export function getRelativeLuminance(color: string) {

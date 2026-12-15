@@ -7,8 +7,7 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import { formatShortWeekdayDate } from '@/src/utils/dates';
 import type { ClubScheduleMatch } from '../types';
 
-// Nächstes Spiel des Vereins, gleiche Karte wie auf der Startseite. Ohne kommendes Spiel bleibt der Platz leer,
-// der Spielplan Tab zeigt dann ohnehin alles.
+/** Next match of the club, same card as on Home. Without an upcoming match the space stays empty, the schedule tab shows everything anyway. */
 export function NextMatchCard({ match }: { match: ClubScheduleMatch | null }) {
   const { t, language } = useI18n();
 

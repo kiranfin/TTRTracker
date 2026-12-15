@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { font } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { parseDateValue } from '@/src/utils/dates';
 import { getEventTtr } from '../utils';
@@ -14,8 +14,14 @@ const TOP = 20;
 const BOTTOM = 130;
 const LABEL_WIDTH = 34;
 const AXIS_LABELS = 6;
+const LINE_WIDTH = 2.2;
+const END_DOT_RADIUS = 4;
+const GRID_DASH = "3 4";
+const Y_LABEL_OFFSET = 5;
+const CHART_PADDING_RIGHT = 10;
+const AXIS_FONT_SIZE = typeStyles.caption.fontSize;
 
-// Saubere Stufen für die Hilfslinien (50er, 25er oder 10er Schritte)
+// Clean steps for the guide lines (steps of 50, 25 or 10)
 function niceBounds(min: number, max: number) {
   const span = Math.max(1, max - min);
   const step = span > 120 ? 50 : span > 50 ? 25 : 10;
@@ -25,6 +31,7 @@ function niceBounds(min: number, max: number) {
   return { low, high, mid: Math.round((low + high) / 2) };
 }
 
+/** Line chart of the TTR history: guide lines with values, accent line, dot at the latest value, month labels below. */
 export function TtrLineChart({ events }: { events: NormalizedTtrHistoryEvent[] }) {
   const { colors } = useTheme();
   const { language } = useI18n();
@@ -39,7 +46,7 @@ export function TtrLineChart({ events }: { events: NormalizedTtrHistoryEvent[] }
   const { low, high, mid } = niceBounds(Math.min(...values), Math.max(...values));
   const range = Math.max(1, high - low);
   const plotLeft = LABEL_WIDTH;
-  const plotRight = Math.max(plotLeft + 10, width - 10);
+  const plotRight = Math.max(plotLeft + 10, width - CHART_PADDING_RIGHT);
 
   const yFor = (value: number) => BOTTOM - ((value - low) / range) * (BOTTOM - TOP);
 
@@ -51,13 +58,8 @@ export function TtrLineChart({ events }: { events: NormalizedTtrHistoryEvent[] }
 
   const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
   const last = points[points.length - 1];
-  const area = `${line} L ${last.x} ${BOTTOM} L ${points[0].x} ${BOTTOM} Z`;
 
-  const bubbleWidth = 50;
-  const bubbleX = Math.min(plotRight - bubbleWidth, Math.max(plotLeft, last.x - bubbleWidth / 2));
-  const bubbleY = last.y - 36 < 0 ? last.y + 12 : last.y - 34;
-
-  // Monatsnamen gleichmäßig über den Zeitraum verteilt
+  // Month names spread evenly over the range
   const datedEvents = events.map((event) => parseDateValue(event.date)).filter((date): date is Date => Boolean(date));
   const axisLabels =
       datedEvents.length > 1
@@ -84,33 +86,20 @@ export function TtrLineChart({ events }: { events: NormalizedTtrHistoryEvent[] }
                         x2={width}
                         y1={yFor(value)}
                         y2={yFor(value)}
-                        stroke={colors.border}
-                        strokeDasharray="3 4"
+                        stroke={colors.line}
+                        strokeDasharray={GRID_DASH}
                     />
                 ))}
-                <Line x1={0} x2={width} y1={BOTTOM} y2={BOTTOM} stroke={colors.border} />
+                <Line x1={0} x2={width} y1={BOTTOM} y2={BOTTOM} stroke={colors.lineStrong} />
 
                 {[high, mid, low].map((value) => (
-                    <SvgText key={`label-${value}`} x={0} y={yFor(value) - 5} fill={colors.mutedText} fontSize="11" fontFamily={labelFont}>
+                    <SvgText key={`label-${value}`} x={0} y={yFor(value) - Y_LABEL_OFFSET} fill={colors.inkMuted} fontSize={AXIS_FONT_SIZE} fontFamily={labelFont}>
                       {value}
                     </SvgText>
                 ))}
 
-                <Path d={area} fill={colors.primarySoft} />
-                <Path d={line} fill="none" stroke={colors.primary} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-                <Circle cx={last.x} cy={last.y} r={5} fill={colors.card} stroke={colors.primary} strokeWidth={3} />
-
-                <Rect x={bubbleX} y={bubbleY} width={bubbleWidth} height={22} rx={6} fill={colors.text} />
-                <SvgText
-                    x={bubbleX + bubbleWidth / 2}
-                    y={bubbleY + 15}
-                    fill={colors.card}
-                    fontSize="12"
-                    fontFamily={font('700').fontFamily}
-                    textAnchor="middle"
-                >
-                  {last.value}
-                </SvgText>
+                <Path d={line} fill="none" stroke={colors.accent} strokeWidth={LINE_WIDTH} strokeLinecap="round" strokeLinejoin="round" />
+                <Circle cx={last.x} cy={last.y} r={END_DOT_RADIUS} fill={colors.accent} />
               </Svg>
           ) : null}
         </View>
@@ -118,7 +107,7 @@ export function TtrLineChart({ events }: { events: NormalizedTtrHistoryEvent[] }
         {axisLabels.length > 0 ? (
             <View style={[styles.axisRow, { paddingLeft: LABEL_WIDTH - 8 }]}>
               {axisLabels.map((label, index) => (
-                  <Text key={`${label}-${index}`} style={[styles.axisLabel, { color: colors.mutedText }]}>
+                  <Text key={`${label}-${index}`} style={[typeStyles.caption, { color: colors.inkMuted }]}>
                     {label}
                   </Text>
               ))}

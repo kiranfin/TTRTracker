@@ -9,7 +9,7 @@ type LegalSheetProps = {
   initialPage?: LegalPage;
 };
 
-// Für die Willkommensseite: dort gibt es keinen Stack, also öffnet sich der Text in einem Sheet.
+/** For the welcome page: there is no stack there, so the text opens in a sheet. */
 export function LegalSheet({ visible, onClose, initialPage }: LegalSheetProps) {
   const { t } = useI18n();
 

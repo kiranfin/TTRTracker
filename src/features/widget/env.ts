@@ -5,7 +5,6 @@ import { formatDayMonth, getTranslator, localeFor, type Translate } from '@/src/
 import type { AppLanguage } from '@/src/i18n';
 import { getMeClub } from '@/src/storage/meClub';
 import { getTtrGoal } from '@/src/storage/ttrGoal';
-import { getReadableTextColor } from '@/src/theme/colorUtils';
 import { FOLLOW_BEFORE_START_MS } from '@/src/utils/liveMeetings';
 import { DEFAULT_SHORTCUTS, getFavoritesConfig, getShortcutsConfig, getTableConfig, type ShortcutTarget, type TableTeamRef } from './config';
 import { EMPTY_FAVORITES, loadWidgetFavorites, type WidgetFavorites } from './favorites';
@@ -25,9 +24,8 @@ export type WidgetEnv = {
   snapshot: WidgetSnapshot;
   t: Translate;
   language: AppLanguage;
-  // Akzentfarbe der App und lesbare Schrift darauf
+  // Accent color of the app
   accent: string;
-  foreground: string;
   // Begegnungen, die gerade per "Live verfolgen" laufen
   followedIds: string[];
   // Das TTR Ziel aus den Einstellungen, null ohne Ziel (das Widget liest es beim Zeichnen selbst)
@@ -77,7 +75,6 @@ export async function loadWidgetEnv(widgetId?: number, widgetName?: string): Pro
     t,
     language,
     accent,
-    foreground: getReadableTextColor(accent),
     followedIds: follows.map((follow) => follow.meetingId),
     goal,
     club: club ? { organization: club.organization, clubNumber: club.clubNumber } : null,

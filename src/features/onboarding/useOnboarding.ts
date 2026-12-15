@@ -11,24 +11,12 @@ import { isOnboardingDone, markOnboardingDone } from '@/src/storage/onboarding';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import type { NormalizedClub } from '@/src/types/tttracker';
 
-// Auswahl auf der Willkommensseite. Die volle Palette mit Farbrad bleibt in den Einstellungen.
-export const onboardingAccentSwatches = [
-  '#2563eb',
-  '#4f46e5',
-  '#7c3aed',
-  '#db2777',
-  '#dc2626',
-  '#ea580c',
-  '#16a34a',
-  '#0d9488',
-];
-
 export type OnboardingGateState = 'checking' | 'needed' | 'done';
 
-// Entscheidet beim Start, ob die Willkommensseite kommt. Wer schon ein Profil oder einen Verein gespeichert hat
-// (bestehende Installation) oder das Onboarding abgeschlossen hat, sieht sie nicht.
-// Das Tabs Layout zeigt die Willkommensseite selbst an und rendert den Stack erst danach, so lädt Home nicht
-// schon im Hintergrund und startet nach dem Abschluss frisch mit den gerade gespeicherten Daten.
+// Decides at start whether the welcome page shows. Whoever already saved a profile or a club (existing install)
+// or finished the onboarding does not see it.
+// The tabs layout shows the welcome page itself and renders the stack only afterwards, so Home does not load in
+// the background and starts fresh with the data just saved after the onboarding.
 export function useOnboardingGate() {
   const [state, setState] = useState<OnboardingGateState>('checking');
   const complete = useCallback(() => setState('done'), []);
@@ -45,7 +33,7 @@ export function useOnboardingGate() {
     }
 
     check().catch(() => {
-      // Kann der Speicher nicht gelesen werden, geht es ohne Willkommensseite weiter.
+      // If the storage cannot be read, the app goes on without the welcome page.
       if (active) setState('done');
     });
 
@@ -77,11 +65,11 @@ export function useOnboarding(onFinished: () => void) {
         .catch(() => undefined);
   }, []);
 
-  // Der Login läuft auf der eigenen myTischtennis Seite und kommt danach hierher zurück.
+  // The login runs on the own myTischtennis page and returns here afterwards.
   useOnMyttConnected(useCallback(() => setMyttConnected(true), []));
 
   function connectMytt() {
-    // Ohne Zurück landet der Login auf "/", dort zeigt das Tabs Layout die Willkommensseite wieder.
+    // Without back the login ends on "/", where the tabs layout shows the welcome page again.
     router.push({ pathname: '/mytt-connect', params: { returnTo: '/' } });
   }
 
@@ -89,7 +77,7 @@ export function useOnboarding(onFinished: () => void) {
     setAccent(color).catch(() => undefined);
   }
 
-  // Jede Auswahl wird sofort gespeichert, damit sie auch bei einem Abbruch erhalten bleibt.
+  // Every choice is saved at once, so it survives an abort.
   async function selectPlayer(nuid: string, name?: string) {
     await setMePlayerNuid(nuid);
     await setMePlayerName(name);
@@ -114,13 +102,13 @@ export function useOnboarding(onFinished: () => void) {
   }
 
   async function finish() {
-    // Frische Installation: die aktuelle Version gilt als gesehen, sonst käme gleich danach "Was ist neu".
+    // Fresh install: the current version counts as seen, otherwise "What's new" would show right after.
     await Promise.all([
       markOnboardingDone().catch(() => undefined),
       setLastSeenVersion(getAppVersion()).catch(() => undefined),
     ]);
 
-    // Home wird erst jetzt gemountet und lädt die gerade gespeicherten Daten.
+    // Home mounts only now and loads the data just saved.
     onFinished();
   }
 

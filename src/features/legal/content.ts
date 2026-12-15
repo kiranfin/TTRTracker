@@ -1,6 +1,6 @@
 // Rechtstexte der App. Die Texte folgen dem echten Datenfluss der App (siehe Datenschutz, Abschnitt "Server der App").
 // Bewusst ohne Klarname und Anschrift, als Kontakt steht nur die E-Mail Adresse.
-// WICHTIG: Die Texte sind eine Vorlage und sollten vor dem Release rechtlich geprüft werden.
+// IMPORTANT: The texts are a template and should be legally reviewed before the release.
 
 export type LegalSection = { heading: string; paragraphs: string[] };
 

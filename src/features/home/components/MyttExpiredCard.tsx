@@ -1,22 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Banner } from '@/src/components/Banner';
 import { Button } from '@/src/components/Button';
 import { useI18n } from '@/src/i18n/I18nProvider';
-import { withAlpha } from '@/src/theme/colorUtils';
-import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { space } from '@/src/theme/spacing';
 import type { MyttExpiredShowing } from '../types';
 
 type MyttExpiredCardProps = {
-  // Was die TTR Karte darunter gerade zeigt, damit der Text genau dazu passt.
+  // What the TTR card below shows right now, so the text matches it exactly.
   showing: MyttExpiredShowing;
 };
 
-// Warnung über der TTR Karte, wenn die myTischtennis Anmeldung auf dem Gerät abgelaufen ist. Der Knopf führt direkt
-// zum Login, danach lädt die Startseite von selbst neu (useOnMyttConnected).
+/**
+ * Warning above the TTR card when the myTischtennis login on this device has expired. The button goes straight
+ * to the login, afterwards the home screen reloads on its own (useOnMyttConnected).
+ */
 export function MyttExpiredCard({ showing }: MyttExpiredCardProps) {
-  const { colors } = useTheme();
   const { t } = useI18n();
 
   const body =
@@ -27,23 +26,8 @@ export function MyttExpiredCard({ showing }: MyttExpiredCardProps) {
               : t('home.myttExpiredNothing');
 
   return (
-      <View
-          accessibilityRole="alert"
-          style={[
-            styles.card,
-            { backgroundColor: withAlpha(colors.warning, 0.12), borderColor: withAlpha(colors.warning, 0.4) },
-          ]}
-      >
-        <View style={styles.header}>
-          <View style={[styles.icon, { backgroundColor: withAlpha(colors.warning, 0.2) }]}>
-            <Ionicons name="key-outline" size={20} color={colors.warning} />
-          </View>
-
-          <View style={styles.text}>
-            <Text style={[typography.section, { color: colors.text }]}>{t('home.myttExpiredTitle')}</Text>
-            <Text style={[typography.body, { color: colors.mutedText }]}>{body}</Text>
-          </View>
-        </View>
+      <View style={styles.wrap}>
+        <Banner tone="warning" title={t('home.myttExpiredTitle')} message={body} />
 
         <Button variant="primary" icon="log-in-outline" onPress={() => router.push('/mytt-connect')}>
           {t('mytt.renewAction')}
@@ -53,26 +37,7 @@ export function MyttExpiredCard({ showing }: MyttExpiredCardProps) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    gap: 14,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-  },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: {
-    flex: 1,
-    gap: 4,
+  wrap: {
+    gap: space[3],
   },
 });

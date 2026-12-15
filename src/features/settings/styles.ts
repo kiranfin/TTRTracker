@@ -1,36 +1,32 @@
 import { StyleSheet } from 'react-native';
-import { font } from '@/src/theme/typography';
+import { radius, size, space } from '@/src/theme/spacing';
+import { typeStyles } from '@/src/theme/typography';
 
+const BACKGROUND_PREVIEW_HEIGHT = 148;
+
+/** Styles shared by the settings sheets. The screen sections own their own styles. */
 export const styles = StyleSheet.create({
-  content: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 112,
-    gap: 18,
-  },
-  input: { ...font('400'),
-    minHeight: 46,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 14,
-    lineHeight: 20,
+  sheetBody: {
+    gap: space[3],
+    paddingBottom: space[3],
   },
   twoGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: space[3],
   },
   halfButton: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 14,
+    minHeight: size.touch,
   },
+  backendText: {
+    ...typeStyles.bodySm,
+  },
+
   backgroundPreview: {
-    height: 148,
+    height: BACKGROUND_PREVIEW_HEIGHT,
     borderWidth: 1,
-    borderRadius: 18,
+    borderRadius: radius.md,
     overflow: 'hidden',
   },
   backgroundPreviewImage: {
@@ -40,146 +36,82 @@ export const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    padding: 16,
+    gap: space[2],
+    padding: space[4],
   },
   backgroundPreviewEmpty: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-    padding: 16,
+    gap: space[2],
+    padding: space[4],
   },
   backgroundPreviewTitle: {
-    fontSize: 15,
-    lineHeight: 20,
-    ...font('900'),
+    ...typeStyles.h6,
     textAlign: 'center',
   },
-  backgroundPreviewMeta: { ...font('400'),
-    fontSize: 12,
-    lineHeight: 17,
+  backgroundPreviewMeta: {
+    ...typeStyles.caption,
     textAlign: 'center',
   },
-  colorPickerBox: {
-    alignItems: 'center',
-    gap: 14,
-  },
-  colorPreview: {
-    width: '100%',
-    height: 34,
-    borderRadius: 14,
-    marginBottom: 12,
-  },
-  colorWheelRow: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 16,
-  },
-  hueCircular: {
-    width: 132,
-    height: 132,
-  },
-  colorPanel: {
-    width: 132,
-    height: 132,
-    borderRadius: 18,
-  },
-  swatchGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  swatchButton: {
-    width: 31,
-    height: 31,
-    borderRadius: 16,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backendText: { ...font('400'),
-    fontSize: 13,
-    lineHeight: 19,
-  },
+
   statusBox: {
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 12,
-    gap: 8,
+    borderRadius: radius.md,
+    padding: space[3],
+    gap: space[2],
   },
   statusHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: space[2],
   },
   statusTitle: {
-    fontSize: 15,
-    lineHeight: 20,
-    ...font('800'),
+    ...typeStyles.h6,
   },
   grantList: {
-    gap: 10,
+    gap: space[3],
   },
   grantItem: {
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 12,
-    gap: 10,
+    borderRadius: radius.md,
+    padding: space[3],
+    gap: space[3],
   },
   grantInfo: {
-    gap: 3,
+    gap: space.half,
   },
   grantTitle: {
-    fontSize: 15,
-    lineHeight: 20,
-    ...font('800'),
+    ...typeStyles.h6,
   },
-  grantSubtitle: { ...font('400'),
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  versionText: {
-    fontSize: 14,
-    lineHeight: 20,
-    ...font('700'),
+  grantSubtitle: {
+    ...typeStyles.caption,
   },
   savedBox: {
     borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    borderRadius: radius.md,
+    paddingHorizontal: space[3],
+    paddingVertical: space[3],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 9,
+    gap: space[2],
   },
   savedBoxText: {
     flex: 1,
     minWidth: 0,
   },
   savedBoxTitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    ...font('900'),
+    ...typeStyles.label,
   },
   savedBoxMeta: {
-    marginTop: 1,
-    fontSize: 12,
-    lineHeight: 16,
-    ...font('700'),
-  },
-  sheetBody: {
-    gap: 14,
-    paddingBottom: 12,
+    marginTop: space.half,
+    ...typeStyles.caption,
   },
   debugLine: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 12,
+    gap: space[3],
   },
   debugLabel: {
     flexShrink: 1,
@@ -187,96 +119,5 @@ export const styles = StyleSheet.create({
   debugValue: {
     flex: 1,
     textAlign: 'right',
-  },
-  group: {
-    gap: 8,
-  },
-  groupLabel: {
-    paddingHorizontal: 4,
-  },
-  leadHint: {
-    paddingHorizontal: 4,
-    paddingTop: 10,
-  },
-  segmentRow: {
-    padding: 16,
-    gap: 10,
-  },
-
-  profileCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  profileText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  changePill: {
-    height: 34,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    justifyContent: 'center',
-  },
-  iconTile: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rowValue: {
-    fontSize: 14,
-  },
-  statusValue: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  inlineRow: {
-    minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  inlineTitle: {
-    flex: 1,
-  },
-  inlineSegment: {
-    width: 186,
-  },
-  swatchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  swatch: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 0,
-  },
-  swatchCustom: {
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoutButton: {
-    height: 48,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

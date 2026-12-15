@@ -312,7 +312,7 @@ export function getPromotionState(row: TableRow): PromotionState {
     return 'none';
 }
 export function isDarkTheme(colors: ThemeColors) {
-    return getRelativeLuminance(colors.background) < 0.45;
+    return getRelativeLuminance(colors.canvas) < 0.45;
 }
 
 export function getRelativeLuminance(color: string) {

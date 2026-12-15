@@ -4,7 +4,7 @@ import { formatDelta, getDeltaColor } from '@/src/components/Delta';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import type { ChartRangeId } from '../types';
 import { CHART_RANGES, getEventTtr } from '../utils';
@@ -17,7 +17,7 @@ type TtrChartCardProps = {
   events: NormalizedTtrHistoryEvent[];
 };
 
-// Titel mit Änderung im gewählten Zeitraum, Zeitraum-Umschalter und Verlaufsdiagramm.
+/** Title with the change in the chosen range, range switch and the history chart. */
 export function TtrChartCard({ range, onRangeChange, events }: TtrChartCardProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -42,9 +42,9 @@ export function TtrChartCard({ range, onRangeChange, events }: TtrChartCardProps
   return (
       <Card style={styles.chartCard}>
         <View style={styles.chartHeader}>
-          <Text style={[typography.section, { color: colors.text }]}>{t('player.chartTitle')}</Text>
+          <Text style={[typeStyles.h5, { color: colors.ink }]}>{t('player.chartTitle')}</Text>
           {typeof delta === 'number' ? (
-              <Text style={[typography.metaStrong, { color: getDeltaColor(delta, colors) }]}>
+              <Text style={[typeStyles.bodySm, font('600'), { color: getDeltaColor(delta, colors) }]}>
                 {formatDelta(delta)} {deltaSuffix[range]}
               </Text>
           ) : null}
@@ -61,7 +61,7 @@ export function TtrChartCard({ range, onRangeChange, events }: TtrChartCardProps
             <TtrLineChart events={events} />
         ) : (
             <View style={styles.chartEmpty}>
-              <Text style={[typography.body, { color: colors.mutedText }]}>{t('player.notEnoughValues')}</Text>
+              <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{t('player.notEnoughValues')}</Text>
             </View>
         )}
       </Card>

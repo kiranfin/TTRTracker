@@ -3,7 +3,7 @@ import { Avatar } from '@/src/components/Avatar';
 import { ListRow } from '@/src/components/ListRow';
 import { StarButton } from '@/src/components/StarButton';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { NormalizedPlayer } from '@/src/types/tttracker';
 import { styles } from '../styles';
 
@@ -14,12 +14,13 @@ type PlayerRowProps = {
   onToggleFavorite: () => void;
 };
 
+/** Search result for a player: initials avatar, name with club, the TTR and the favorite star. */
 export function PlayerRow({ player, favorite, onPress, onToggleFavorite }: PlayerRowProps) {
   const { colors } = useTheme();
 
   return (
       <ListRow
-          leading={<Avatar name={player.fullName} size={40} />}
+          leading={<Avatar name={player.fullName} />}
           title={player.fullName}
           subtitle={player.clubName || undefined}
           chevron={false}
@@ -27,10 +28,7 @@ export function PlayerRow({ player, favorite, onPress, onToggleFavorite }: Playe
           trailing={
             <View style={styles.trailing}>
               {typeof player.ttr === 'number' ? (
-                  <View style={styles.ttrBlock}>
-                    <Text style={[numeric.medium, { color: colors.text }]}>{player.ttr}</Text>
-                    <Text style={[styles.ttrCaption, { color: colors.mutedText }]}>TTR</Text>
-                  </View>
+                  <Text style={[typeStyles.numRow, { color: colors.ink }]}>{player.ttr}</Text>
               ) : null}
               <StarButton active={favorite} onPress={onToggleFavorite} />
             </View>
