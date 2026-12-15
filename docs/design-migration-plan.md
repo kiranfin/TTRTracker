@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings), 11 (Onboarding) and 12 (What's new, Changelog) and 13 (Events, Legal) done |
+| 3 Screens, feature by feature | done: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings), 11 (Onboarding) and 12 (What's new, Changelog), 13 (Events, Legal) and 14 (Account flows) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -292,6 +292,13 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
 14. **Account flows** `app/mytt-connect.tsx`, `app/request-password-reset.tsx`,
     `app/reset-password.tsx` → `MyttConnect.dc.html`, `RequestPasswordReset.dc.html`,
     `ResetPassword.dc.html`. `widget-preview.tsx` only gets the new screen chrome here.
+    **Done.** The two reset screens moved into the new `src/features/account` (routes are thin now): hooks
+    for state and validation, `AccountFormLayout` (back header, 30 px title, muted description), `TextField`s
+    with field errors (empty or invalid email, missing token, short password, mismatch) and `Banner`s for
+    request errors and the success notice. `extractToken` has unit tests. The myTischtennis connect screen
+    has an info `Banner` with the hint, the WebView in a bordered `radius.lg` frame, "Ich bin angemeldet" as
+    primary and "Neu laden" as ghost button. `MyttConnectPrompt` uses tokens. The widget preview only got the
+    new chrome (canvas, ink, h3, secondary buttons); its wallpaper colors stay as widget simulation.
 
 ## Phase 4: States and motion pass
 
