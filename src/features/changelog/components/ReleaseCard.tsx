@@ -9,7 +9,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { typeStyles } from '@/src/theme/typography';
 import type { ChangelogRelease } from '../types';
 import { getReleaseDate } from '../utils';
-import { ChangeList } from './ChangeList';
+import { ChangeGroups } from './ChangeGroups';
 
 function formatReleaseDate(date: string, language: AppLanguage) {
   const parsed = new Date(`${date}T12:00:00`);
@@ -48,7 +48,7 @@ export function ReleaseCard({ release, current }: ReleaseCardProps) {
       <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{dateLabel}</Text>
 
       <View style={styles.items}>
-        <ChangeList items={release.items} />
+        <ChangeGroups items={release.items} />
       </View>
     </Card>
   );

@@ -274,12 +274,12 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
     with the privacy link. Tests render the screen with a mocked hook.
 12. **What's new / Changelog** `src/features/changelog/**`, `changelog.tsx` →
     `WhatsNew.dc.html`, `Changelog.dc.html`.
-    **Done.** Both screens share `ChangeList` (replaces `ChangeGroups`): one row per change with a
-    `Badge` of its kind (Neu and Design accent, Verbessert neutral, Behoben green) in a fixed width column,
-    ordered new, improved, design, fixed; the group headings with icons are gone. `ReleaseCard` is a `Card`
-    with the version as h3, a green "Installiert" badge and the date below. The what's new window is now a
-    `BottomSheet` (was a centered dialog with a hand made backdrop) with "Alles klar" and "Alle Änderungen"
-    as buttons; the version overline of the mockup is left out because the title already names it.
+    **Done.** Both screens share `ChangeGroups` (the grouped layout of the old design, in the new tokens):
+    one heading per kind with an icon and a count (Neu, Verbessert, Bug Fixes), the changes as bullets below it.
+    Design changes count as improvements, so there are three groups. `ReleaseCard` is a `Card` with the version
+    as h3, a green "Installiert" badge and the date below. The what's new window is a `BottomSheet` (was a
+    centered dialog with a hand made backdrop) with "Alles klar" and "Alle Änderungen" as buttons; the version
+    overline of the mockup is left out because the title already names it.
 13. **Events** `events.tsx`, `event/[id].tsx` → `Events.dc.html`, `EventDetail.dc.html`;
     **Legal** `legal.tsx` → `Legal.dc.html`.
     **Done.** Events: day sections use the h4 `SectionHeader`, rows have a 44 px flyer thumb (sunken tile
@@ -345,7 +345,7 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
 - `AGENTS.md` design section says "migrated" and lists the token modules, the color names and the motion
   rules. The 1.1.0 changelog entry has its final items (design, accent colors, settings, motion).
 - Open: the Design System artifact still needs the motion tokens (`motion.ts`) and the shared components
-  added after it was approved (`AccentPresets`, `Entrance`, `ChangeList`).
+  added after it was approved (`AccentPresets`, `Entrance`, `ChangeGroups`).
 
 ## Phase 6: Widgets (separate, after the app)
 

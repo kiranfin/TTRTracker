@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 
 import { renderWithProviders } from '../../../../test/renderWithProviders';
 import type { ChangelogRelease } from '../types';
-import { ChangeList } from './ChangeList';
+import { ChangeGroups } from './ChangeGroups';
 import { ReleaseCard } from './ReleaseCard';
 import { WhatsNewModal } from './WhatsNewModal';
 
@@ -22,17 +22,32 @@ const release: ChangelogRelease = {
   ],
 };
 
-describe('ChangeList', () => {
-  it('shows a badge per kind and orders new before improved before fixed', async () => {
-    await renderWithProviders(<ChangeList items={release.items} />);
+describe('ChangeGroups', () => {
+  it('groups the changes under one heading per kind, ordered new, improved, bug fixes', async () => {
+    await renderWithProviders(<ChangeGroups items={release.items} />);
 
-    expect(await screen.findByText('Neu')).toBeTruthy();
-    expect(screen.getByText('Verbessert')).toBeTruthy();
-    expect(screen.getByText('Behoben')).toBeTruthy();
+    const headings = [await screen.findByText('Neu'), screen.getByText('Verbessert'), screen.getByText('Bug Fixes')];
+
+    expect(headings).toHaveLength(3);
 
     const texts = screen.getAllByText(/Widgets|schneller|hängt/).map((node) => node.props.children);
 
     expect(texts).toEqual(['Homescreen Widgets', 'Live Stände schneller', 'Freigabe erstellen hängt nicht mehr']);
+  });
+
+  it('counts design changes as improvements, shows a count for several and hides empty groups', async () => {
+    const items: ChangelogRelease['items'] = [
+      { type: 'improved', de: 'Eins', en: 'One' },
+      { type: 'design', de: 'Zwei', en: 'Two' },
+    ];
+
+    await renderWithProviders(<ChangeGroups items={items} />);
+
+    expect(await screen.findByText('Verbessert')).toBeTruthy();
+    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.queryByText('Design')).toBeNull();
+    expect(screen.queryByText('Neu')).toBeNull();
+    expect(screen.queryByText('Bug Fixes')).toBeNull();
   });
 });
 
@@ -64,7 +79,7 @@ describe('WhatsNewModal', () => {
     expect(await screen.findByText('Neu in 1.1.0')).toBeTruthy();
     expect(screen.getByText('Vier')).toBeTruthy();
     expect(screen.queryByText('Fünf')).toBeNull();
-    expect(screen.queryByText('Behoben')).toBeNull();
+    expect(screen.queryByText('Bug Fixes')).toBeNull();
   });
 
   it('falls back to the other changes when nothing is new, and closes with "Alles klar"', async () => {

@@ -7,6 +7,17 @@ import type { ChangelogRelease } from './types';
 // real date after the release so it stays right after later builds.
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    version: '1.1.1',
+    date: '',
+    items: [
+      {
+        type: 'improved',
+        de: 'Changelog: Änderungen nach Neu, Verbessert und Bug Fixes zusammengefasst',
+        en: 'Changelog: changes grouped into New, Improved and Bug fixes',
+      },
+    ],
+  },
+  {
     version: '1.1.0',
     date: '',
     items: [

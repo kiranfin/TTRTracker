@@ -7,7 +7,7 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import { space } from '@/src/theme/spacing';
 import { useWhatsNew } from '../useWhatsNew';
 import { getAppVersion } from '../utils';
-import { ChangeList } from './ChangeList';
+import { ChangeGroups } from './ChangeGroups';
 
 // More than this already reads like a text. The rest is under "All changes".
 const MAX_ITEMS = 4;
@@ -34,7 +34,7 @@ export function WhatsNewModal() {
   return (
     <BottomSheet visible={visible} title={t('changelog.whatsNewTitle', { version })} onClose={dismiss}>
       <View style={styles.body}>
-        <ChangeList items={shown} />
+        <ChangeGroups items={shown} />
 
         <View style={styles.actions}>
           <Button variant="primary" onPress={dismiss}>
