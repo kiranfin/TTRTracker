@@ -43,7 +43,7 @@ export function useTeamCalendar(team: TeamRef, matches: TeamScheduleMatch[]) {
         return;
       }
 
-      const result = await syncTeamSchedule(team, matches, t, colors.primary);
+      const result = await syncTeamSchedule(team, matches, t, colors.accent);
 
       setTracked(await hasTeamSchedule(team.teamId));
       appAlert(t('calendar.syncedTitle'), t('calendar.syncedBody', result));
@@ -52,7 +52,7 @@ export function useTeamCalendar(team: TeamRef, matches: TeamScheduleMatch[]) {
     } finally {
       setBusy(false);
     }
-  }, [busy, colors.primary, matches, t, team]);
+  }, [busy, colors.accent, matches, t, team]);
 
   const remove = useCallback(async () => {
     if (busy) return;

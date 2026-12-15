@@ -9,7 +9,7 @@
 | 2 Core components | done, see "Phase 2 as built" |
 | 3 Screens, feature by feature | done: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings), 11 (Onboarding) and 12 (What's new, Changelog), 13 (Events, Legal) and 14 (Account flows) done |
 | 4 States and motion pass | done, see "Phase 4 as built" |
-| 5 Cleanup | open |
+| 5 Cleanup | done, see "Phase 5 as built" |
 | 6 Widgets | open |
 
 ## Context
@@ -334,6 +334,18 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
 - Drift check returns nothing (see Verification).
 - Update `AGENTS.md` design section: status "migrated", token module paths, the rule
   "screens use tokens only"; finish the 1.1.0 changelog entry.
+
+### Phase 5 as built
+
+- The last users of the old names moved over (calendar sync, the club and league dark check, both root
+  layouts, the widget config screen); then `LegacyColors`, `typography`, `numeric` and `spacing` were deleted.
+  `colors.shadow` stays as a real token (base color of plain view shadows).
+- Drift check (Grep) is empty: no `fontSize:`, hex or `rgba(` literals outside `src/theme` and
+  `src/features/widget`. The widget config screen still has literal font sizes; it moves with Phase 6.
+- `AGENTS.md` design section says "migrated" and lists the token modules, the color names and the motion
+  rules. The 1.1.0 changelog entry has its final items (design, accent colors, settings, motion).
+- Open: the Design System artifact still needs the motion tokens (`motion.ts`) and the shared components
+  added after it was approved (`AccentPresets`, `Entrance`, `ChangeList`).
 
 ## Phase 6: Widgets (separate, after the app)
 

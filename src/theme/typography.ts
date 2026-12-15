@@ -89,30 +89,3 @@ export const typeStyles = {
   numMd: { fontSize: 20, lineHeight: 24, ...displayFont('600'), ...tabularNums },
   numRow: { fontSize: 17, lineHeight: 22, ...displayFont('600'), ...tabularNums },
 } satisfies Record<string, TextStyle>;
-
-// Previous style names, mapped to the closest design system style.
-// Phase 5 of the design migration removes `typography` and `numeric`.
-export const typography = {
-  titleLarge: typeStyles.h2,
-  title: typeStyles.h3,
-  heading: typeStyles.h2,
-  section: typeStyles.h5,
-  body: typeStyles.body,
-  bodyStrong: typeStyles.bodyStrong,
-  meta: typeStyles.bodySm,
-  metaStrong: { ...typeStyles.bodySm, ...font('600') },
-  label: typeStyles.caption,
-  // Small grey heading above lists ("Spieler", "Oktober 2026")
-  groupLabel: { ...typeStyles.bodySm, ...font('600') },
-  caption: typeStyles.caption,
-} satisfies Record<string, TextStyle>;
-
-export const numeric = {
-  display: typeStyles.numDisplay,
-  hero: typeStyles.numDisplay,
-  large: typeStyles.numLg,
-  stat: typeStyles.numMd,
-  medium: typeStyles.numRow,
-  row: typeStyles.numRow,
-  small: { ...typeStyles.bodySm, ...displayFont('600'), ...tabularNums },
-} satisfies Record<string, TextStyle>;

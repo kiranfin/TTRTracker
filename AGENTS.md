@@ -137,12 +137,11 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
 
 - Design system: [TT Tracker Design System](https://claude.ai/artifact/W3Avp2M7NwaGTem4gsz9TQ)
   (Claude Design System artifact). It is the source of truth for tokens and component design.
-  Status: approved, migration in progress. Decided: type pairing Barlow Semi Condensed +
-  Barlow; seven accent presets **in addition to** the free color picker; scoreboard dark in
-  both themes. Plan and per-phase status:
-  [docs/design-migration-plan.md](docs/design-migration-plan.md). The theme foundation
-  (Phases 1 and 2) is done: shared components use tokens only. Screens still use the old look through
-  legacy aliases and move over in Phase 3.
+  Status: migrated (phases 1 to 5 of the app; the widgets in Phase 6 are still open). Decided: type
+  pairing Barlow Semi Condensed + Barlow; seven accent presets **in addition to** the free color
+  picker; scoreboard dark in both themes. Plan and per-phase status:
+  [docs/design-migration-plan.md](docs/design-migration-plan.md). All screens and shared components
+  use tokens only; the old color, typography and spacing aliases are gone.
 - Screen mockups: [TT Tracker Screens](https://claude.ai/artifact/252sJg7BvY5GhJeKNx7Dpw)
   (Claude Design canvas, one artboard per app screen, light/dark via the Theme tweak). It is
   the target layout for the migration.
@@ -150,11 +149,17 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
   image, light/dark/system mode stay); the design system only adds options.
 - Tokens in code: `src/theme/` (`tokens.ts` palettes, `accents.ts` presets and legacy accent
   migration, `accentTokens.ts` accent derivation, `colors.ts` `createColors`,
-  `ThemeProvider.tsx`, `typography.ts`, `spacing.ts`, `colorUtils.ts` as the only color math).
+  `ThemeProvider.tsx`, `typography.ts` (`typeStyles`, `displayText`, `numeralText`), `spacing.ts` (`space`,
+  `radius`, `size`, `TAB_BAR_CLEARANCE`), `motion.ts` (durations, easing, spring), `colorUtils.ts` as the
+  only color math).
   Components: `src/components/`. Showcase: none yet.
 - Fonts: Barlow Semi Condensed (`displayFont`, headings and numbers) and Barlow (`font`).
-- Legacy aliases (`colors.background/card/text/primary...`, `typography`, `numeric`,
-  `spacing`) exist only until Phase 5 of the migration. New code uses the design system names.
+- Color keys are the design system names (`canvas`, `surface`, `ink`, `inkMuted`, `line`, `accent`,
+  `accentSoft`, `negative`, ...). Use `typeStyles` for text and `space` / `radius` for layout; never
+  reintroduce the old names (`colors.background/card/text/primary`, `typography`, `numeric`, `spacing`).
+- Motion: use `motion` tokens (150 ms press, 250 ms sheets and segments, 400 ms entrance). Reanimated
+  animations follow the system "reduce motion" setting by themselves; `Entrance` fades a list in,
+  `usePressTransition` eases a pressed control.
 - Base library: none; components are custom on React Native primitives (Pressable, Text,
   View, reanimated). Screens import shared UI from `src/components/`, never re-create it.
 - Design skills: before handing back UI work, follow Impeccable (audit, then typeset /

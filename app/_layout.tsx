@@ -30,13 +30,13 @@ function RootStack() {
         <>
             <StatusBar
                 style={isDark ? 'light' : 'dark'}
-                backgroundColor={colors.background}
+                backgroundColor={colors.canvas}
             />
 
             <Stack
                 screenOptions={{
                     headerShown: false,
-                    contentStyle: { backgroundColor: colors.background },
+                    contentStyle: { backgroundColor: colors.canvas },
                 }}
             />
         </>

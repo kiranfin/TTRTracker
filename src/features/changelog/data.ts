@@ -1,10 +1,10 @@
 import type { ChangelogRelease } from './types';
 
-// Das Changelog der App, neueste Version zuerst. Claude hält es bei jeder Entwicklung aktuell.
-// Regeln: kurze Stichpunkte, keine ganzen Sätze. Größere Features einzeln, Fixes und Design knapp zusammengefasst.
-// Die Version muss zur `version` in app.config.js passen, sonst zeigt das "Was ist neu" Fenster nichts.
-// `date` bleibt leer, solange die Version noch nicht veröffentlicht ist. Im Store Build zeigt die App dann den Build Tag,
-// trotzdem nach dem Release das echte Datum eintragen, damit es auch nach späteren Builds stimmt.
+// The changelog of the app, newest version first. Claude keeps it current with every change.
+// Rules: short bullets, no full sentences. Bigger features one by one, fixes and design summarized briefly.
+// The version must match `version` in app.config.js, otherwise the "What's new" window shows nothing.
+// `date` stays empty while the version is not released. A store build then shows the build tag; still enter the
+// real date after the release so it stays right after later builds.
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: '1.1.0',
@@ -14,6 +14,21 @@ export const CHANGELOG: ChangelogRelease[] = [
         type: 'design',
         de: 'Neues Design: Anzeigetafel, Barlow, abgestimmte Farben',
         en: 'New design: scoreboard, Barlow, tuned colors',
+      },
+      {
+        type: 'new',
+        de: 'Sieben abgestimmte Akzentfarben, auf Wunsch weiter mit eigener Farbe',
+        en: 'Seven tuned accent colors, still with a custom color if you like',
+      },
+      {
+        type: 'improved',
+        de: 'Einstellungen übersichtlicher in Profil, Verbindungen, Darstellung und Benachrichtigungen gegliedert',
+        en: 'Settings grouped more clearly into profile, connections, appearance and notifications',
+      },
+      {
+        type: 'design',
+        de: 'Weiche Übergänge bei Tasten, Segmenten und Listen, bei reduzierter Bewegung aus',
+        en: 'Smooth transitions on buttons, segments and lists, off with reduced motion',
       },
     ],
   },

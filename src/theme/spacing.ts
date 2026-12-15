@@ -37,16 +37,6 @@ export const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
 // Minimum size of a touch target (pt)
 export const MIN_TOUCH = size.touch;
 
-/** Previous spacing names, mapped to the closest step of `space`. Phase 5 of the design migration removes them. */
-export const spacing = {
-  xs: space[1],
-  sm: space[2],
-  md: space[3],
-  lg: space[4],
-  xl: space[5],
-  xxl: space[6],
-} as const;
-
 type Elevation = { raised: ViewStyle; overlay: ViewStyle };
 
 // Shadow colors are the base colors of the design system's shadow tokens: ink in light, black in dark.

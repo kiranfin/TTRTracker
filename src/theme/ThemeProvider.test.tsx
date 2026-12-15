@@ -7,7 +7,7 @@ import { ThemeProvider, useTheme } from './ThemeProvider';
 function AccentProbe() {
   const { accent, colors } = useTheme();
 
-  return <Text testID="probe">{`${accent}|${colors.accent}|${colors.primary}|${colors.background}`}</Text>;
+  return <Text testID="probe">{`${accent}|${colors.accent}|${'primary' in colors}|${colors.canvas}`}</Text>;
 }
 
 async function renderProbe() {
@@ -50,14 +50,15 @@ describe('ThemeProvider accent migration', () => {
     await waitFor(() => expect(screen.getByTestId('probe').props.children).toContain('#2563eb|'));
   });
 
-  it('exposes the old color names as aliases of the new tokens', async () => {
+  it('offers only the design system names, the old aliases are gone', async () => {
     await renderProbe();
 
     await waitFor(() => {
-      const [, accent, primary, background] = String(screen.getByTestId('probe').props.children).split('|');
+      const [, accent, hasPrimary, canvas] = String(screen.getByTestId('probe').props.children).split('|');
 
-      expect(primary).toBe(accent);
-      expect(background).toMatch(/^#/);
+      expect(accent).toMatch(/^#/);
+      expect(hasPrimary).toBe('false');
+      expect(canvas).toMatch(/^#/);
     });
   });
 });

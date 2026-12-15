@@ -57,12 +57,12 @@ function Choice({ label, detail, selected, onPress }: { label: string; detail?: 
         padding: 14,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primarySoft : colors.card,
+        borderColor: selected ? colors.accent : colors.line,
+        backgroundColor: selected ? colors.accentSoft : colors.surface,
       }}
     >
-      <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{label}</Text>
-      {detail ? <Text style={{ color: colors.mutedText, fontSize: 12, marginTop: 2 }}>{detail}</Text> : null}
+      <Text style={{ color: colors.ink, fontSize: 15, fontWeight: '600' }}>{label}</Text>
+      {detail ? <Text style={{ color: colors.inkMuted, fontSize: 12, marginTop: 2 }}>{detail}</Text> : null}
     </Pressable>
   );
 }
@@ -129,23 +129,23 @@ function TableConfig({ widgetInfo, renderWidget, setResult }: Props) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.tableTitle')}</Text>
-      <Text style={{ color: colors.mutedText, fontSize: 13 }}>{t('widgetConfig.tableHint')}</Text>
+      <Text style={{ color: colors.ink, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.tableTitle')}</Text>
+      <Text style={{ color: colors.inkMuted, fontSize: 13 }}>{t('widgetConfig.tableHint')}</Text>
 
       {!hasClub ? (
         <>
-          <Text style={{ color: colors.text, fontSize: 14 }}>{t('widgetConfig.noClub')}</Text>
+          <Text style={{ color: colors.ink, fontSize: 14 }}>{t('widgetConfig.noClub')}</Text>
           <Button onPress={() => void openApp()}>{t('widgetConfig.openApp')}</Button>
         </>
       ) : failed ? (
-        <Text style={{ color: colors.destructive, fontSize: 14 }}>{t('widgetConfig.tableError')}</Text>
+        <Text style={{ color: colors.negative, fontSize: 14 }}>{t('widgetConfig.tableError')}</Text>
       ) : teams === null || saving ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <ActivityIndicator color={colors.primary} />
-          <Text style={{ color: colors.mutedText }}>{saving ? t('widgetConfig.tableSaving') : t('widgetConfig.tableLoading')}</Text>
+          <ActivityIndicator color={colors.accent} />
+          <Text style={{ color: colors.inkMuted }}>{saving ? t('widgetConfig.tableSaving') : t('widgetConfig.tableLoading')}</Text>
         </View>
       ) : teams.length === 0 ? (
-        <Text style={{ color: colors.mutedText, fontSize: 14 }}>{t('widgetConfig.tableEmpty')}</Text>
+        <Text style={{ color: colors.inkMuted, fontSize: 14 }}>{t('widgetConfig.tableEmpty')}</Text>
       ) : (
         teams.map((team) => (
           <Choice
@@ -194,8 +194,8 @@ function ShortcutsConfig({ widgetInfo, renderWidget, setResult }: Props) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.shortcutsTitle')}</Text>
-      <Text style={{ color: colors.mutedText, fontSize: 13 }}>{t('widgetConfig.shortcutsHint', { max: SHORTCUT_MAX })}</Text>
+      <Text style={{ color: colors.ink, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.shortcutsTitle')}</Text>
+      <Text style={{ color: colors.inkMuted, fontSize: 13 }}>{t('widgetConfig.shortcutsHint', { max: SHORTCUT_MAX })}</Text>
 
       {SHORTCUT_TARGETS.map((target) => (
         <Choice key={target} label={t(LABELS[target])} selected={targets?.includes(target) ?? false} onPress={() => toggle(target)} />
@@ -264,21 +264,21 @@ function FavoritesConfig({ widgetInfo, renderWidget, setResult }: Props) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.favoritesTitle')}</Text>
+      <Text style={{ color: colors.ink, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.favoritesTitle')}</Text>
 
       {players === null ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <ActivityIndicator color={colors.primary} />
-          <Text style={{ color: colors.mutedText }}>{t('widgetConfig.favoritesLoading')}</Text>
+          <ActivityIndicator color={colors.accent} />
+          <Text style={{ color: colors.inkMuted }}>{t('widgetConfig.favoritesLoading')}</Text>
         </View>
       ) : players.length === 0 ? (
         <>
-          <Text style={{ color: colors.text, fontSize: 14 }}>{t('widgetConfig.favoritesEmpty')}</Text>
+          <Text style={{ color: colors.ink, fontSize: 14 }}>{t('widgetConfig.favoritesEmpty')}</Text>
           <Button onPress={() => void openApp()}>{t('widgetConfig.openApp')}</Button>
         </>
       ) : (
         <>
-          <Text style={{ color: colors.mutedText, fontSize: 13 }}>{t('widgetConfig.favoritesHint', { max: FAVORITES_MAX })}</Text>
+          <Text style={{ color: colors.inkMuted, fontSize: 13 }}>{t('widgetConfig.favoritesHint', { max: FAVORITES_MAX })}</Text>
           {players.map((item) => {
             const key = getFavoritePlayerKey(item);
 
@@ -318,7 +318,7 @@ function Content(props: Props) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: colors.canvas }}
       contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }}
     >
       {name === TABLE_WIDGET ? (
