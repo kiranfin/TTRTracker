@@ -1,38 +1,34 @@
 import { StyleSheet } from 'react-native';
-import { font } from '@/src/theme/typography';
+import { radius, size, space } from '@/src/theme/spacing';
 
 export const RANK_COLUMN_WIDTH = 52;
 export const TTR_COLUMN_WIDTH = 50;
 
+// Room for the floating tab bar below the last row.
+const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
+
 export const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 112,
+    paddingHorizontal: space[4],
+    paddingTop: space[1],
+    paddingBottom: TAB_BAR_CLEARANCE,
   },
-  // Alles über der Liste: Header, Tabs, Chips, Platzierung. Darunter beginnt die Tabelle.
+  // Everything above the list: header, tabs, chips, placement. The table starts below.
   listHeader: {
-    gap: 16,
-    paddingBottom: 16,
+    gap: space[4],
+    paddingBottom: space[4],
   },
   listFooter: {
-    gap: 8,
-    paddingTop: 12,
+    gap: space[2],
+    paddingTop: space[3],
     alignItems: 'center',
   },
-  section: {
-    gap: 8,
-  },
-  messageCard: {
-    padding: 16,
-    gap: 12,
-  },
-  // Tabelle
+  // Table
   listHeaderFrame: {
     borderWidth: 1,
     borderBottomWidth: 0,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: radius.md,
+    borderTopRightRadius: radius.md,
     overflow: 'hidden',
   },
   listCell: {
@@ -42,23 +38,24 @@ export const styles = StyleSheet.create({
   },
   listCellLast: {
     borderBottomWidth: 1,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    borderBottomLeftRadius: radius.md,
+    borderBottomRightRadius: radius.md,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    gap: space[2],
+    paddingHorizontal: space[4],
+    paddingVertical: space[2] + 2,
+    borderBottomWidth: 1,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    minHeight: 52,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    gap: space[2],
+    minHeight: size.touch + space[2],
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
   },
   rankCell: {
     width: RANK_COLUMN_WIDTH,
@@ -71,112 +68,88 @@ export const styles = StyleSheet.create({
     width: TTR_COLUMN_WIDTH,
     textAlign: 'right',
   },
-  rankText: {
-    ...font('700'),
-  },
   divider: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 12,
+    marginLeft: space[4],
   },
-  // Filter
+  // Filter sheet
   filterGroup: {
-    gap: 8,
-    marginBottom: 16,
+    gap: space[2],
+    marginBottom: space[4],
   },
   chipWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: space[2],
   },
   yearRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: space[3],
   },
   yearField: {
     flex: 1,
-    gap: 4,
   },
-  yearInput: {
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    fontSize: 15,
-    ...font('600'),
-  },
-  filterHeader: {
+  removableChip: {
+    height: size.controlSm,
+    borderRadius: radius.full,
+    paddingLeft: space[3] + 2,
+    paddingRight: space[3],
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: space[2] - 2,
   },
-  // Platzierung
+  // Placement
   placementCard: {
-    borderRadius: 20,
-    borderWidth: 1,
+    borderRadius: radius.md,
     overflow: 'hidden',
   },
   placementHead: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3] + 2,
   },
   placementHeadText: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: space.half,
+  },
+  placementHeadTop: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: space[3],
   },
   placementRows: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
   },
   placementNote: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    gap: space[3] - 2,
+    paddingHorizontal: space[4],
+    paddingVertical: space[3] + 2,
+  },
+  placementNoteText: {
+    flex: 1,
+    gap: space[2] - 2,
+    alignItems: 'flex-start',
   },
   placementActions: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    borderTopWidth: 1,
   },
   linkButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    minHeight: 32,
-  },
-  // Filter Button im Header mit Anzahl aktiver Filter
-  filterBadge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    paddingHorizontal: 5,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterBadgeText: {
-    fontSize: 11,
-    lineHeight: 14,
-    ...font('700'),
-  },
-  removableChip: {
-    height: 36,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingLeft: 14,
-    paddingRight: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    gap: space[2] - 2,
+    minHeight: size.controlSm,
   },
 });

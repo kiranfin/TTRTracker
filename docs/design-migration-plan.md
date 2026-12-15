@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare) and 4 (Calculator) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator) and 5 (Rankings) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -192,6 +192,13 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
    `winPoints` and `lossPoints` instead of `points`). The factor stays a chip row instead of the
    mockup's single dropdown chip, so no extra tap is needed for the own factor.
 5. **Rankings** `rankings.tsx`, `src/features/rankings/**` → `Rankings.dc.html`.
+   **Done.** The header filter button is gone: the filter is now the first chip of the chip row
+   ("Filter · 2") followed by removable accent soft chips (`FilterButton.tsx` deleted). The placement
+   card is accent soft without border, shows the place at 36 px and the Q-TTR on the right; its
+   error and the list errors are `Banner`s with a retry action. The table header is a plain
+   overline row on the surface, rows highlight the own player with accent soft, and the filter
+   sheet uses `TextField` for the birth years. The mockup's share button is not added (no share
+   feature for rankings exists).
 6. **Search** `search.tsx` → `Search.dc.html`; **Leagues** `leagues.tsx` → `Leagues.dc.html`;
    **Region** `region/[region].tsx` → `Region.dc.html`; **Favorites** `favorites.tsx` → `Favorites.dc.html`.
 7. **Club** `club/[clubKey].tsx`, `src/features/club-details/**` → `Club.dc.html`

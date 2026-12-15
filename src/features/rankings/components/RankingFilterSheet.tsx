@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { Chip } from '@/src/components/Chip';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SegmentedTabs } from '@/src/components/SegmentedTabs';
+import { TextField } from '@/src/components/TextField';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import { styles } from '../styles';
 import type { AgeClass, RankingAssociation, RankingFilter } from '../types';
 import { AGE_CLASSES, ageClassRange, birthYearMax, BIRTH_YEAR_MIN, DEFAULT_RANKING_FILTER } from '../utils';
@@ -29,8 +30,10 @@ function parseYear(text: string) {
   return /^\d{4}$/.test(text.trim()) && Number.isFinite(year) ? year : undefined;
 }
 
-// Filter als Sheet: Nationalität, Verband, Altersklasse und Q-TTR Stand. Das Geschlecht steht oben am Screen.
-// Änderungen gelten erst mit "Anzeigen", damit nicht bei jedem Tippen geladen wird.
+/**
+ * Filter sheet: nationality, association, age class and Q-TTR period. The gender sits at the top of the screen.
+ * Changes apply only with "Show", so nothing loads on every tap.
+ */
 export function RankingFilterSheet({
                                      visible,
                                      filter,
@@ -46,7 +49,7 @@ export function RankingFilterSheet({
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
 
-  // Beim Öffnen mit dem aktuellen Filter starten.
+  // Start from the current filter whenever the sheet opens.
   useEffect(() => {
     if (!visible) return;
 
@@ -58,7 +61,7 @@ export function RankingFilterSheet({
 
   const update = (patch: Partial<RankingFilter>) => setDraft((current) => ({ ...current, ...patch }));
 
-  // Die Verbandsliste: alle, der eigene und der gewählte. "Alle Verbände" klappt den Rest auf.
+  // The association list: all, the own and the chosen one. "All associations" expands the rest.
   const visibleAssociations = showAllAssociations
       ? associations
       : associations.filter(
@@ -96,7 +99,7 @@ export function RankingFilterSheet({
             ? { ...draft, birthFrom: parseYear(fromText), birthTo: parseYear(toText) }
             : { ...draft, birthFrom: undefined, birthTo: undefined };
 
-    // Ein Verband gibt es nur in der deutschen Liste.
+    // An association exists only in the German list.
     onApply({ ...next, country: next.association !== 'all' ? 'DE' : next.country });
     onClose();
   }
@@ -108,12 +111,12 @@ export function RankingFilterSheet({
           onClose={onClose}
           headerRight={
             <Pressable accessibilityRole="button" onPress={() => setDraft({ ...DEFAULT_RANKING_FILTER, gender: draft.gender })} hitSlop={8}>
-              <Text style={[typography.metaStrong, { color: colors.primary }]}>{t('rankings.filterReset')}</Text>
+              <Text style={[typeStyles.bodySm, font('600'), { color: colors.accentInk }]}>{t('rankings.filterReset')}</Text>
             </Pressable>
           }
       >
         <View style={styles.filterGroup}>
-          <Text style={[typography.groupLabel, { color: colors.mutedText }]}>{t('rankings.nationality')}</Text>
+          <Text style={[typeStyles.overline, { color: colors.inkMuted }]}>{t('rankings.nationality')}</Text>
           <SegmentedTabs
               value={draft.country}
               onChange={(country) => update({ country, association: country === 'all' ? 'all' : draft.association })}
@@ -126,7 +129,7 @@ export function RankingFilterSheet({
 
         {draft.country === 'DE' ? (
             <View style={styles.filterGroup}>
-              <Text style={[typography.groupLabel, { color: colors.mutedText }]}>{t('rankings.association')}</Text>
+              <Text style={[typeStyles.overline, { color: colors.inkMuted }]}>{t('rankings.association')}</Text>
 
               <ListGroup>
                 {[
@@ -138,7 +141,7 @@ export function RankingFilterSheet({
                           chevron={false}
                           trailing={
                             draft.association === row.pattern ? (
-                                <Ionicons name="checkmark" size={20} color={colors.primary} />
+                                <Ionicons name="checkmark" size={20} color={colors.accentInk} />
                             ) : undefined
                           }
                           onPress={() => update({ association: row.pattern })}
@@ -155,13 +158,13 @@ export function RankingFilterSheet({
               </ListGroup>
 
               {draft.association !== 'all' ? (
-                  <Text style={[typography.label, { color: colors.mutedText }]}>{t('rankings.associationHint')}</Text>
+                  <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>{t('rankings.associationHint')}</Text>
               ) : null}
             </View>
         ) : null}
 
         <View style={styles.filterGroup}>
-          <Text style={[typography.groupLabel, { color: colors.mutedText }]}>{t('rankings.ageClass')}</Text>
+          <Text style={[typeStyles.overline, { color: colors.inkMuted }]}>{t('rankings.ageClass')}</Text>
 
           <View style={styles.chipWrap}>
             {AGE_CLASSES.map((ageClass) => (
@@ -174,7 +177,7 @@ export function RankingFilterSheet({
             ))}
           </View>
 
-          <Text style={[typography.label, { color: colors.mutedText }]}>{ageHint(draft.ageClass)}</Text>
+          <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>{ageHint(draft.ageClass)}</Text>
 
           {draft.ageClass === 'custom' ? (
               <View style={styles.yearRow}>
@@ -183,15 +186,12 @@ export function RankingFilterSheet({
                   { label: t('rankings.birthTo'), value: toText, set: setToText },
                 ].map((field) => (
                     <View key={field.label} style={styles.yearField}>
-                      <Text style={[typography.label, { color: colors.mutedText }]}>{field.label}</Text>
-                      <TextInput
+                      <TextField
+                          label={field.label}
                           value={field.value}
                           onChangeText={(text) => field.set(text.replace(/\D/g, '').slice(0, 4))}
                           keyboardType="number-pad"
-                          maxLength={4}
                           placeholder={field.label === t('rankings.birthFrom') ? String(BIRTH_YEAR_MIN) : String(birthYearMax())}
-                          placeholderTextColor={colors.mutedText}
-                          style={[styles.yearInput, { color: colors.text, backgroundColor: colors.card, borderColor: colors.border }]}
                       />
                     </View>
                 ))}
@@ -200,7 +200,7 @@ export function RankingFilterSheet({
         </View>
 
         <View style={styles.filterGroup}>
-          <Text style={[typography.groupLabel, { color: colors.mutedText }]}>{t('rankings.period')}</Text>
+          <Text style={[typeStyles.overline, { color: colors.inkMuted }]}>{t('rankings.period')}</Text>
           <SegmentedTabs
               value={draft.period}
               onChange={(period) => update({ period })}
