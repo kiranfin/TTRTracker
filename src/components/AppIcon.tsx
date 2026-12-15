@@ -5,10 +5,10 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 export type IoniconName = keyof typeof Ionicons.glyphMap;
 
-// Eigene Tischtennis Icons im Stil der Ionicons Outline Icons (runde Enden, gleiche Strichstärke).
-// Gezeichnet auf einem 24er Raster, der viewBox schneidet den Rand ab, damit sie so groß wirken wie Ionicons.
+// Custom table tennis icons in the style of the Ionicons outline icons (round caps, same stroke width).
+// Drawn on a 24 grid, the viewBox crops the edge so they look as large as Ionicons.
 const CUSTOM_ICONS = {
-  // Vereinswappen mit Schläger
+  // Club crest with a paddle
   club: () => (
       <>
         <Path d="M12 3l7 2.6V11c0 4.6-3 8-7 10-4-2-7-5.4-7-10V5.6z" />
@@ -50,7 +50,7 @@ const CUSTOM_ICONS = {
 
 export type CustomIconName = keyof typeof CUSTOM_ICONS;
 
-// Überall, wo eine Komponente ein Icon annimmt: Ionicons Name oder eines der eigenen Icons.
+// Wherever a component takes an icon: an Ionicons name or one of the custom icons.
 export type AppIconName = IoniconName | CustomIconName;
 
 export function isCustomIcon(name: AppIconName): name is CustomIconName {

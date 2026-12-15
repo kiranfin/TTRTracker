@@ -27,6 +27,7 @@ import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
 import { getFreshness, type Freshness } from '@/src/utils/staleness';
 import type { HomeClubMatch, MyttExpiredShowing } from '../types';
 import { compareMatchesNewestFirst, compareMatchesOldestFirst, formatPersonName, getCurrentBackendSeason, getDefaultSeasonDateRange, getFirstName, getPlayerHistoryData, getTtrDeltaSince, getTtrSeries, getWinRatePercent, isCompletedClubMatch, isUpcomingClubMatch, normalizeHomeClubSchedule, parseOptionalNumber } from '../utils';
+import { useHomeGoal } from './useHomeGoal';
 import { describeApiError } from '@/src/utils/apiErrors';
 
 export function useHome() {
@@ -234,7 +235,9 @@ export function useHome() {
         return () => {
           active = false;
         };
-      }, [reloadKey, meRefreshKey, settle]),
+        // meRefreshKey is a re-run trigger: a new value creates a new callback, so the focus effect reloads.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [reloadKey, meRefreshKey, settle, t]),
   );
 
   useFocusEffect(
@@ -314,7 +317,9 @@ export function useHome() {
         return () => {
           active = false;
         };
-      }, [eventsRefreshKey, settle]),
+        // eventsRefreshKey is a re-run trigger (see meRefreshKey above).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [eventsRefreshKey, settle, t]),
   );
 
   const displayName = formatPersonName(meHistory?.personName) || meStoredName || t('home.profileFallback');
@@ -341,6 +346,7 @@ export function useHome() {
       parseOptionalNumber(meApiHistoryData?.maxTtr);
 
   const events = meHistory?.events;
+  const goal = useHomeGoal(events, currentTtr);
 
   const recentEvents = useMemo(() => {
     return [...(events ?? [])].reverse().slice(0, 3);
@@ -415,7 +421,7 @@ export function useHome() {
     return () => {
       active = false;
     };
-  }, [meClub, clubRefreshTick, settle]);
+  }, [meClub, clubRefreshTick, settle, t]);
 
   // Laufende Begegnungen mit dem Stand aus dem Spielbericht, der Spielplan kennt ihn nicht.
   const liveClubMatches = useLiveMatches(clubMatches, { label: 'home' });
@@ -538,7 +544,6 @@ export function useHome() {
     refreshing,
     onRefresh,
     meNuid,
-    displayName,
     firstName,
     clubName,
     currentTtr,
@@ -547,6 +552,7 @@ export function useHome() {
     recentEvents,
     ttrSeries,
     ttrDelta30,
+    goal,
     winRate,
     meLoading,
     meError,

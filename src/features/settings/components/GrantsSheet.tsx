@@ -5,7 +5,7 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import type { SettingsController } from '../hooks/useSettings';
 import { styles } from '../styles';
 import { MessageText } from './MessageText';
-import { SettingsInput } from './SettingsInput';
+import { TextField } from '@/src/components/TextField';
 
 type SheetProps = {
   settings: SettingsController;
@@ -32,17 +32,18 @@ export function GrantsSheet({ settings, visible, onClose }: SheetProps) {
   return (
       <BottomSheet visible={visible} title={t('settings.grantsTitle')} onClose={onClose}>
         <View style={styles.sheetBody}>
-          <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.grantsDescription')}</Text>
+          <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.grantsDescription')}</Text>
 
-          <SettingsInput
+          <TextField
               value={grantUsername}
               onChangeText={setGrantUsername}
               placeholder={t('settings.grantUsernamePlaceholder')}
+              accessibilityLabel={t('settings.grantUsernamePlaceholder')}
               autoCapitalize="none"
           />
 
           {!canCreateGrant && grantUsername.length > 0 ? (
-              <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.grantUsernameTooShort')}</Text>
+              <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.grantUsernameTooShort')}</Text>
           ) : null}
 
           <View style={styles.twoGrid}>
@@ -70,13 +71,13 @@ export function GrantsSheet({ settings, visible, onClose }: SheetProps) {
           {grants.length > 0 ? (
               <View style={styles.grantList}>
                 {grants.map((grant) => (
-                    <View key={grant.id} style={[styles.grantItem, { borderColor: colors.border }]}>
+                    <View key={grant.id} style={[styles.grantItem, { borderColor: colors.line }]}>
                       <View style={styles.grantInfo}>
-                        <Text style={[styles.grantTitle, { color: colors.text }]}>
+                        <Text style={[styles.grantTitle, { color: colors.ink }]}>
                           {grant.granteeUsername || t('settings.grantUnknownUser')}
                         </Text>
 
-                        <Text style={[styles.grantSubtitle, { color: colors.mutedText }]}>
+                        <Text style={[styles.grantSubtitle, { color: colors.inkMuted }]}>
                           {t('settings.grantAccess')}
                         </Text>
                       </View>
@@ -93,7 +94,7 @@ export function GrantsSheet({ settings, visible, onClose }: SheetProps) {
                 ))}
               </View>
           ) : (
-              <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.grantsEmpty')}</Text>
+              <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.grantsEmpty')}</Text>
           )}
 
           <MessageText message={grantMessage} />

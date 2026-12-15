@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useI18n } from '../i18n/I18nProvider';
+import { radius, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { font } from '../theme/typography';
+import { typeStyles } from '../theme/typography';
+import { Button } from './Button';
 
 export type AppDialogButton = {
   text: string;
@@ -23,8 +25,8 @@ type DialogRequest = {
   options: AppDialogOptions;
 };
 
-// Gleiche Signatur wie Alert.alert, damit die Aufrufer ohne Umbau wechseln können.
-// Der Dialog wird vom AppDialogHost gezeichnet, der einmal im Root Layout hängt.
+// Same signature as Alert.alert, so callers can switch without changes.
+// The dialog is drawn by the AppDialogHost, which is mounted once in the root layout.
 const queue: DialogRequest[] = [];
 const listeners = new Set<() => void>();
 let nextId = 1;
@@ -50,7 +52,7 @@ export function appAlert(
 }
 
 export function AppDialogHost() {
-  const { colors } = useTheme();
+  const { colors, elevation } = useTheme();
   const { t } = useI18n();
   const [, setTick] = useState(0);
 
@@ -69,7 +71,7 @@ export function AppDialogHost() {
   const close = useCallback((after?: () => void) => {
     queue.shift();
     notify();
-    // Erst nach dem Schließen ausführen, damit ein Folgedialog sauber nachrückt.
+    // Run only after closing, so a follow-up dialog moves up cleanly.
     after?.();
   }, []);
 
@@ -80,8 +82,8 @@ export function AppDialogHost() {
       : [];
 
   const cancelButton = buttons.find((button) => button.style === 'cancel');
-  // Zurück Taste und Tippen daneben schließen den Dialog, wenn es nichts zu entscheiden gibt
-  // (nur OK) oder ein Abbrechen Knopf da ist. Der Aufrufer kann es mit cancelable überstimmen.
+  // The back key and a tap outside close the dialog when there is nothing to decide (only OK) or a
+  // cancel button exists. The caller can override this with cancelable.
   const cancelable = current
       ? (current.options.cancelable ?? (buttons.length === 1 || Boolean(cancelButton)))
       : false;
@@ -95,10 +97,10 @@ export function AppDialogHost() {
     });
   };
 
-  // Zwei Knöpfe stehen nebeneinander, bei mehr oder sehr langen Texten untereinander.
+  // Two buttons sit side by side, more buttons or very long texts are stacked.
   const stacked = buttons.length > 2 || buttons.some((button) => button.text.length > 18);
 
-  // Der Abbrechen Knopf steht bei zwei Knöpfen links, der Hauptknopf rechts.
+  // With two buttons, cancel is on the left and the main button on the right.
   const ordered = stacked
       ? [...buttons].sort((a, b) => Number(a.style === 'cancel') - Number(b.style === 'cancel'))
       : [...buttons].sort((a, b) => Number(b.style === 'cancel') - Number(a.style === 'cancel'));
@@ -116,59 +118,36 @@ export function AppDialogHost() {
       >
         {current ? (
             <View style={styles.root}>
-              <Pressable style={styles.backdrop} onPress={dismiss} accessibilityElementsHidden importantForAccessibility="no" />
+              <Pressable
+                  style={[styles.backdrop, { backgroundColor: colors.scrim }]}
+                  onPress={dismiss}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+              />
 
               <View
                   accessibilityViewIsModal
-                  style={[
-                    styles.card,
-                    { backgroundColor: colors.card, borderColor: colors.border, shadowColor: colors.shadow },
-                  ]}
+                  style={[styles.card, elevation.overlay, { backgroundColor: colors.surface }]}
               >
-                <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
+                <Text style={[typeStyles.h5, { color: colors.ink }]} accessibilityRole="header">
                   {current.title}
                 </Text>
 
                 {current.message ? (
-                    <Text style={[styles.message, { color: colors.mutedText }]}>{current.message}</Text>
+                    <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{current.message}</Text>
                 ) : null}
 
                 <View style={[styles.buttons, stacked ? styles.buttonsStacked : null]}>
-                  {ordered.map((button, index) => {
-                    const isCancel = button.style === 'cancel';
-                    const isDestructive = button.style === 'destructive';
-                    const isPrimary = index === primaryIndex;
-
-                    const backgroundColor = isDestructive
-                        ? colors.destructive
-                        : isPrimary
-                            ? colors.primary
-                            : colors.soft;
-
-                    const textColor = isDestructive || isPrimary ? colors.primaryForeground : colors.text;
-
-                    return (
-                        <Pressable
-                            key={`${button.text}-${index}`}
-                            accessibilityRole="button"
-                            onPress={() => close(button.onPress)}
-                            style={({ pressed }) => [
-                              styles.button,
-                              stacked ? null : styles.buttonInline,
-                              Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null,
-                              {
-                                backgroundColor,
-                                borderColor: isCancel ? colors.border : backgroundColor,
-                                opacity: pressed ? 0.78 : 1,
-                              },
-                            ]}
-                        >
-                          <Text style={[styles.buttonText, { color: textColor }]} numberOfLines={1}>
-                            {button.text}
-                          </Text>
-                        </Pressable>
-                    );
-                  })}
+                  {ordered.map((button, index) => (
+                      <Button
+                          key={`${button.text}-${index}`}
+                          variant={getButtonVariant(button.style, index === primaryIndex)}
+                          style={stacked ? undefined : styles.buttonInline}
+                          onPress={() => close(button.onPress)}
+                      >
+                        {button.text}
+                      </Button>
+                  ))}
                 </View>
               </View>
             </View>
@@ -177,64 +156,44 @@ export function AppDialogHost() {
   );
 }
 
+/** Destructive stays red, the main button is the accent button, everything else is quiet. */
+function getButtonVariant(style: AppDialogButton['style'], isPrimary: boolean) {
+  if (style === 'destructive') return 'destructive';
+  if (style === 'cancel') return 'outline';
+
+  return isPrimary ? 'primary' : 'secondary';
+}
+
+const DIALOG_MAX_WIDTH = 380;
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: space[6],
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.52)',
   },
   card: {
     width: '100%',
-    maxWidth: 380,
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingHorizontal: 20,
-    paddingTop: 22,
-    paddingBottom: 18,
-    gap: 8,
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.28,
-    shadowRadius: 24,
-    elevation: 16,
-  },
-  title: {
-    fontSize: 19,
-    lineHeight: 25,
-    ...font('800'),
-  },
-  message: {
-    fontSize: 15,
-    lineHeight: 21,
-    ...font('500'),
+    maxWidth: DIALOG_MAX_WIDTH,
+    borderRadius: radius.lg,
+    paddingHorizontal: space[5],
+    paddingTop: space[6],
+    paddingBottom: space[5],
+    gap: space[2] - 2,
   },
   buttons: {
     flexDirection: 'row',
-    gap: 10,
-    marginTop: 14,
+    gap: space[3] - 2,
+    marginTop: space[4],
   },
   buttonsStacked: {
     flexDirection: 'column',
   },
-  button: {
-    minHeight: 46,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   buttonInline: {
     flex: 1,
-  },
-  buttonText: {
-    fontSize: 15,
-    lineHeight: 20,
-    ...font('700'),
   },
 });

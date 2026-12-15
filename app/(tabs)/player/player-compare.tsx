@@ -1,4 +1,5 @@
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
+import { Banner } from '@/src/components/Banner';
 import { EmptyState } from '@/src/components/EmptyState';
 import { PlayerPickerSheet } from '@/src/components/PlayerPickerSheet';
 import { Screen } from '@/src/components/Screen';
@@ -6,8 +7,6 @@ import { router } from 'expo-router';
 import { HeaderIconButton, ScreenHeader } from '@/src/components/ScreenHeader';
 import { MyttConnectNotice } from '@/src/features/mytt';
 import { useI18n } from '@/src/i18n/I18nProvider';
-import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
 import {
   HeadToHeadSection,
   MetricsTable,
@@ -21,7 +20,6 @@ import { SkeletonList } from '@/src/components/SkeletonRow';
 import { devOr } from '@/src/utils/errorText';
 
 export default function PlayerCompareScreen() {
-  const { colors } = useTheme();
   const { t } = useI18n();
 
   const {
@@ -46,7 +44,11 @@ export default function PlayerCompareScreen() {
           <ScreenHeader
               title={t('compare.title')}
               right={
-                <HeaderIconButton
+                <>
+                  {leftNuid || rightNuid ? (
+                      <HeaderIconButton icon="swap-horizontal" accessibilityLabel={t('compare.swapSides')} onPress={swapSides} />
+                  ) : null}
+                  <HeaderIconButton
                     icon="calculator-outline"
                     accessibilityLabel={t('calculator.title')}
                     onPress={() =>
@@ -59,6 +61,7 @@ export default function PlayerCompareScreen() {
                         })
                     }
                 />
+                </>
               }
           />
 
@@ -69,7 +72,6 @@ export default function PlayerCompareScreen() {
               onChangeRight={() => setPickerSide('right')}
               onOpenLeft={comparison ? () => openPlayer(comparison.left) : undefined}
               onOpenRight={comparison ? () => openPlayer(comparison.right) : undefined}
-              onSwap={leftNuid || rightNuid ? swapSides : undefined}
           />
 
           {loading ? <SkeletonList count={3} /> : null}
@@ -79,7 +81,7 @@ export default function PlayerCompareScreen() {
                   message={unavailableReason === 'expired' ? t('compare.myttExpired') : t('compare.myttRequired')}
               />
           ) : null}
-          {error ? <Text style={[typography.body, { color: colors.destructive }]}>{error}</Text> : null}
+          {error ? <Banner tone="error" title={error} /> : null}
 
           {!loading && !error && comparison ? (
               <>

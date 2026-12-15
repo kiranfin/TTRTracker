@@ -5,11 +5,12 @@ import { Chip, ChipRow } from '@/src/components/Chip';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { Screen } from '@/src/components/Screen';
+import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import type { FavoriteItem, FavoriteType } from '@/src/storage/favorites';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import { FavoriteRow } from '../../src/features/favorites/components';
 import { useFavorites } from '../../src/features/favorites/hooks/useFavorites';
 import { styles } from '../../src/features/favorites/styles';
@@ -31,7 +32,7 @@ export default function FavoritesScreen() {
     { type: 'league', title: t('entities.leagues'), items: leagues },
   ];
 
-  // Ein Filter auf einen leer gewordenen Typ fällt auf "Alle" zurück
+  // A filter on a type that became empty falls back to "All"
   const activeFilter: FavoritesFilter =
       filter !== 'all' && groups.find((group) => group.type === filter)?.items.length === 0 ? 'all' : filter;
 
@@ -46,21 +47,23 @@ export default function FavoritesScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<AppRefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={[typography.titleLarge, { color: colors.text }]}>{t('favorites.title')}</Text>
-
-            {favorites.length > 0 ? (
-                <Pressable
-                    accessibilityRole="button"
-                    onPress={() => setEditRequested((current) => !current)}
-                    style={styles.editButton}
-                >
-                  <Text style={[typography.body, styles.editText, { color: colors.primary }]}>
-                    {editing ? t('favorites.done') : t('favorites.edit')}
-                  </Text>
-                </Pressable>
-            ) : null}
-          </View>
+          <ScreenHeader
+              hideBack
+              title={t('favorites.title')}
+              right={
+                favorites.length > 0 ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => setEditRequested((current) => !current)}
+                        style={styles.editButton}
+                    >
+                      <Text style={[typeStyles.body, font('600'), { color: colors.accentInk }]}>
+                        {editing ? t('favorites.done') : t('favorites.edit')}
+                      </Text>
+                    </Pressable>
+                ) : undefined
+              }
+          />
 
           {favorites.length === 0 ? (
               <EmptyState
@@ -93,7 +96,7 @@ export default function FavoritesScreen() {
 
                 {visibleGroups.map((group) => (
                     <View key={group.type} style={styles.section}>
-                      {activeFilter === 'all' ? <SectionHeader variant="label" title={group.title} /> : null}
+                      {activeFilter === 'all' ? <SectionHeader title={group.title} /> : null}
 
                       <ListGroup>
                         {group.items.map((item) => (

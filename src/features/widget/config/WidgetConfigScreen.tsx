@@ -10,6 +10,7 @@ import { getFavorites, type FavoriteItem } from '@/src/storage/favorites';
 import { getMeClub } from '@/src/storage/meClub';
 import { getMePlayerNuid } from '@/src/storage/mePlayer';
 import { ThemeProvider, useTheme } from '@/src/theme/ThemeProvider';
+import { typeStyles } from '@/src/theme/typography';
 import type { ClubTeam } from '@/src/types/tttracker';
 import { getAppScheme } from '@/src/utils/appScheme';
 import { normalizeTeams } from '@/src/utils/normalizers';
@@ -31,8 +32,8 @@ import { FAVORITES_WIDGET, SHORTCUTS_WIDGET, TABLE_WIDGET } from '../names';
 import { renderWidgetFor } from '../render';
 import { updateWidgetTable } from '../tables';
 
-// Die Einstellungen eines Widgets, die beim Hinzufügen (Tabelle) oder lang gedrückt unter "Einstellungen" erscheinen.
-// Läuft in einer eigenen Activity ohne expo-router, deshalb hat der Bildschirm seine eigenen Provider.
+// The settings of a widget, shown when adding it (table) or long pressed under "Settings".
+// Runs in an activity of its own without expo-router, so the screen has its own providers.
 
 type Props = WidgetConfigurationScreenProps;
 
@@ -57,12 +58,12 @@ function Choice({ label, detail, selected, onPress }: { label: string; detail?: 
         padding: 14,
         borderRadius: 14,
         borderWidth: 1,
-        borderColor: selected ? colors.primary : colors.border,
-        backgroundColor: selected ? colors.primarySoft : colors.card,
+        borderColor: selected ? colors.accent : colors.line,
+        backgroundColor: selected ? colors.accentSoft : colors.surface,
       }}
     >
-      <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{label}</Text>
-      {detail ? <Text style={{ color: colors.mutedText, fontSize: 12, marginTop: 2 }}>{detail}</Text> : null}
+      <Text style={{ color: colors.ink, ...typeStyles.label }}>{label}</Text>
+      {detail ? <Text style={{ color: colors.inkMuted, ...typeStyles.caption, marginTop: 2 }}>{detail}</Text> : null}
     </Pressable>
   );
 }
@@ -93,7 +94,7 @@ function TableConfig({ widgetInfo, renderWidget, setResult }: Props) {
       }
 
       try {
-        // Erst, was schon auf dem Gerät liegt, sonst ein Abruf
+        // First what is already on the device, otherwise a fetch
         const response = (await ttApi.peekClubTeams(club.organization, club.clubNumber)) ?? (await ttApi.getClubTeams(club.organization, club.clubNumber));
 
         if (active) setTeams(normalizeTeams(response).filter((team) => toTableTeamRef(team) !== null));
@@ -129,23 +130,23 @@ function TableConfig({ widgetInfo, renderWidget, setResult }: Props) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.tableTitle')}</Text>
-      <Text style={{ color: colors.mutedText, fontSize: 13 }}>{t('widgetConfig.tableHint')}</Text>
+      <Text style={{ color: colors.ink, ...typeStyles.h5 }}>{t('widgetConfig.tableTitle')}</Text>
+      <Text style={{ color: colors.inkMuted, ...typeStyles.bodySm }}>{t('widgetConfig.tableHint')}</Text>
 
       {!hasClub ? (
         <>
-          <Text style={{ color: colors.text, fontSize: 14 }}>{t('widgetConfig.noClub')}</Text>
+          <Text style={{ color: colors.ink, ...typeStyles.bodySm }}>{t('widgetConfig.noClub')}</Text>
           <Button onPress={() => void openApp()}>{t('widgetConfig.openApp')}</Button>
         </>
       ) : failed ? (
-        <Text style={{ color: colors.destructive, fontSize: 14 }}>{t('widgetConfig.tableError')}</Text>
+        <Text style={{ color: colors.negative, ...typeStyles.bodySm }}>{t('widgetConfig.tableError')}</Text>
       ) : teams === null || saving ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <ActivityIndicator color={colors.primary} />
-          <Text style={{ color: colors.mutedText }}>{saving ? t('widgetConfig.tableSaving') : t('widgetConfig.tableLoading')}</Text>
+          <ActivityIndicator color={colors.accent} />
+          <Text style={{ color: colors.inkMuted }}>{saving ? t('widgetConfig.tableSaving') : t('widgetConfig.tableLoading')}</Text>
         </View>
       ) : teams.length === 0 ? (
-        <Text style={{ color: colors.mutedText, fontSize: 14 }}>{t('widgetConfig.tableEmpty')}</Text>
+        <Text style={{ color: colors.inkMuted, ...typeStyles.bodySm }}>{t('widgetConfig.tableEmpty')}</Text>
       ) : (
         teams.map((team) => (
           <Choice
@@ -194,8 +195,8 @@ function ShortcutsConfig({ widgetInfo, renderWidget, setResult }: Props) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.shortcutsTitle')}</Text>
-      <Text style={{ color: colors.mutedText, fontSize: 13 }}>{t('widgetConfig.shortcutsHint', { max: SHORTCUT_MAX })}</Text>
+      <Text style={{ color: colors.ink, ...typeStyles.h5 }}>{t('widgetConfig.shortcutsTitle')}</Text>
+      <Text style={{ color: colors.inkMuted, ...typeStyles.bodySm }}>{t('widgetConfig.shortcutsHint', { max: SHORTCUT_MAX })}</Text>
 
       {SHORTCUT_TARGETS.map((target) => (
         <Choice key={target} label={t(LABELS[target])} selected={targets?.includes(target) ?? false} onPress={() => toggle(target)} />
@@ -227,7 +228,7 @@ function FavoritesConfig({ widgetInfo, renderWidget, setResult }: Props) {
       const list = items.filter((item) => item.type === 'player' && Boolean(getFavoritePlayerKey(item)));
 
       setPlayers(list);
-      // Gewählte, die inzwischen keine Favoriten mehr sind, fallen weg
+      // Chosen ones that are no longer favorites drop out
       setSelected(config.filter((key) => list.some((item) => getFavoritePlayerKey(item) === key)));
     });
 
@@ -264,21 +265,21 @@ function FavoritesConfig({ widgetInfo, renderWidget, setResult }: Props) {
 
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{t('widgetConfig.favoritesTitle')}</Text>
+      <Text style={{ color: colors.ink, ...typeStyles.h5 }}>{t('widgetConfig.favoritesTitle')}</Text>
 
       {players === null ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <ActivityIndicator color={colors.primary} />
-          <Text style={{ color: colors.mutedText }}>{t('widgetConfig.favoritesLoading')}</Text>
+          <ActivityIndicator color={colors.accent} />
+          <Text style={{ color: colors.inkMuted }}>{t('widgetConfig.favoritesLoading')}</Text>
         </View>
       ) : players.length === 0 ? (
         <>
-          <Text style={{ color: colors.text, fontSize: 14 }}>{t('widgetConfig.favoritesEmpty')}</Text>
+          <Text style={{ color: colors.ink, ...typeStyles.bodySm }}>{t('widgetConfig.favoritesEmpty')}</Text>
           <Button onPress={() => void openApp()}>{t('widgetConfig.openApp')}</Button>
         </>
       ) : (
         <>
-          <Text style={{ color: colors.mutedText, fontSize: 13 }}>{t('widgetConfig.favoritesHint', { max: FAVORITES_MAX })}</Text>
+          <Text style={{ color: colors.inkMuted, ...typeStyles.bodySm }}>{t('widgetConfig.favoritesHint', { max: FAVORITES_MAX })}</Text>
           {players.map((item) => {
             const key = getFavoritePlayerKey(item);
 
@@ -310,7 +311,7 @@ function Content(props: Props) {
   const insets = useSafeAreaInsets();
   const name = props.widgetInfo.widgetName;
 
-  // Andere Widgets haben keine Einstellungen: gleich bestätigen
+  // Other widgets have no settings: confirm at once
   useEffect(() => {
     if (name !== TABLE_WIDGET && name !== SHORTCUTS_WIDGET && name !== FAVORITES_WIDGET) props.setResult('ok');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -318,7 +319,7 @@ function Content(props: Props) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1, backgroundColor: colors.canvas }}
       contentContainerStyle={{ padding: 20, paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }}
     >
       {name === TABLE_WIDGET ? (

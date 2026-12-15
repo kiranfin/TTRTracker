@@ -19,10 +19,10 @@ export const translations: Record<AppLanguage, TranslationResource> = {
 export const languageOptions = [
   { value: 'de', labelKey: 'settings.german' },
   { value: 'en', labelKey: 'settings.english' },
-] as const satisfies ReadonlyArray<{
+] as const satisfies readonly {
   value: AppLanguage;
   labelKey: TranslationKey;
-}>;
+}[];
 
 type Join<Prefix extends string, Key extends string> = Prefix extends ''
   ? Key

@@ -31,6 +31,7 @@ import { FONT, PAD_H, PAD_H_ONE_ROW, getSurface } from './ui/theme';
 
 type Props = {
   env: WidgetEnv;
+  dark: boolean;
   width: number;
   height: number;
 };
@@ -134,9 +135,9 @@ function describeRight(env: WidgetEnv): Right {
   };
 }
 
-export function ComboWidget({ env, width, height }: Props) {
+export function ComboWidget({ env, dark, width, height }: Props) {
   const { snapshot, t } = env;
-  const s = getSurface('accent', false, env.accent, env.foreground);
+  const s = getSurface('tint', dark, env.accent);
   const layout = getWidgetLayout(width, height);
   const profile = getProfileClick(snapshot);
   const problem = getMeProblem(env);

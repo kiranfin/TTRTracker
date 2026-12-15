@@ -13,7 +13,7 @@ type OpponentState = {
   name: string | null;
   ttrText: string;
   won: boolean;
-  /** null: Faktor automatisch aus den bekannten Angaben. */
+  /** null: factor derived automatically from the known facts. */
   kOverride: number | null;
   facts: PlayerFacts | null;
   loading: boolean;
@@ -21,13 +21,15 @@ type OpponentState = {
 };
 
 export type CalculatorOpponent = OpponentState & {
+  index: number;
   ttr: number | null;
   autoK: number;
   reasons: KReason[];
   k: number;
   winChance: number | null;
-  /** Punkte nur für dieses Spiel, gerundet wie bei einer Veranstaltung mit einem Einzel. */
-  points: number | null;
+  /** Points of this single game for a win and for a loss, rounded like an event with one game. */
+  winPoints: number | null;
+  lossPoints: number | null;
 };
 
 function parseTtr(text: string) {
@@ -40,6 +42,8 @@ function emptyOpponent(id: string, ttrText = ''): OpponentState {
   return { id, name: null, ttrText, won: true, kOverride: null, facts: null, loading: false, lookupFailed: false };
 }
 
+export type CalculatorResult = NonNullable<ReturnType<typeof useTtrCalculator>['result']>;
+
 export function useTtrCalculator() {
   const params = useLocalSearchParams<Record<string, string>>();
 
@@ -51,11 +55,11 @@ export function useTtrCalculator() {
   const [ownFacts, setOwnFacts] = useState<PlayerFacts | null>(null);
   const [birthYear, setBirthYearState] = useState<number | null>(null);
   const [opponents, setOpponents] = useState<OpponentState[]>(() => [emptyOpponent(newId(), params.opponent ?? '')]);
-  // Welche Zeile gerade den Spielerpicker bzw. die Faktorwahl offen hat
+  // Which row currently has the player picker or the factor choice open
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [factorFor, setFactorFor] = useState<string | null>(null);
 
-  // Jahrgang beim Zurückkehren neu lesen, falls er in den Einstellungen geändert wurde.
+  // Read the birth year again on return, in case it was changed in the settings.
   useFocusEffect(
       useCallback(() => {
         let active = true;
@@ -72,7 +76,7 @@ export function useTtrCalculator() {
       }, []),
   );
 
-  // Eigener TTR (nur wenn nichts vorgegeben ist) und die Angaben für den automatischen Faktor.
+  // Own TTR (only when none was passed in) and the facts for the automatic factor.
   useEffect(() => {
     let active = true;
 
@@ -110,7 +114,7 @@ export function useTtrCalculator() {
     setOpponents((current) => {
       const rest = current.filter((item) => item.id !== id);
 
-      // Es bleibt immer eine Zeile stehen, damit der Rechner nicht leer wirkt.
+      // One row always stays, so the calculator never looks empty.
       return rest.length > 0 ? rest : [emptyOpponent(newId())];
     });
   }
@@ -128,7 +132,7 @@ export function useTtrCalculator() {
         lookupFailed: loaded.ttr === null,
       });
     } catch {
-      // Ohne Verbindung oder Wert bleibt das Feld zum Selbsteintragen.
+      // Without a connection or a value the field stays for typing by hand.
       patchOpponent(id, { loading: false, lookupFailed: true });
     }
   }
@@ -161,10 +165,10 @@ export function useTtrCalculator() {
 
   const rows = useMemo<CalculatorOpponent[]>(
       () =>
-          opponents.map((item) => {
+          opponents.map((item, index) => {
             const ttr = parseTtr(item.ttrText);
 
-            // Jahrgang des Gegners ist unbekannt, daher nur Zuschläge aus Einzeln und Pause.
+            // The opponent's birth year is unknown, so only surcharges from games and a break apply.
             const auto = changeConstant({
               gamesTotal: item.facts?.gamesTotal,
               inactiveOverYear: item.facts?.inactiveOverYear,
@@ -176,12 +180,14 @@ export function useTtrCalculator() {
 
             return {
               ...item,
+              index,
               ttr,
               autoK: auto.k,
               reasons: auto.reasons,
               k,
               winChance: rated ? expectedResult(own, ttr) : null,
-              points: rated ? eventChange({ own, k: ownK, games: [{ opponent: ttr, won: item.won }] }) : null,
+              winPoints: rated ? eventChange({ own, k: ownK, games: [{ opponent: ttr, won: true }] }) : null,
+              lossPoints: rated ? eventChange({ own, k: ownK, games: [{ opponent: ttr, won: false }] }) : null,
             };
           }),
       [opponents, own, ownK],
@@ -196,7 +202,7 @@ export function useTtrCalculator() {
 
     const ownDelta = eventChange({ own, k: ownK, games });
 
-    // Bei genau einem Gegner sieht man zusätzlich dessen Änderung.
+    // With exactly one opponent the opponent's change is shown as well.
     const single = games.length === 1 ? rows.find((row) => row.ttr !== null) : undefined;
     const opponentDelta = single
         ? eventChange({ own: single.ttr as number, k: single.k, games: [{ opponent: own, won: !single.won }] })

@@ -4,7 +4,7 @@ import { BottomSheet } from '@/src/components/BottomSheet';
 import { Button } from '@/src/components/Button';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { isValidDateInput } from '../utils';
 import { styles } from '../styles';
 import { CalendarPickerModal } from './CalendarPickerModal';
@@ -18,14 +18,13 @@ type SchedulePeriodSheetProps = {
     loading: boolean;
     onChangeDateStart: (value: string) => void;
     onChangeDateEnd: (value: string) => void;
-    // Gibt false zurück, wenn der Zeitraum ungültig ist (Sheet bleibt dann offen)
+    // Returns false when the period is invalid (the sheet then stays open)
     onApply: () => boolean;
     onReset: () => void;
     onClose: () => void;
 };
 
-// Zeitraumwahl im Bottom Sheet. Der Kalender ist ein eigenes Modal und wird deshalb nicht verschachtelt,
-// sondern ersetzt das Sheet, solange er offen ist.
+/** Period picker in a bottom sheet. The calendar is a modal of its own, so it replaces the sheet while open instead of nesting. */
 export function SchedulePeriodSheet({
                                         visible,
                                         season,
@@ -49,7 +48,7 @@ export function SchedulePeriodSheet({
         <>
             <BottomSheet visible={visible && picker === null} title={t('club.period')} onClose={onClose}>
                 <View style={styles.periodBody}>
-                    <Text style={[typography.meta, { color: colors.mutedText }]}>
+                    <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>
                         {t('favorites.seasonValue', { season })}
                     </Text>
 
@@ -73,7 +72,7 @@ export function SchedulePeriodSheet({
 
                     <View style={styles.filterButtonRow}>
                         <Button
-                            variant="outline"
+                            variant="secondary"
                             style={styles.periodButton}
                             onPress={() => {
                                 onReset();

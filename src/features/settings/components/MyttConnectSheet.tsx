@@ -18,17 +18,17 @@ export function MyttConnectSheet({ settings, visible, onClose }: SheetProps) {
   const { colors } = useTheme();
   const { t, myttStatus, myttMessage, myttLoading, handleCheckMyttStatus } = settings;
 
-  // Nach dem Login zeigt der Status sofort die neue Verbindung.
+  // After the login the status shows the new connection right away.
   useOnMyttConnected(handleCheckMyttStatus);
 
   const connected = Boolean(myttStatus?.hasSession && !myttStatus.expired);
-  const statusColor = connected ? colors.positive : myttStatus?.expired ? colors.warning : colors.destructive;
+  const statusColor = connected ? colors.positive : myttStatus?.expired ? colors.warning : colors.negative;
   const statusIcon = connected ? 'checkmark-circle-outline' : myttStatus?.expired ? 'warning-outline' : 'close-circle-outline';
 
   return (
       <BottomSheet visible={visible} title={t('settings.myttConnect')} onClose={onClose}>
         <View style={styles.sheetBody}>
-          <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.myttConnectDescription')}</Text>
+          <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.myttConnectDescription')}</Text>
 
           <View style={styles.twoGrid}>
             <Button
@@ -58,7 +58,7 @@ export function MyttConnectSheet({ settings, visible, onClose }: SheetProps) {
               <View
                   style={[
                     styles.statusBox,
-                    { borderColor: connected ? colors.positive : colors.border, backgroundColor: colors.primarySoft },
+                    { borderColor: connected ? colors.positive : colors.line, backgroundColor: colors.accentSoft },
                   ]}
               >
                 <View style={styles.statusHeader}>
@@ -66,11 +66,11 @@ export function MyttConnectSheet({ settings, visible, onClose }: SheetProps) {
                   <Text style={[styles.statusTitle, { color: statusColor }]}>{myttStatus.label}</Text>
                 </View>
 
-                <Text style={[styles.backendText, { color: colors.mutedText }]}>{myttStatus.detail}</Text>
+                <Text style={[styles.backendText, { color: colors.inkMuted }]}>{myttStatus.detail}</Text>
               </View>
           ) : null}
 
-          {myttMessage ? <Text style={[styles.backendText, { color: colors.destructive }]}>{myttMessage}</Text> : null}
+          {myttMessage ? <Text style={[styles.backendText, { color: colors.negative }]}>{myttMessage}</Text> : null}
         </View>
       </BottomSheet>
   );

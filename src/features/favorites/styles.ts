@@ -1,27 +1,24 @@
 import { StyleSheet } from 'react-native';
-import { font } from '@/src/theme/typography';
+import { size, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 
 export const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 112,
-    gap: 16,
+    paddingHorizontal: space[4],
+    paddingTop: space[1],
+    paddingBottom: TAB_BAR_CLEARANCE,
+    gap: space[4],
   },
   section: {
-    gap: 8,
+    gap: space[2],
   },
   trailing: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  editText: {
-    ...font('600'),
+    gap: space[2] - 2,
   },
   editButton: {
-    minHeight: 44,
-    paddingHorizontal: 4,
+    minHeight: size.touch,
+    paddingHorizontal: space[1],
     justifyContent: 'center',
   },
 });

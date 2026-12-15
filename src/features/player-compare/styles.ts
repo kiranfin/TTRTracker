@@ -1,111 +1,80 @@
 import { StyleSheet } from 'react-native';
-import { font } from '@/src/theme/typography';
+import { radius, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
+
+const SIDE_EDGE_WIDTH = 3;
+const METRIC_COLUMN_WIDTH = 76;
+const LEAD_DOT_SIZE = 6;
 
 export const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 112,
-    gap: 18,
+    paddingHorizontal: space[4],
+    paddingTop: space[1],
+    paddingBottom: TAB_BAR_CLEARANCE,
+    gap: space[5],
   },
   section: {
-    gap: 8,
+    gap: space[2],
   },
 
-  playersCard: {
-    borderRadius: 20,
-    borderWidth: 1,
+  players: {
     flexDirection: 'row',
-    alignItems: 'stretch',
+    gap: space[3],
   },
   half: {
     flex: 1,
     minWidth: 0,
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 16,
-    paddingHorizontal: 8,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderTopWidth: SIDE_EDGE_WIDTH,
+    padding: space[3] + 2,
+    gap: space[2],
   },
   halfIdentity: {
-    alignItems: 'center',
-    gap: 4,
+    gap: space[1],
   },
-  halfAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
-  },
-  halfText: {
-    textAlign: 'center',
-  },
-  changePill: {
-    height: 32,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    justifyContent: 'center',
-  },
-  changePillText: {
-    ...font('600'),
-  },
-  vsWrap: {
-    justifyContent: 'center',
-  },
-  vsBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  vsText: {
-    ...font('800'),
+  changeHitSlop: {
+    top: space[3],
+    bottom: space[3],
+    left: space[2],
+    right: space[2],
   },
 
   card: {
-    padding: 16,
-    gap: 10,
+    padding: space[4],
+    gap: space[2] + 2,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: space[3],
   },
   chanceTrack: {
-    height: 12,
+    height: space[3],
     flexDirection: 'row',
-    gap: 3,
+    gap: space.half,
   },
   chanceSegment: {
-    borderRadius: 6,
+    borderRadius: radius.xs,
   },
   chanceLabels: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: space[2],
   },
 
-  h2hHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-  },
-  h2hTitle: {
-    flex: 1,
+  h2hRecord: {
+    paddingBottom: space[1],
   },
   h2hRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: space[3],
   },
   h2hSide: {
     flex: 1,
-    gap: 2,
+    gap: space.half,
   },
   h2hSideRight: {
     alignItems: 'flex-end',
@@ -113,36 +82,40 @@ export const styles = StyleSheet.create({
   message: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: space[3],
+  },
+  messageText: {
+    flex: 1,
   },
 
   metricRow: {
     minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    gap: 8,
-  },
-  metricValueWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  metricValueWrapRight: {
-    justifyContent: 'flex-end',
+    paddingHorizontal: space[4],
+    gap: space[2],
   },
   metricLabel: {
-    flex: 1.2,
-    textAlign: 'center',
+    flex: 1,
+  },
+  metricHeaderName: {
+    width: METRIC_COLUMN_WIDTH,
+    textAlign: 'right',
+  },
+  metricValueWrap: {
+    width: METRIC_COLUMN_WIDTH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: space[1] + 2,
   },
   leadDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: LEAD_DOT_SIZE,
+    height: LEAD_DOT_SIZE,
+    borderRadius: LEAD_DOT_SIZE / 2,
   },
   eventTrailing: {
     alignItems: 'flex-end',
-    gap: 2,
+    gap: space.half,
   },
 });

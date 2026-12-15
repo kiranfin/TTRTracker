@@ -13,7 +13,7 @@ type MyLeaguesSectionProps = {
   onOpen: (league: MyLeague) => void;
 };
 
-// "Deine Ligen": gemerkte Ligen und die Ligen der Mannschaften des gespeicherten Vereins.
+/** "Your leagues": saved leagues and the leagues of the teams of the saved club. */
 export function MyLeaguesSection({ leagues, getStanding, onOpen }: MyLeaguesSectionProps) {
   const { t } = useI18n();
 
@@ -33,7 +33,7 @@ export function MyLeaguesSection({ leagues, getStanding, onOpen }: MyLeaguesSect
 
   return (
       <View style={styles.section}>
-        <SectionHeader variant="label" title={t('leagues.myLeagues')} />
+        <SectionHeader title={t('leagues.myLeagues')} />
 
         <ListGroup>
           {leagues.map((league) => {

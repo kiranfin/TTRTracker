@@ -48,7 +48,8 @@ import {
   type ReminderLead,
 } from '@/src/storage/notifications';
 import type { MyttGrant, MyttStatusView } from '../types';
-import { DEFAULT_ACCENT, formatClubId, getClubDisplayName, normalizeGrants, normalizeHexColor, normalizeMyttStatus, parseClubIdInput } from '../utils';
+import { DEFAULT_ACCENT, normalizeAccent } from '@/src/theme/accents';
+import { formatClubId, getClubDisplayName, normalizeGrants, normalizeMyttStatus, parseClubIdInput } from '../utils';
 import { devOr, messageOf } from '@/src/utils/errorText';
 
 // Beim Einschalten beginnt die Baseline neu, sonst käme eine Nachricht für alles, was seit dem Ausschalten passiert ist.
@@ -159,9 +160,9 @@ export function useSettings() {
   // Mannschaften, die als Favorit gemerkt sind. Sie lassen sich zusätzlich zu den Vereinsmannschaften wählen.
   const [favoriteTeams, setFavoriteTeams] = useState<FavoriteItem[]>([]);
 
-  const [draftAccent, setDraftAccent] = useState(() => normalizeHexColor(accent));
+  const [draftAccent, setDraftAccent] = useState(() => normalizeAccent(accent));
 
-  const savedAccent = useMemo(() => normalizeHexColor(accent), [accent]);
+  const savedAccent = useMemo(() => normalizeAccent(accent), [accent]);
 
   useEffect(() => {
     setDraftAccent((current) => {
@@ -171,7 +172,7 @@ export function useSettings() {
   }, [savedAccent]);
 
   function handlePreviewAccent(hex: string) {
-    const normalized = normalizeHexColor(hex);
+    const normalized = normalizeAccent(hex);
 
     setDraftAccent((current) => {
       if (current === normalized) return current;
@@ -180,7 +181,7 @@ export function useSettings() {
   }
 
   function handleApplyAccent() {
-    const normalized = normalizeHexColor(draftAccent);
+    const normalized = normalizeAccent(draftAccent);
 
     setDraftAccent((current) => {
       if (current === normalized) return current;

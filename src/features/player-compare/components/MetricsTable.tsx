@@ -3,7 +3,7 @@ import { ListGroup } from '@/src/components/ListGroup';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric, typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { Leader, PlayerComparisonData, RecentStats } from '../types';
 import {
   formatOptionalNumber,
@@ -11,6 +11,7 @@ import {
   formatSignedAverage,
   formatSignedNumber,
   getLeader,
+  getPlayerName,
 } from '../utils';
 import { styles } from '../styles';
 
@@ -19,43 +20,61 @@ type MetricRow = {
   left?: number | null;
   right?: number | null;
   format: (value?: number | null) => string;
-  // Anzeige, wenn sie vom Zahlenwert abweicht (z. B. Bilanz 12:5)
+  // Display text when it differs from the number (e.g. record 12:5)
   leftText?: string;
   rightText?: string;
 };
 
-// Wert links und rechts, Kennzahl in der Mitte. Der bessere Wert steht in der Seitenfarbe mit Punkt.
+// Label on the left, the two values in fixed columns. The better value gets the side color and a dot.
 function MetricLine({ row }: { row: MetricRow }) {
   const { colors } = useTheme();
   const leader: Leader = getLeader(row.left, row.right);
 
-  const sideColor = (side: 'left' | 'right') => (side === 'left' ? colors.primary : colors.orange);
+  const sideColor = (side: 'left' | 'right') => (side === 'left' ? colors.accentInk : colors.rival);
 
   const renderValue = (side: 'left' | 'right') => {
     const lead = leader === side;
     const text = side === 'left' ? row.leftText ?? row.format(row.left) : row.rightText ?? row.format(row.right);
 
     return (
-        <View style={[styles.metricValueWrap, side === 'right' && styles.metricValueWrapRight]}>
-          {lead && side === 'right' ? <View style={[styles.leadDot, { backgroundColor: sideColor(side) }]} /> : null}
-          <Text style={[numeric.row, { color: lead ? sideColor(side) : colors.text }]}>{text}</Text>
-          {lead && side === 'left' ? <View style={[styles.leadDot, { backgroundColor: sideColor(side) }]} /> : null}
+        <View style={styles.metricValueWrap}>
+          {lead ? <View style={[styles.leadDot, { backgroundColor: sideColor(side) }]} /> : null}
+          <Text style={[typeStyles.numRow, { color: lead ? sideColor(side) : colors.ink }]}>{text}</Text>
         </View>
     );
   };
 
   return (
       <View style={styles.metricRow}>
-        {renderValue('left')}
-
-        <Text style={[typography.meta, styles.metricLabel, { color: colors.mutedText }]} numberOfLines={2}>
+        <Text style={[typeStyles.body, styles.metricLabel, { color: colors.ink }]} numberOfLines={2}>
           {row.label}
         </Text>
 
+        {renderValue('left')}
         {renderValue('right')}
       </View>
   );
 }
+
+// Column header with the first names, so the value columns are clear without the avatars above.
+function MetricsHeader({ leftName, rightName }: { leftName: string; rightName: string }) {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+
+  return (
+      <View style={styles.metricRow}>
+        <Text style={[typeStyles.overline, styles.metricLabel, { color: colors.inkSubtle }]}>{t('compare.keyMetrics')}</Text>
+        <Text style={[typeStyles.overline, styles.metricHeaderName, { color: colors.accentInk }]} numberOfLines={1}>
+          {leftName}
+        </Text>
+        <Text style={[typeStyles.overline, styles.metricHeaderName, { color: colors.rival }]} numberOfLines={1}>
+          {rightName}
+        </Text>
+      </View>
+  );
+}
+
+const firstName = (name: string) => name.split(/\s+/)[0] ?? name;
 
 type MetricsTableProps = {
   comparison: PlayerComparisonData;
@@ -63,7 +82,7 @@ type MetricsTableProps = {
   rightStats: RecentStats | null;
 };
 
-// Kennzahlen nebeneinander, der bessere Wert ist hervorgehoben.
+/** Key figures of both players side by side, the better value is highlighted. */
 export function MetricsTable({ comparison, leftStats, rightStats }: MetricsTableProps) {
   const { t } = useI18n();
 
@@ -131,6 +150,10 @@ export function MetricsTable({ comparison, leftStats, rightStats }: MetricsTable
         <SectionHeader title={t('compare.keyMetrics')} meta={t('compare.keyMetricsBasis')} />
 
         <ListGroup>
+          <MetricsHeader
+              leftName={firstName(getPlayerName(comparison.left, t))}
+              rightName={firstName(getPlayerName(comparison.right, t))}
+          />
           {rows.map((row) => (
               <MetricLine key={row.label} row={row} />
           ))}

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { normalizeHexColor } from '@/src/theme/colorUtils';
+import { normalizeAccent } from '@/src/theme/accents';
 import { getAppScheme } from '@/src/utils/appScheme';
 import { isSimId } from './simulator';
 import type { Follow } from './storage';
@@ -11,9 +11,9 @@ const STORAGE_ACCENT = 'tttracker.accent';
 /** Akzentfarbe der App als "#rrggbb". */
 export async function getStoredAccent() {
   try {
-    return normalizeHexColor(await AsyncStorage.getItem(STORAGE_ACCENT));
+    return normalizeAccent(await AsyncStorage.getItem(STORAGE_ACCENT));
   } catch {
-    return normalizeHexColor(null);
+    return normalizeAccent(null);
   }
 }
 

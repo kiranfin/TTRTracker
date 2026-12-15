@@ -16,7 +16,7 @@ export default function TabsLayout() {
 
     // Erst prüfen, ob die Willkommensseite kommt, damit Home nicht schon darunter lädt.
     if (onboarding.state === 'checking') {
-        return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+        return <View style={{ flex: 1, backgroundColor: colors.canvas }} />;
     }
 
     // Die Willkommensseite steht an der Stelle der Tabs. Danach wird der Stack eingeblendet wie bei einem
@@ -30,7 +30,7 @@ export default function TabsLayout() {
             <Stack
                 screenOptions={{
                     headerShown: false,
-                    contentStyle: { backgroundColor: colors.background },
+                    contentStyle: { backgroundColor: colors.canvas },
                 }}
             >
                 <Stack.Screen name="index" options={{ animation: 'none' }} />

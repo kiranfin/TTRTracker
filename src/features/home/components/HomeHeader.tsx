@@ -1,18 +1,18 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
-import { Avatar } from '@/src/components/Avatar';
+import { Text, View } from 'react-native';
+import { IconButton } from '@/src/components/IconButton';
+import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { font, typeStyles } from '@/src/theme/typography';
 import { styles } from '../styles';
 
 type HomeHeaderProps = {
   firstName: string;
-  displayName: string;
-  hasProfile: boolean;
 };
 
-export function HomeHeader({ firstName, displayName, hasProfile }: HomeHeaderProps) {
+/** Date line with the settings button, and the greeting as the screen title. */
+export function HomeHeader({ firstName }: HomeHeaderProps) {
   const { colors } = useTheme();
   const { t, language } = useI18n();
 
@@ -23,23 +23,24 @@ export function HomeHeader({ firstName, displayName, hasProfile }: HomeHeaderPro
   });
 
   return (
-      <View style={styles.headerRow}>
-        <View style={styles.headerText}>
-          <Text style={[typography.meta, styles.headerDate, { color: colors.mutedText }]}>{dateLabel}</Text>
-
-          <Text style={[typography.titleLarge, { color: colors.text }]} numberOfLines={1}>
-            {firstName ? t('home.greeting', { name: firstName }) : t('home.greetingAnonymous')}
+      <View>
+        <View style={styles.headerBar}>
+          <Text style={[typeStyles.body, font('500'), styles.headerDate, { color: colors.inkMuted }]} numberOfLines={1}>
+            {dateLabel}
           </Text>
+
+          <IconButton
+              tonal
+              icon="settings-outline"
+              accessibilityLabel={t('home.openSettings')}
+              onPress={() => router.push('/settings')}
+          />
         </View>
 
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('home.openSettings')}
-            onPress={() => router.push('/settings')}
-            style={({ pressed }) => [styles.avatarButton, { opacity: pressed ? 0.7 : 1 }]}
-        >
-          <Avatar name={hasProfile ? displayName : undefined} size={44} tone="accent" />
-        </Pressable>
+        <ScreenHeader
+            hideBack
+            title={firstName ? t('home.greeting', { name: firstName }) : t('home.greetingAnonymous')}
+        />
       </View>
   );
 }

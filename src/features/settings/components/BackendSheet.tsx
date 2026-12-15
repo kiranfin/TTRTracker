@@ -43,7 +43,7 @@ export function BackendSheet({ settings, visible, onClose }: SheetProps) {
           {/* Der Umschalter existiert nur im Dev Build (__DEV__) */}
           {canSwitchApiTarget ? (
               <>
-                <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.apiTargetDescription')}</Text>
+                <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.apiTargetDescription')}</Text>
 
                 <SegmentedTabs
                     value={apiTarget}
@@ -55,7 +55,7 @@ export function BackendSheet({ settings, visible, onClose }: SheetProps) {
               </>
           ) : null}
 
-          <Text style={[styles.backendText, { color: colors.mutedText }]}>
+          <Text style={[styles.backendText, { color: colors.inkMuted }]}>
             {apiBaseUrl || (apiTarget === 'local' ? t('settings.apiTargetLocalMissing') : t('settings.apiBaseMissing'))}
           </Text>
 
@@ -65,7 +65,7 @@ export function BackendSheet({ settings, visible, onClose }: SheetProps) {
 
           <MessageText message={health} tone={health === t('settings.backendReachable') ? 'positive' : 'negative'} />
 
-          <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.clearCacheDescription')}</Text>
+          <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.clearCacheDescription')}</Text>
 
           <Button
               variant="outline"

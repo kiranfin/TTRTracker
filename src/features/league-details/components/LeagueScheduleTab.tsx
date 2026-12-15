@@ -8,20 +8,28 @@ import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { clubForList } from '@/src/storage/clubLogos';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { ScheduleMatch } from '@/src/types/tttracker';
 import type { LeagueDetailsController } from '../hooks/useLeagueDetails';
 import type { LeagueInfo } from '../types';
 import { formatDateLabel } from '../utils';
 import { styles } from '../styles';
 
-// Mit Liga-Kontext kann der Spielbericht die Mannschaften verlinken.
+/** With the league context the match report can link the teams. */
 export function openLeagueMatch(match: ScheduleMatch, league?: LeagueInfo) {
     if (!match.id || match.status === 'free') return undefined;
 
     return () => openMatch(match, league);
 }
 
+// Open matches carry their date in the date block, played ones in the meta line.
+function getMatchMeta(match: ScheduleMatch, language: ReturnType<typeof useI18n>['language']) {
+    const showDate = match.status !== 'scheduled' || !match.date;
+
+    return [showDate ? formatDateLabel(match.date, language) : undefined, match.roundName].filter(Boolean).join(' · ');
+}
+
+/** Matches of one group (a day or a state) as rows of the match list. */
 export function LeagueMatchGroup({
                                      matches,
                                      league,
@@ -46,7 +54,8 @@ export function LeagueMatchGroup({
                     awayClub={clubForList(league.association ?? match.association, match.awayClubId)}
                     status={match.status}
                     time={match.time}
-                    meta={[formatDateLabel(match.date, language), match.roundName].filter(Boolean).join(' · ')}
+                    date={match.date}
+                    meta={getMatchMeta(match, language)}
                     highlightTeam={ownClubName && match.homeTeam.includes(ownClubName) ? match.homeTeam : ownClubName && match.awayTeam.includes(ownClubName) ? match.awayTeam : undefined}
                     onPress={openLeagueMatch(match, league)}
                 />
@@ -55,6 +64,7 @@ export function LeagueMatchGroup({
     );
 }
 
+/** Schedule tab: filter chips for round and period, then open and completed matches. */
 export function LeagueScheduleTab({ league }: { league: LeagueDetailsController }) {
     const { colors } = useTheme();
     const { t } = useI18n();
@@ -104,7 +114,7 @@ export function LeagueScheduleTab({ league }: { league: LeagueDetailsController 
                 />
             </ChipRow>
 
-            <Text style={[typography.label, { color: colors.mutedText }]}>
+            <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>
                 {t('league.visibleGames', { filtered: filteredMatches.length, total: matches.length })}
             </Text>
 
@@ -114,14 +124,14 @@ export function LeagueScheduleTab({ league }: { league: LeagueDetailsController 
 
             {upcoming.length > 0 ? (
                 <View style={styles.stack}>
-                    <SectionHeader variant="label" title={`${t('league.openGames')} (${upcoming.length})`} />
+                    <SectionHeader title={`${t('league.openGames')} (${upcoming.length})`} />
                     <LeagueMatchGroup matches={upcoming} league={league.league} ownClubName={ownClubName} />
                 </View>
             ) : null}
 
             {completed.length > 0 ? (
                 <View style={styles.stack}>
-                    <SectionHeader variant="label" title={`${t('league.completedGames')} (${completed.length})`} />
+                    <SectionHeader title={`${t('league.completedGames')} (${completed.length})`} />
                     <LeagueMatchGroup matches={completed} league={league.league} ownClubName={ownClubName} />
                 </View>
             ) : null}

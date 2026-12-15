@@ -7,7 +7,7 @@ import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { SkeletonList } from '@/src/components/SkeletonRow';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { ClubTeam } from '@/src/types/tttracker';
 import { normalizeTeams } from '@/src/utils/normalizers';
 import type { SettingsController } from '../hooks/useSettings';
@@ -20,8 +20,8 @@ type SheetProps = {
   onClose: () => void;
 };
 
-// Mehrfachauswahl der Mannschaften des eigenen Vereins und der Favoriten Mannschaften, für die Spielerinnerung,
-// Verlegungen und Endergebnisse gelten. Der Abgleich mit dem Spielplan läuft über die teamId.
+// Multi select of the teams of the own club and of the favorite teams that the match reminder, moves and final
+// scores apply to. The match with the schedule goes through the teamId.
 export function NotificationTeamsSheet({ settings, visible, onClose }: SheetProps) {
   const { colors } = useTheme();
   const {
@@ -81,18 +81,18 @@ export function NotificationTeamsSheet({ settings, visible, onClose }: SheetProp
   return (
       <BottomSheet visible={visible} title={t('settings.notifTeamsSheetTitle')} onClose={onClose}>
         <View style={styles.sheetBody}>
-          <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.notifTeamsHint')}</Text>
+          <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('settings.notifTeamsHint')}</Text>
 
           {organization && clubNumber ? (
               <>
-                <Text style={[typography.metaStrong, { color: colors.text }]}>{t('settings.notifTeamsClubSection')}</Text>
+                <Text style={[typeStyles.label, { color: colors.ink }]}>{t('settings.notifTeamsClubSection')}</Text>
 
                 {loading ? (
                     <SkeletonList count={3} />
                 ) : failed ? (
                     <MessageText message={t('settings.notifTeamsError')} tone="negative" />
                 ) : teams.length === 0 ? (
-                    <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.notifTeamsEmpty')}</Text>
+                    <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('settings.notifTeamsEmpty')}</Text>
                 ) : (
                     <ListGroup>
                       {teams.map((team) => {
@@ -104,7 +104,7 @@ export function NotificationTeamsSheet({ settings, visible, onClose }: SheetProp
                                 title={team.teamName}
                                 subtitle={team.leagueName}
                                 chevron={false}
-                                trailing={selected ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : undefined}
+                                trailing={selected ? <Ionicons name="checkmark" size={20} color={colors.accentInk} /> : undefined}
                                 onPress={() => {
                                   handleToggleNotificationTeam(team.teamId as string).catch(() => undefined);
                                 }}
@@ -116,10 +116,10 @@ export function NotificationTeamsSheet({ settings, visible, onClose }: SheetProp
               </>
           ) : null}
 
-          <Text style={[typography.metaStrong, { color: colors.text }]}>{t('settings.notifTeamsFavoritesSection')}</Text>
+          <Text style={[typeStyles.label, { color: colors.ink }]}>{t('settings.notifTeamsFavoritesSection')}</Text>
 
           {favoriteTeams.length === 0 ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.notifTeamsFavoritesEmpty')}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('settings.notifTeamsFavoritesEmpty')}</Text>
           ) : (
               <ListGroup>
                 {favoriteTeams.map((item) => {
@@ -132,7 +132,7 @@ export function NotificationTeamsSheet({ settings, visible, onClose }: SheetProp
                           title={item.title}
                           subtitle={item.subtitle}
                           chevron={false}
-                          trailing={selected ? <Ionicons name="checkmark" size={20} color={colors.primary} /> : undefined}
+                          trailing={selected ? <Ionicons name="checkmark" size={20} color={colors.accentInk} /> : undefined}
                           onPress={() => {
                             handleToggleNotificationFavoriteTeam(teamId).catch(() => undefined);
                           }}

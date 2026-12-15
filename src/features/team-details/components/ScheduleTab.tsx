@@ -12,10 +12,17 @@ import type { TeamContext, ScheduleSummary, TeamScheduleMatch } from '../types';
 import { formatDateLabel } from '../utils';
 import { styles } from '../styles';
 
+// Open matches carry their date in the date block, played ones in the meta line.
+function getMatchMeta(match: TeamScheduleMatch, language: ReturnType<typeof useI18n>['language']) {
+  const showDate = match.status !== 'scheduled' || !match.date;
+
+  return [showDate ? formatDateLabel(match.date, language) : undefined, match.roundName].filter(Boolean).join(' · ');
+}
+
 function MatchList({ matches, team }: { matches: TeamScheduleMatch[]; team: TeamContext }) {
   const { language } = useI18n();
 
-  // Der Routenname ist oft nur "Erwachsene II", im Spielplan steht der volle Name. Über die ID finden wir ihn.
+  // The route name is often just "Erwachsene II", the schedule has the full name. We find it through the ID.
   const ownMatch = matches.find((match) => match.homeTeamId === team.teamId || match.awayTeamId === team.teamId);
   const ownName = ownMatch ? (ownMatch.homeTeamId === team.teamId ? ownMatch.homeTeam : ownMatch.awayTeam) : team.teamName;
 
@@ -35,7 +42,8 @@ function MatchList({ matches, team }: { matches: TeamScheduleMatch[]; team: Team
                   awayClub={clubForList(team.association, match.awayClubId)}
                   status={match.status}
                   time={match.time}
-                  meta={[formatDateLabel(match.date, language), match.roundName].filter(Boolean).join(' · ')}
+                  date={match.date}
+                  meta={getMatchMeta(match, language)}
                   highlightTeam={ownName}
                   onPress={
                     canOpen
@@ -49,7 +57,7 @@ function MatchList({ matches, team }: { matches: TeamScheduleMatch[]; team: Team
   );
 }
 
-// Offene und abgeschlossene Spiele der Mannschaft, im gleichen Zeilenstil wie Verein und Liga.
+/** Open and completed matches of the team, in the same row style as club and league. */
 export function ScheduleTab({
                               matches,
                               team,
@@ -85,14 +93,14 @@ export function ScheduleTab({
 
         {upcoming.length > 0 ? (
             <View style={styles.section}>
-              <SectionHeader variant="label" title={`${t('team.openGames')} (${upcoming.length})`} />
+              <SectionHeader title={`${t('team.openGames')} (${upcoming.length})`} />
               <MatchList matches={upcoming} team={team} />
             </View>
         ) : null}
 
         {completed.length > 0 ? (
             <View style={styles.section}>
-              <SectionHeader variant="label" title={`${t('team.completedGames')} (${completed.length})`} />
+              <SectionHeader title={`${t('team.completedGames')} (${completed.length})`} />
               <MatchList matches={completed} team={team} />
             </View>
         ) : null}

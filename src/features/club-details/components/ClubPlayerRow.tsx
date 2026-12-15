@@ -3,25 +3,29 @@ import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 import { ListRow } from '@/src/components/ListRow';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { ClubPlayer } from '../types';
 import { hasLastYearNoGame } from '../utils';
 import { styles } from '../styles';
 
-// Platz im Verein (club_rank aus der andro-Rangliste) statt Avatar. Die ersten drei sind akzentuiert.
+const NO_GAME_ICON_SIZE = 16;
+const TOP_RANKS = 3;
+
+/** Place in the club (club_rank of the andro ranking) instead of an avatar. The first three are highlighted. */
 function ClubRankTile({ rank }: { rank?: string }) {
     const { colors } = useTheme();
-    const top = Number(rank) >= 1 && Number(rank) <= 3;
+    const top = Number(rank) >= 1 && Number(rank) <= TOP_RANKS;
 
     return (
-        <View style={[styles.rankTile, { backgroundColor: top ? colors.primarySoft : colors.soft }]}>
-            <Text style={[numeric.row, { color: top ? colors.primary : colors.text }]} numberOfLines={1}>
+        <View style={[styles.rankTile, { backgroundColor: top ? colors.accentSoft : colors.surfaceSunken }]}>
+            <Text style={[typeStyles.numRow, { color: top ? colors.accentInk : colors.ink }]} numberOfLines={1}>
                 {rank ?? '–'}
             </Text>
         </View>
     );
 }
 
+/** One player of the club list with club place, team and league, TTR and a moon when he or she did not play last year. */
 export function ClubPlayerRow({ player, fallbackRank }: { player: ClubPlayer; fallbackRank?: number }) {
     const { colors } = useTheme();
 
@@ -37,8 +41,8 @@ export function ClubPlayerRow({ player, fallbackRank }: { player: ClubPlayer; fa
             trailing={
                 player.ttr || noGameLastYear ? (
                     <View style={styles.playerTrailing}>
-                        {noGameLastYear ? <Ionicons name="moon-outline" size={16} color={colors.warning} /> : null}
-                        {player.ttr ? <Text style={[numeric.medium, { color: colors.text }]}>{player.ttr}</Text> : null}
+                        {noGameLastYear ? <Ionicons name="moon-outline" size={NO_GAME_ICON_SIZE} color={colors.warning} /> : null}
+                        {player.ttr ? <Text style={[typeStyles.numRow, { color: colors.ink }]}>{player.ttr}</Text> : null}
                     </View>
                 ) : undefined
             }

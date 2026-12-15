@@ -7,41 +7,23 @@ import {
   getCustomBackgroundImageUri,
   saveCustomBackgroundImageUri,
 } from '../storage/backgroundImage';
+import { DEFAULT_ACCENT, migrateLegacyAccent, normalizeAccent } from './accents';
+import { createColors, type AppColors } from './colors';
+import { getElevation } from './spacing';
+
+export type { AppColors };
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-// Ab jetzt ist jede gültige Hex-Farbe erlaubt, z. B. "#2563eb"
+// The saved accent: any "#rrggbb". A preset is saved as its light color, see accents.ts.
 export type AccentColor = string;
-
-export type AppColors = {
-  background: string;
-  text: string;
-  card: string;
-  border: string;
-  muted: string;
-  mutedText: string;
-  input: string;
-  primary: string;
-  primaryForeground: string;
-  primarySoft: string;
-  primarySoftBorder: string;
-  secondary: string;
-  secondaryText: string;
-  destructive: string;
-  positive: string;
-  negative: string;
-  warning: string;
-  soft: string;
-  // Zweite Kontrastfarbe (Relegation, rechter Spieler im Vergleich)
-  orange: string;
-  shadow: string;
-};
 
 type ThemeContextValue = {
   mode: ThemeMode;
   accent: AccentColor;
   isDark: boolean;
   colors: AppColors;
+  elevation: ReturnType<typeof getElevation>;
 
   setMode: (mode: ThemeMode) => Promise<void>;
   setAccent: (accent: AccentColor) => Promise<void>;
@@ -53,152 +35,33 @@ type ThemeContextValue = {
 
 const STORAGE_THEME = 'tttracker.theme';
 const STORAGE_ACCENT = 'tttracker.accent';
-
-const DEFAULT_ACCENT = '#2563eb';
-
-const legacyAccentMap: Record<string, string> = {
-  default: DEFAULT_ACCENT,
-  blue: '#2563eb',
-  green: '#16a34a',
-  orange: '#ea580c',
-  pink: '#db2777',
-};
-
-function normalizeHexColor(value?: string | null) {
-  if (!value) return DEFAULT_ACCENT;
-
-  const trimmed = value.trim();
-
-  if (legacyAccentMap[trimmed]) {
-    return legacyAccentMap[trimmed];
-  }
-
-  if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
-    return trimmed.toLowerCase();
-  }
-
-  if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
-    const r = trimmed[1];
-    const g = trimmed[2];
-    const b = trimmed[3];
-
-    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
-  }
-
-  return DEFAULT_ACCENT;
-}
-
-function hexToRgb(hex: string) {
-  const normalized = normalizeHexColor(hex).replace('#', '');
-
-  return {
-    r: parseInt(normalized.slice(0, 2), 16),
-    g: parseInt(normalized.slice(2, 4), 16),
-    b: parseInt(normalized.slice(4, 6), 16),
-  };
-}
-
-function withAlpha(hex: string, alpha: number) {
-  const { r, g, b } = hexToRgb(hex);
-
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-function srgbToLinear(value: number) {
-  const normalized = value / 255;
-
-  if (normalized <= 0.04045) {
-    return normalized / 12.92;
-  }
-
-  return Math.pow((normalized + 0.055) / 1.055, 2.4);
-}
-
-function getRelativeLuminance(hex: string) {
-  const { r, g, b } = hexToRgb(hex);
-
-  const red = srgbToLinear(r);
-  const green = srgbToLinear(g);
-  const blue = srgbToLinear(b);
-
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-function getContrastRatio(colorA: string, colorB: string) {
-  const luminanceA = getRelativeLuminance(colorA);
-  const luminanceB = getRelativeLuminance(colorB);
-
-  const lighter = Math.max(luminanceA, luminanceB);
-  const darker = Math.min(luminanceA, luminanceB);
-
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-function getReadableTextColor(backgroundColor: string) {
-  const whiteContrast = getContrastRatio('#ffffff', backgroundColor);
-  const darkContrast = getContrastRatio('#111827', backgroundColor);
-
-  return whiteContrast >= darkContrast ? '#ffffff' : '#111827';
-}
-
-function createColors(isDark: boolean, accent: AccentColor): AppColors {
-  const primary = normalizeHexColor(accent);
-  const primaryForeground = getReadableTextColor(primary);
-
-  if (isDark) {
-    return {
-      background: '#0B0F17',
-      text: '#F2F4F7',
-      card: '#151B26',
-      border: '#232B38',
-      muted: '#1C2330',
-      mutedText: '#98A2B3',
-      input: '#1C2330',
-      primary,
-      primaryForeground,
-      primarySoft: withAlpha(primary, 0.18),
-      primarySoftBorder: withAlpha(primary, 0.38),
-      secondary: '#1C2330',
-      secondaryText: '#F2F4F7',
-      destructive: '#ef4444',
-      positive: '#4ADE80',
-      negative: '#F87171',
-      warning: '#FBBF24',
-      soft: '#1C2330',
-      orange: '#FB923C',
-      shadow: '#000000',
-    };
-  }
-
-  return {
-    background: '#F4F5F7',
-    text: '#0B1220',
-    card: '#ffffff',
-    border: '#E4E7EC',
-    muted: '#EEF1F5',
-    mutedText: '#5B6474',
-    input: '#F1F3F6',
-    primary,
-    primaryForeground,
-    primarySoft: withAlpha(primary, 0.11),
-    primarySoftBorder: withAlpha(primary, 0.28),
-    secondary: '#EEF0F3',
-    secondaryText: '#0B1220',
-    destructive: '#d4183d',
-    positive: '#15803D',
-    negative: '#C81E1E',
-    warning: '#D97706',
-    soft: '#EEF1F5',
-    orange: '#C2410C',
-    shadow: '#000000',
-  };
-}
+// Set once the saved accent went through migrateLegacyAccent, so a later custom pick is never remapped.
+const STORAGE_ACCENT_MIGRATED = 'tttracker.accentMigrated.v2';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function resolveIsDark(mode: ThemeMode, systemScheme: ColorSchemeName) {
   if (mode === 'system') return systemScheme === 'dark';
   return mode === 'dark';
+}
+
+/** Reads the saved accent. On the first run after the design update, old quick options become presets. */
+async function loadAccent() {
+  const [storedAccent, migrated] = await Promise.all([
+    AsyncStorage.getItem(STORAGE_ACCENT),
+    AsyncStorage.getItem(STORAGE_ACCENT_MIGRATED),
+  ]);
+
+  if (migrated) return normalizeAccent(storedAccent);
+
+  const accent = normalizeAccent(migrateLegacyAccent(storedAccent));
+
+  await AsyncStorage.multiSet([
+    [STORAGE_ACCENT, accent],
+    [STORAGE_ACCENT_MIGRATED, '1'],
+  ]);
+
+  return accent;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -214,9 +77,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     let active = true;
 
     async function loadTheme() {
-      const [storedMode, storedAccent, storedBackgroundImageUri] = await Promise.all([
+      const [storedMode, loadedAccent, storedBackgroundImageUri] = await Promise.all([
         AsyncStorage.getItem(STORAGE_THEME),
-        AsyncStorage.getItem(STORAGE_ACCENT),
+        loadAccent(),
         getCustomBackgroundImageUri(),
       ]);
 
@@ -226,22 +89,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         setModeState(storedMode);
       }
 
-      const normalizedAccent = normalizeHexColor(storedAccent);
-      setAccentState(normalizedAccent);
-
-      if (storedBackgroundImageUri) {
-        setBackgroundImageUriState(storedBackgroundImageUri);
-      } else {
-        setBackgroundImageUriState(null);
-      }
-
-      // Alte Werte wie "blue", "green", "pink" direkt zu Hex migrieren.
-      if (storedAccent && storedAccent !== normalizedAccent) {
-        await AsyncStorage.setItem(STORAGE_ACCENT, normalizedAccent);
-      }
+      setAccentState(loadedAccent);
+      setBackgroundImageUriState(storedBackgroundImageUri || null);
     }
 
-    loadTheme().catch(() => undefined);
+    loadTheme().catch((error) => console.warn('Could not load the saved theme', error));
 
     return () => {
       active = false;
@@ -249,37 +101,38 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<ThemeContextValue>(
-      () => ({
-        mode,
-        accent,
-        isDark,
-        colors: createColors(isDark, accent),
+    () => ({
+      mode,
+      accent,
+      isDark,
+      colors: createColors(isDark, accent),
+      elevation: getElevation(isDark),
 
-        async setMode(nextMode) {
-          setModeState(nextMode);
-          await AsyncStorage.setItem(STORAGE_THEME, nextMode);
-        },
+      async setMode(nextMode) {
+        setModeState(nextMode);
+        await AsyncStorage.setItem(STORAGE_THEME, nextMode);
+      },
 
-        async setAccent(nextAccent) {
-          const normalizedAccent = normalizeHexColor(nextAccent);
+      async setAccent(nextAccent) {
+        const normalizedAccent = normalizeAccent(nextAccent);
 
-          setAccentState(normalizedAccent);
-          await AsyncStorage.setItem(STORAGE_ACCENT, normalizedAccent);
-        },
+        setAccentState(normalizedAccent);
+        await AsyncStorage.setItem(STORAGE_ACCENT, normalizedAccent);
+      },
 
-        backgroundImageUri,
+      backgroundImageUri,
 
-        async setBackgroundImageUri(uri) {
-          await saveCustomBackgroundImageUri(uri);
-          setBackgroundImageUriState(uri);
-        },
+      async setBackgroundImageUri(uri) {
+        await saveCustomBackgroundImageUri(uri);
+        setBackgroundImageUriState(uri);
+      },
 
-        async clearBackgroundImageUri() {
-          await clearCustomBackgroundImageUri();
-          setBackgroundImageUriState(null);
-        },
-      }),
-      [accent, backgroundImageUri, isDark, mode],
+      async clearBackgroundImageUri() {
+        await clearCustomBackgroundImageUri();
+        setBackgroundImageUriState(null);
+      },
+    }),
+    [accent, backgroundImageUri, isDark, mode],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

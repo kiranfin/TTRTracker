@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { Banner } from '@/src/components/Banner';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
-import { Button } from '@/src/components/Button';
-import { Card } from '@/src/components/Card';
 import { DataFreshness } from '@/src/components/DataFreshness';
 import { EmptyState } from '@/src/components/EmptyState';
 import { Screen } from '@/src/components/Screen';
@@ -14,11 +13,10 @@ import { usePullToRefresh } from '@/src/hooks/usePullToRefresh';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { openPlayerProfile } from '@/src/navigation/openPlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { AndroGender, AndroRankingEntry } from '@/src/types/tttracker';
 import {
   ActiveFilterChips,
-  FilterButton,
   PlacementCard,
   RankingFilterSheet,
   RankingListRow,
@@ -29,22 +27,24 @@ import { type RankedEntry, useAndroRanking } from '../../src/features/rankings/h
 import { useRankingFilter } from '../../src/features/rankings/hooks/useRankingFilter';
 import { styles } from '../../src/features/rankings/styles';
 import type { RankingFilter } from '../../src/features/rankings/types';
-import { countActiveFilters, isDefaultFilter } from '../../src/features/rankings/utils';
+import { countActiveFilters, getRankColumnWidth, isDefaultFilter } from '../../src/features/rankings/utils';
 
-// So viele Plätze zeigt myTischtennis ohne Login pro Filter.
+// The number of places myTischtennis shows per filter without a login.
 const RANKING_LIMIT = 300;
 
-// Index 0 ist der ListHeaderComponent, Index 1 die Kopfzeile der Tabelle.
+// Index 0 is the ListHeaderComponent, index 1 the table header row.
 const STICKY_HEADER = [1];
+
+const LOADING_OPACITY = 0.55;
 
 type ListItem = { kind: 'header' } | ({ kind: 'row' } & RankedEntry);
 
 export default function RankingsScreen() {
   const { colors } = useTheme();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const listRef = useRef<FlatList<ListItem>>(null);
 
-  // Aus einem fremden Profil geöffnet ("In der Rangliste zeigen"): dann gilt die Platzierung diesem Spieler.
+  // Opened from another profile ("Show in ranking"): the placement then belongs to that player.
   const params = useLocalSearchParams<Record<string, string>>();
   const focus = useMemo(() => {
     const nuid = params.nuid?.trim();
@@ -72,7 +72,7 @@ export default function RankingsScreen() {
   const ranking = useAndroRanking(filter, ready);
   const placement = useAndroPlacement(filter.gender, focus);
 
-  // Das Geschlecht des Spielers gilt für diese Ansicht, ohne den gespeicherten Filter zu ändern.
+  // The player's gender applies to this view without changing the saved filter.
   const appliedFocus = useRef<string | null>(null);
 
   useEffect(() => {
@@ -105,24 +105,24 @@ export default function RankingsScreen() {
     });
   }, []);
 
-  // Liste und Platzierung gemeinsam: beide Zwischenspeicher leeren, dann still neu laden.
+  // List and placement together: clear both caches, then reload quietly.
   const { refreshing, onRefresh } = usePullToRefresh(async () => {
     await Promise.all([ranking.refresh(), placement.refresh()]);
   });
 
-  // Wessen Zeile hervorgehoben wird und zu wem "In der Liste zeigen" springt.
+  // Whose row is highlighted and where "Show in list" jumps to.
   const subjectNuid = focus?.nuid ?? placement.meNuid;
   const subjectIndex = subjectNuid ? ranking.entries.findIndex((item) => item.entry.person_id === subjectNuid) : -1;
 
-  // Der Sprung geht nur, wenn der Spieler schon geladen ist oder nach seinem Platz in der Liste stehen muss
-  // (Standardfilter, unter den 300 Plätzen). Sonst führt der Link ins Leere und bleibt weg.
+  // The jump works only when the player is already loaded or must be in the list by their place
+  // (default filter, within the first 300). Otherwise the link would lead nowhere and stays hidden.
   const placementRank = placement.data?.found && placement.data.in_filter ? placement.data.rank : null;
   const canShowInList =
       subjectIndex >= 0 ||
       (isDefaultFilter(filter) && ranking.hasMore && placementRank !== null && placementRank <= RANKING_LIMIT);
 
   const scrollToRow = useCallback((index: number) => {
-    // Index 0 ist die Kopfzeile der Tabelle. Die Zeile landet etwas unter ihr, nicht ganz oben.
+    // Index 0 is the table header row. The row lands a bit below it, not at the very top.
     listRef.current?.scrollToIndex({ index: index + 1, viewPosition: 0.3, animated: true });
   }, []);
 
@@ -134,7 +134,7 @@ export default function RankingsScreen() {
     try {
       const index = await ranking.loadUntil(subjectNuid);
 
-      // Kurz warten, bis die nachgeladenen Zeilen gerendert sind.
+      // Wait briefly until the newly loaded rows are rendered.
       if (index >= 0) setTimeout(() => scrollToRow(index), 80);
     } finally {
       setJumping(false);
@@ -149,46 +149,41 @@ export default function RankingsScreen() {
 
   const showTable = ranking.entries.length > 0;
 
-  // Die Kopfzeile steht immer als erstes Element in der Liste, auch ohne Zeilen (dann leer). So bleiben die
-  // stickyHeaderIndices fest: wechseln sie beim Laden, stürzt Android mit der neuen Architektur ab (addViewAt).
+  // The header row is always the first element of the list, even without rows (then empty). That keeps the
+  // stickyHeaderIndices fixed: if they change while loading, Android crashes with the new architecture (addViewAt).
   const items = useMemo<ListItem[]>(
       () => [{ kind: 'header' }, ...ranking.entries.map((item) => ({ kind: 'row' as const, ...item }))],
       [ranking.entries],
   );
 
   const lastIndex = items.length - 1;
+  const rankWidth = useMemo(() => getRankColumnWidth(ranking.entries.map((item) => item.rank), language), [language, ranking.entries]);
 
   const renderItem = useCallback(
       ({ item, index }: { item: ListItem; index: number }) => {
-        if (item.kind === 'header') return showTable ? <RankingTableHeader framed /> : <View />;
+        if (item.kind === 'header') return showTable ? <RankingTableHeader framed rankWidth={rankWidth} /> : <View />;
 
         return (
-            <View style={{ opacity: ranking.loading ? 0.55 : 1 }}>
+            <View style={{ opacity: ranking.loading ? LOADING_OPACITY : 1 }}>
               <RankingListRow
                   rank={item.rank}
                   entry={item.entry}
                   first={index === 1}
                   last={index === lastIndex}
                   highlighted={Boolean(subjectNuid) && item.entry.person_id === subjectNuid}
+                  rankWidth={rankWidth}
                   onPress={item.entry.person_id ? () => openEntry(item.entry) : undefined}
               />
             </View>
         );
       },
-      [lastIndex, openEntry, ranking.loading, showTable, subjectNuid],
+      [lastIndex, openEntry, rankWidth, ranking.loading, showTable, subjectNuid],
   );
 
   const header = (
       <View style={styles.listHeader}>
         <ScreenHeader
             title={t('rankings.title')}
-            right={
-              <FilterButton
-                  count={countActiveFilters(filter)}
-                  accessibilityLabel={t('rankings.filter')}
-                  onPress={() => setFilterOpen(true)}
-              />
-            }
         />
 
         <SegmentedTabs value={filter.gender} onChange={(gender) => applyFilter({ ...filter, gender })} options={genderOptions} />
@@ -196,6 +191,7 @@ export default function RankingsScreen() {
         <ActiveFilterChips
             filter={filter}
             associations={associations}
+            count={countActiveFilters(filter)}
             onPress={() => setFilterOpen(true)}
             onChange={applyFilter}
         />
@@ -219,12 +215,7 @@ export default function RankingsScreen() {
         {ranking.loading && !ranking.loaded ? <SkeletonList count={8} avatar={false} /> : null}
 
         {ranking.error && !ranking.loaded ? (
-            <Card style={styles.messageCard}>
-              <Text style={[typography.body, { color: colors.destructive }]}>{ranking.error}</Text>
-              <Button variant="secondary" icon="refresh-outline" onPress={ranking.reload}>
-                {t('common.retry')}
-              </Button>
-            </Card>
+            <Banner tone="error" title={ranking.error} action={{ label: t('common.retry'), onPress: ranking.reload }} />
         ) : null}
 
         {!ranking.loading && !ranking.error && ranking.loaded && !showTable ? (
@@ -238,19 +229,14 @@ export default function RankingsScreen() {
   if (showTable) {
     footer = (
         <View style={styles.listFooter}>
-          {ranking.loadingMore ? <ActivityIndicator color={colors.primary} /> : null}
+          {ranking.loadingMore ? <ActivityIndicator color={colors.accent} /> : null}
 
           {ranking.moreError ? (
-              <>
-                <Text style={[typography.meta, { color: colors.destructive, textAlign: 'center' }]}>{ranking.moreError}</Text>
-                <Button variant="secondary" icon="refresh-outline" onPress={ranking.retryMore}>
-                  {t('common.retry')}
-                </Button>
-              </>
+              <Banner tone="error" title={ranking.moreError} action={{ label: t('common.retry'), onPress: ranking.retryMore }} />
           ) : null}
 
           {!ranking.hasMore && ranking.entries.length >= RANKING_LIMIT ? (
-              <Text style={[typography.label, { color: colors.mutedText, textAlign: 'center' }]}>
+              <Text style={[typeStyles.caption, { color: colors.inkMuted, textAlign: 'center' }]}>
                 {t('rankings.limitNote', { count: RANKING_LIMIT })}
               </Text>
           ) : null}
@@ -274,7 +260,7 @@ export default function RankingsScreen() {
             onEndReached={ranking.loadMore}
             onEndReachedThreshold={0.6}
             onScrollToIndexFailed={(info) => {
-              // Die Zeile ist noch nicht gemessen: grob hinscrollen, dann genau.
+              // The row is not measured yet: scroll roughly, then exactly.
               listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
               setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.3, animated: true }), 120);
             }}
