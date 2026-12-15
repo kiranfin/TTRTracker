@@ -3,8 +3,8 @@ import type { ChangelogRelease } from './types';
 // The changelog of the app, newest version first. Claude keeps it current with every change.
 // Rules: short bullets, no full sentences. Bigger features one by one, fixes and design summarized briefly.
 // The version must match `version` in app.config.js, otherwise the "What's new" window shows nothing.
-// `date` stays empty while the version is not released. A store build then shows the build tag; still enter the
-// real date after the release so it stays right after later builds.
+// `date` stays empty while the version is not released. Every build shows its own build tag for all undated
+// versions up to the installed one, so nothing released reads "In Arbeit"; a real date, once entered, always wins.
 export const CHANGELOG: ChangelogRelease[] = [
   {
     version: '1.1.1',
