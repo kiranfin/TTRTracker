@@ -52,6 +52,19 @@ export const tabularNums: Pick<TextStyle, 'fontVariant'> = {
   fontVariant: ['tabular-nums'],
 };
 
+/**
+ * Display face at a size the caller sets (an avatar's initials, a `size` prop). Prefer `typeStyles`;
+ * use this only when the size comes from layout. Line height follows the size.
+ */
+export function displayText(fontSize: number, weight: FontWeightToken = '600'): TextStyle {
+  return { fontSize, lineHeight: Math.round(fontSize * 1.25), ...displayFont(weight) };
+}
+
+/** `displayText` with tabular figures, for numbers whose size the caller sets. */
+export function numeralText(fontSize: number, weight: FontWeightToken = '600'): TextStyle {
+  return { ...displayText(fontSize, weight), ...tabularNums };
+}
+
 /** Text styles of the design system. No letter spacing except `overline`. */
 export const typeStyles = {
   h1: { fontSize: 32, lineHeight: 36, ...displayFont('700') },

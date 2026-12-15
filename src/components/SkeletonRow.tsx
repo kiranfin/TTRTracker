@@ -1,75 +1,102 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
-import { spacing } from '../theme/spacing';
+import { Animated, DimensionValue, Easing, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+
+import { useReduceMotion } from '../hooks/useReduceMotion';
+import { radius, size, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
 import { ListGroup } from './ListGroup';
 
-// Pulsierende Platzhalterzeile für Ladezustände in Listen.
-export function SkeletonRow({ avatar = true }: { avatar?: boolean }) {
+const SHIMMER_LOW = 0.55;
+const SHIMMER_MS = 700;
+const LINE_HEIGHT = 12;
+
+type SkeletonProps = {
+  width?: DimensionValue;
+  height?: number;
+  // Round placeholder, e.g. for an avatar
+  circle?: boolean;
+  // Placeholder color; defaults to the sunken surface. On the scoreboard pass the board line color.
+  color?: string;
+  style?: StyleProp<ViewStyle>;
+};
+
+/** Placeholder block that breathes while content loads. Build loading states from these in the content's shape. */
+export function Skeleton({ width = '100%', height = LINE_HEIGHT, circle, color, style }: SkeletonProps) {
   const { colors } = useTheme();
-  const pulse = useRef(new Animated.Value(0.45)).current;
+  const opacity = useRef(new Animated.Value(1)).current;
+  const reduceMotion = useReduceMotion();
 
   useEffect(() => {
-    const animation = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: 0.45, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        ]),
+    if (reduceMotion) {
+      opacity.setValue(1);
+      return;
+    }
+
+    const shimmer = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: SHIMMER_LOW, duration: SHIMMER_MS, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: SHIMMER_MS, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ]),
     );
 
-    animation.start();
+    shimmer.start();
 
-    return () => animation.stop();
-  }, [pulse]);
+    return () => shimmer.stop();
+  }, [opacity, reduceMotion]);
 
   return (
-      <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.row, { opacity: pulse }]}>
-        {avatar ? <View style={[styles.avatar, { backgroundColor: colors.soft }]} /> : null}
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        {
+          width: circle ? height : width,
+          height,
+          borderRadius: circle ? radius.full : radius.xs,
+          backgroundColor: color ?? colors.surfaceSunken,
+          opacity,
+        },
+        style,
+      ]}
+    />
+  );
+}
 
-        <View style={styles.lines}>
-          <View style={[styles.line, styles.lineLong, { backgroundColor: colors.soft }]} />
-          <View style={[styles.line, styles.lineShort, { backgroundColor: colors.soft }]} />
-        </View>
-      </Animated.View>
+/** Placeholder row for loading lists: optional avatar and two text lines. */
+export function SkeletonRow({ avatar = true }: { avatar?: boolean }) {
+  return (
+    <View style={styles.row}>
+      {avatar ? <Skeleton circle height={size.avatar} /> : null}
+
+      <View style={styles.lines}>
+        <Skeleton width="70%" />
+        <Skeleton width="40%" />
+      </View>
+    </View>
   );
 }
 
 export function SkeletonList({ count = 4, avatar = true }: { count?: number; avatar?: boolean }) {
   return (
-      <ListGroup>
-        {Array.from({ length: count }, (_, index) => (
-            <SkeletonRow key={index} avatar={avatar} />
-        ))}
-      </ListGroup>
+    <ListGroup>
+      {Array.from({ length: count }, (_, index) => (
+        <SkeletonRow key={index} avatar={avatar} />
+      ))}
+    </ListGroup>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 68,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    minHeight: size.row,
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    gap: space[3],
   },
   lines: {
     flex: 1,
-    gap: 8,
-  },
-  line: {
-    height: 12,
-    borderRadius: 6,
-  },
-  lineLong: {
-    width: '70%',
-  },
-  lineShort: {
-    width: '40%',
+    gap: space[2],
   },
 });

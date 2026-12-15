@@ -1,58 +1,73 @@
-import { AppIcon, type AppIconName } from './AppIcon';
 import { StyleSheet, Text, View } from 'react-native';
+
+import { radius, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { font } from '@/src/theme/typography';
+import { typeStyles } from '../theme/typography';
+import { AppIcon, type AppIconName } from './AppIcon';
+import { Button } from './Button';
 
 type EmptyStateProps = {
   icon?: AppIconName;
   title: string;
   subtitle?: string;
+  // Optional next step, e.g. "Spieler suchen"
+  action?: { label: string; onPress: () => void };
+  // error: red icon, used by ErrorState
+  tone?: 'neutral' | 'error';
 };
 
-export function EmptyState({ icon = 'information-circle-outline', title, subtitle }: EmptyStateProps) {
+const ICON_CIRCLE = 56;
+const ICON_SIZE = 24;
+const MAX_WIDTH = 360;
+
+/** Centered message for a list or screen without content: icon, title, hint and an optional action. */
+export function EmptyState({ icon = 'information-circle-outline', title, subtitle, action, tone = 'neutral' }: EmptyStateProps) {
   const { colors } = useTheme();
+  const error = tone === 'error';
 
   return (
-      <View style={[styles.wrap, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft, borderColor: 'transparent' }]}>
-          <AppIcon name={icon} size={24} color={colors.primary} />
-        </View>
-
-        <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
-
-        {subtitle ? (
-            <Text style={[styles.subtitle, { color: colors.mutedText }]}>{subtitle}</Text>
-        ) : null}
+    <View style={styles.wrap}>
+      <View style={[styles.iconWrap, { backgroundColor: error ? colors.negativeSoft : colors.surfaceSunken }]}>
+        <AppIcon name={icon} size={ICON_SIZE} color={error ? colors.negative : colors.inkMuted} />
       </View>
+
+      <Text accessibilityRole="header" style={[typeStyles.h5, styles.text, { color: colors.ink }]}>
+        {title}
+      </Text>
+
+      {subtitle ? <Text style={[typeStyles.body, styles.text, { color: colors.inkMuted }]}>{subtitle}</Text> : null}
+
+      {action ? (
+        <Button variant="secondary" onPress={action.onPress} style={styles.action}>
+          {action.label}
+        </Button>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    borderWidth: 1,
-    borderRadius: 20,
-    padding: 22,
+    width: '100%',
+    maxWidth: MAX_WIDTH,
+    alignSelf: 'center',
     alignItems: 'center',
-    gap: 8,
+    paddingVertical: space[8],
+    paddingHorizontal: space[6],
+    gap: space[2],
   },
   iconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 18,
-    borderWidth: 1,
+    width: ICON_CIRCLE,
+    height: ICON_CIRCLE,
+    borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: space[2],
   },
-  title: {
-    fontSize: 16,
-    lineHeight: 22,
-    ...font('700'),
+  text: {
     textAlign: 'center',
   },
-  subtitle: { ...font('400'),
-    fontSize: 14,
-    lineHeight: 20,
-    textAlign: 'center',
+  action: {
+    marginTop: space[3],
   },
 });

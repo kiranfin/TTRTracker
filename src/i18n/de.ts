@@ -75,6 +75,10 @@ export const de = {
     free: 'Spielfrei',
     postponed: 'Verlegt',
     scheduled: 'Geplant',
+    // One letter result markers in match lists: Sieg, Niederlage, Unentschieden
+    markerWin: 'S',
+    markerLoss: 'N',
+    markerDraw: 'U',
   },
   search: {
     noResults: 'Keine Treffer',

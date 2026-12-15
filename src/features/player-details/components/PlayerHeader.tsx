@@ -122,7 +122,7 @@ export function PlayerHeader({
                 </Text>
                 <Text style={[numeric.hero, { color: colors.text }]}>{ttr !== undefined ? ttr : '–'}</Text>
                 {ttr !== undefined && ttrSource && ttrSource !== 'official' ? (
-                    <Badge tone="outline">{t(`player.ratingSource.${ttrSource}`)}</Badge>
+                    <Badge>{t(`player.ratingSource.${ttrSource}`)}</Badge>
                 ) : null}
 
                 {ranks && ranks.germany !== null ? (

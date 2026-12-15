@@ -6,7 +6,8 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
-import { typography } from '../theme/typography';
+import { radius, size, space } from '../theme/spacing';
+import { typeStyles } from '../theme/typography';
 import {
   buildDirectionsUrl,
   buildMapsUrl,
@@ -23,7 +24,7 @@ import { ListRow } from './ListRow';
 
 export type ContactTarget =
   | { kind: 'address'; title: string; address: PostalAddress }
-  // place: die Nummer gehört zu einem Ort (z. B. Halle) und wird als Firma statt als Person gespeichert
+  // place: the number belongs to a place (e.g. a hall) and is saved as a company instead of a person
   | { kind: 'phone'; number: string; name?: string; place?: boolean }
   | { kind: 'email'; address: string; name?: string };
 
@@ -33,9 +34,10 @@ type ActionId = 'maps' | 'directions' | 'copy' | 'call' | 'mail' | 'save';
 
 type Action = { id: ActionId; icon: IconName; label: string };
 
-// Nach dem Kopieren bleibt "Kopiert" kurz sichtbar, dann schließt das Sheet.
+// After copying, "Kopiert" stays visible briefly, then the sheet closes.
 const COPIED_CLOSE_MS = 1000;
-// Das Kontaktformular ist eine eigene Ansicht: erst muss das Sheet (ein Modal) weg sein.
+const ROW_ICON_SIZE = 18;
+// The contact form is a separate view: the sheet (a modal) has to be gone first.
 const FORM_DELAY_MS = 350;
 
 function getTitle(target: ContactTarget) {
@@ -56,7 +58,7 @@ function buildContact(target: Extract<ContactTarget, { kind: 'phone' | 'email' }
   if (isPlace) {
     contact.company = name;
   } else if (name) {
-    // "Vorname Nachname": das letzte Wort ist der Nachname, der Rest der Vorname
+    // "First Last": the last word is the last name, the rest is the first name
     const parts = name.split(/\s+/);
     if (parts.length > 1) contact.lastName = parts.pop();
     contact.firstName = parts.join(' ');
@@ -75,8 +77,8 @@ function RowIcon({ icon }: { icon: IconName }) {
   const { colors } = useTheme();
 
   return (
-      <View style={[styles.icon, { backgroundColor: colors.soft }]}>
-        <Ionicons name={icon} size={17} color={colors.text} />
+      <View style={[styles.icon, { backgroundColor: colors.surfaceSunken }]}>
+        <Ionicons name={icon} size={ROW_ICON_SIZE} color={colors.ink} />
       </View>
   );
 }
@@ -94,7 +96,7 @@ export function ContactActionSheet({ visible, target, onClose }: ContactActionSh
   const [denied, setDenied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Beim nächsten Öffnen beginnt das Sheet wieder ohne "Kopiert" und ohne Hinweis.
+  // The next time the sheet opens, it starts without "Kopiert" and without a hint.
   useEffect(() => {
     if (visible) {
       setCopied(false);
@@ -150,8 +152,8 @@ export function ContactActionSheet({ visible, target, onClose }: ContactActionSh
 
   async function save(current: Extract<ContactTarget, { kind: 'phone' | 'email' }>) {
     try {
-      // Das Formular selbst braucht auf iOS keine Berechtigung, auf Android prüft das Modul den Lesezugriff.
-      // Gefragt wird deshalb erst hier und nur dort.
+      // The form itself needs no permission on iOS, on Android the module checks read access.
+      // So the question is asked only here and only there.
       if (Platform.OS === 'android') {
         const permission = await Contacts.requestPermissionsAsync();
 
@@ -165,7 +167,7 @@ export function ContactActionSheet({ visible, target, onClose }: ContactActionSh
       await new Promise((resolve) => setTimeout(resolve, FORM_DELAY_MS));
       await Contacts.presentFormAsync(null, buildContact(current), { isNew: true });
     } catch {
-      // Formular abgebrochen oder nicht verfügbar: nichts weiter zu tun
+      // Form cancelled or not available: nothing else to do
     }
   }
 
@@ -202,11 +204,11 @@ export function ContactActionSheet({ visible, target, onClose }: ContactActionSh
       <BottomSheet visible={visible} title={getTitle(target)} onClose={onClose}>
         <View style={styles.body}>
           {addressLine && addressLine !== getTitle(target) ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{addressLine}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{addressLine}</Text>
           ) : null}
 
           {target.kind !== 'address' && target.name ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{target.name}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{target.name}</Text>
           ) : null}
 
           <ListGroup>
@@ -222,7 +224,7 @@ export function ContactActionSheet({ visible, target, onClose }: ContactActionSh
             ))}
           </ListGroup>
 
-          {denied ? <Text style={[typography.meta, { color: colors.destructive }]}>{t('contact.permissionDenied')}</Text> : null}
+          {denied ? <Text style={[typeStyles.bodySm, { color: colors.negative }]}>{t('contact.permissionDenied')}</Text> : null}
         </View>
       </BottomSheet>
   );
@@ -230,12 +232,12 @@ export function ContactActionSheet({ visible, target, onClose }: ContactActionSh
 
 const styles = StyleSheet.create({
   body: {
-    gap: 12,
+    gap: space[3],
   },
   icon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
+    width: size.controlSm,
+    height: size.controlSm,
+    borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },

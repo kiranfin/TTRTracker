@@ -83,6 +83,10 @@ export const en: TranslationResource = {
     free: 'Free',
     postponed: 'Postponed',
     scheduled: 'Scheduled',
+    // One letter result markers in match lists: win, loss, draw
+    markerWin: 'W',
+    markerLoss: 'L',
+    markerDraw: 'D',
   },
   search: {
     noResults: 'No results',

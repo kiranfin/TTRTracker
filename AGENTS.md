@@ -141,7 +141,8 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
   Barlow; seven accent presets **in addition to** the free color picker; scoreboard dark in
   both themes. Plan and per-phase status:
   [docs/design-migration-plan.md](docs/design-migration-plan.md). The theme foundation
-  (Phase 1) is done; components and screens still use the old look through legacy aliases.
+  (Phases 1 and 2) is done: shared components use tokens only. Screens still use the old look through
+  legacy aliases and move over in Phase 3.
 - Screen mockups: [TT Tracker Screens](https://claude.ai/artifact/252sJg7BvY5GhJeKNx7Dpw)
   (Claude Design canvas, one artboard per app screen, light/dark via the Theme tweak). It is
   the target layout for the migration.

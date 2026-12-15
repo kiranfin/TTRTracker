@@ -85,7 +85,7 @@ export function MeHeroCard({
                 <Text style={[numeric.display, { color: foreground }]}>{formatOptionalNumber(currentTtr)}</Text>
                 {typeof delta30 === 'number' ? (
                     <View style={styles.heroDelta}>
-                      <DeltaPill value={delta30} suffix={t('home.in30Days')} onPrimary />
+                      <DeltaPill value={delta30} suffix={t('home.in30Days')} onBoard />
                     </View>
                 ) : null}
               </View>
@@ -101,7 +101,7 @@ export function MeHeroCard({
                 ))}
               </View>
 
-              <DataFreshness freshness={freshness} onPrimary />
+              <DataFreshness freshness={freshness} onBoard />
             </>
         )}
       </Pressable>

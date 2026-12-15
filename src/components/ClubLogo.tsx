@@ -4,25 +4,27 @@ import { StyleSheet, View } from 'react-native';
 import { useClubLogo } from '../hooks/useClubLogo';
 import { clubLogoRef } from '../storage/clubLogos';
 import { useTheme } from '../theme/ThemeProvider';
+import { lightPalette } from '../theme/tokens';
 import { Avatar } from './Avatar';
 
 type ClubLogoProps = {
   organization?: string;
   clubNumber?: string;
-  // Schon bekannte URL (Vereinsinfos), spart den Abruf
+  // Already known URL (club info), saves the fetch
   uri?: string;
-  // uri stammt sicher aus den Infos genau dieses Vereins (Vereinsseite) und darf gemerkt werden
+  // uri certainly comes from the info of exactly this club (club page) and may be remembered
   trustUri?: boolean;
   size?: number;
-  // icon: Vereinswappen (Listen, Kopf), blank: leere Kachel, damit Tabellenzeilen bündig bleiben,
-  // none: gar nichts (Logo neben einem Textlink), oder ein eigenes Element (Kürzel-Kachel im Spielbericht)
+  // icon: club crest (lists, header), blank: empty tile so table rows stay aligned,
+  // none: nothing (logo next to a text link), or a custom element (initials tile in the match report)
   fallback?: 'icon' | 'blank' | 'none' | ReactElement;
 };
 
-// Vereinslogo von click-tt auf weißer Kachel (die Logos sind meist JPGs mit weißem Rand).
-// Ohne Logo oder bei Ladefehler der Fallback.
+// Club logo from click-tt on a white plate. Without a logo, or if loading fails, the fallback shows.
+const SQUARE_RADIUS_SCALE = 0.25;
+
 export function ClubLogo(props: ClubLogoProps) {
-  // Der Schlüssel setzt den Zustand zurück, sobald die Zeile einen anderen Verein zeigt (recycelte Listenzeilen)
+  // The key resets the state as soon as the row shows another club (recycled list rows)
   const key = clubLogoRef(props.organization, props.clubNumber) ?? props.uri ?? 'none';
 
   return <ClubLogoInner key={key} {...props} />;
@@ -34,16 +36,16 @@ function ClubLogoInner({ organization, clubNumber, uri, trustUri, size = 40, fal
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const imageKey = clubLogoRef(organization, clubNumber) ?? url;
 
-  const borderRadius = Math.round(size * 0.3);
+  const borderRadius = Math.round(size * SQUARE_RADIUS_SCALE);
 
   if (!url || failedUrl === url) {
     if (fallback === 'none') return null;
     if (isValidElement(fallback)) return fallback;
 
     return fallback === 'blank' ? (
-        <View style={{ width: size, height: size, borderRadius, backgroundColor: colors.soft }} />
+        <View style={{ width: size, height: size, borderRadius, backgroundColor: colors.surfaceSunken }} />
     ) : (
-        <Avatar icon="club" shape="square" size={size} tone="accent" />
+        <Avatar icon="club" shape="square" size={size} tone="club" />
     );
   }
 
@@ -56,7 +58,7 @@ function ClubLogoInner({ organization, clubNumber, uri, trustUri, size = 40, fal
               height: size,
               borderRadius,
               padding: Math.max(2, Math.round(size * 0.09)),
-              borderColor: colors.border,
+              borderColor: colors.line,
             },
           ]}
       >
@@ -76,7 +78,8 @@ function ClubLogoInner({ organization, clubNumber, uri, trustUri, size = 40, fal
 
 const styles = StyleSheet.create({
   tile: {
-    backgroundColor: '#fff',
+    // The logos are JPGs with a white edge: the plate stays white in both themes.
+    backgroundColor: lightPalette.surface,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },

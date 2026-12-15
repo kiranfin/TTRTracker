@@ -6,7 +6,7 @@
 | --- | --- |
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
-| 2 Core components | open |
+| 2 Core components | done, see "Phase 2 as built" |
 | 3 Screens, feature by feature | open |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
@@ -134,6 +134,25 @@ like `Delta.test.tsx`.
 
 Done when: all components use tokens only; the drift check below shows no literals in
 `src/components`.
+
+### Phase 2 as built
+
+- All shared components in `src/components` use tokens only: the drift check finds no `fontSize:`, hex or
+  `rgba()` literal there. Sizes that come from layout (avatar initials, `DeltaText size`) go through
+  `displayText()` and `numeralText()` in `src/theme/typography.ts`.
+- New: `ScoreboardCard`, `Banner`, `TextField`, `SwitchRow`, `LeagueTable`, `ErrorState`, `IconButton`
+  (moved out of `Button.tsx`, label now required), `LiveDot`, `Skeleton` (exported from `SkeletonRow.tsx`),
+  hook `useReduceMotion`. Each new component has a render test; `test/renderWithProviders.tsx` wraps them.
+- `ActionButton` stays a separate component (stacked icon button, no design system counterpart), restyled.
+- Prop changes screens will see: `onPrimary` is `onBoard` (`DeltaPill`, `DataFreshness`); `Badge` tones are
+  `neutral | accent | pos | neg | warn | live` plus `onBoard`; `Avatar` has a `club` tone; `ScreenHeader` has
+  `variant` (large for tab roots, compact with back button); `MatchRow` shows result marker S/N/U and stacked
+  scores, takes an optional `date`, and computes the marker from `highlightTeam`; `ListGroup` insets the divider
+  by 72 px for rows with `leading`; `ListRow` has `selected`.
+- Reduce motion is already respected by `LiveDot` and `Skeleton`; the rest of the motion pass stays in Phase 4.
+- Components that still need a screen to use them: `SwitchRow` (Settings), `LeagueTable` (League, Team),
+  `TextField` (Account flows), `ErrorState` (Phase 4).
+- The design system artifact was not changed.
 
 ## Phase 3: Screens, feature by feature
 

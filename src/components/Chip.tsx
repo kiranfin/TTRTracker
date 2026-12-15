@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
-import { spacing } from '../theme/spacing';
+import { Pressable, ScrollView, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+
+import { radius, size, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { font, typography } from '../theme/typography';
+import { font, tabularNums, typeStyles } from '../theme/typography';
 import { hapticSelection } from '../utils/haptics';
 
 type ChipProps = {
@@ -12,43 +13,44 @@ type ChipProps = {
   onPress?: () => void;
 };
 
-// Aktiv: dunkle Füllung in Textfarbe, damit Filter nicht mit Akzent-Buttons konkurrieren.
+const COUNT_OPACITY = 0.7;
+const HIT_SLOP = (size.touch - size.controlSm) / 2;
+
+/** Filter chip. Selected: accent soft fill with accent ink text, so filters do not compete with buttons. */
 export function Chip({ label, active, count, onPress }: ChipProps) {
   const { colors } = useTheme();
-  const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as any) : null;
-  const textColor = active ? colors.card : colors.text;
+  const textColor = active ? colors.accentInk : colors.ink;
 
   return (
-      <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: Boolean(active) }}
-          onPress={
-            onPress
-                ? () => {
-                  hapticSelection();
-                  onPress();
-                }
-                : undefined
-          }
-          hitSlop={{ top: 4, bottom: 4 }}
-          style={({ pressed }) => [
-            styles.chip,
-            noWebOutline,
-            {
-              backgroundColor: active ? colors.text : colors.card,
-              borderColor: active ? colors.text : colors.border,
-              opacity: pressed ? 0.78 : 1,
-            },
-          ]}
-      >
-        <Text style={[typography.metaStrong, styles.label, { color: textColor }]} numberOfLines={1}>
-          {label}
-        </Text>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: Boolean(active) }}
+      onPress={
+        onPress
+          ? () => {
+              hapticSelection();
+              onPress();
+            }
+          : undefined
+      }
+      hitSlop={{ top: HIT_SLOP, bottom: HIT_SLOP }}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: active ? colors.accentSoft : colors.surface,
+          borderColor: active ? 'transparent' : colors.line,
+          opacity: pressed ? 0.78 : 1,
+        },
+      ]}
+    >
+      <Text style={[typeStyles.label, { color: textColor }]} numberOfLines={1}>
+        {label}
+      </Text>
 
-        {typeof count === 'number' ? (
-            <Text style={[typography.metaStrong, styles.count, { color: textColor }]}>{count}</Text>
-        ) : null}
-      </Pressable>
+      {typeof count === 'number' ? (
+        <Text style={[typeStyles.label, styles.count, { color: textColor }]}>{count}</Text>
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -57,42 +59,38 @@ type ChipRowProps = {
   contentStyle?: StyleProp<ViewStyle>;
 };
 
-// Horizontal scrollbare Filterzeile.
+/** Horizontally scrolling row of chips. */
 export function ChipRow({ children, contentStyle }: ChipRowProps) {
   return (
-      <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.row, contentStyle]}
-          keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={[styles.row, contentStyle]}
+      keyboardShouldPersistTaps="handled"
+    >
+      {children}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   chip: {
-    height: 36,
-    borderRadius: 999,
+    height: size.controlSm,
+    borderRadius: radius.sm,
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: space[3] + 2,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-  },
-  label: {
-    fontSize: 14,
+    gap: space[1] + 2,
   },
   count: {
-    fontSize: 14,
-    opacity: 0.7,
+    opacity: COUNT_OPACITY,
     ...font('500'),
-    fontVariant: ['tabular-nums'],
+    ...tabularNums,
   },
   row: {
-    gap: spacing.sm,
+    gap: space[2],
     alignItems: 'center',
-    paddingVertical: 2,
+    paddingVertical: space.half,
   },
 });

@@ -3,7 +3,8 @@ import { Text, View } from 'react-native';
 import { ttApi } from '../api/tttracker';
 import { useI18n } from '../i18n/I18nProvider';
 import { useTheme } from '../theme/ThemeProvider';
-import { typography } from '../theme/typography';
+import { space } from '../theme/spacing';
+import { typeStyles } from '../theme/typography';
 import type { NormalizedClub } from '../types/tttracker';
 import { normalizeClub } from '../utils/normalizers';
 import { BottomSheet } from './BottomSheet';
@@ -24,7 +25,7 @@ type ClubPickerSheetProps = {
 const DEBOUNCE_MS = 400;
 const MIN_QUERY_LENGTH = 2;
 
-// Vereinssuche im Bottom Sheet, ohne Einstellungs-Logik. Wird vom Onboarding genutzt.
+// Club search in a bottom sheet, without settings logic. Used by onboarding.
 export function ClubPickerSheet({ visible, onClose, onSelect, title }: ClubPickerSheetProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -35,7 +36,7 @@ export function ClubPickerSheet({ visible, onClose, onSelect, title }: ClubPicke
   const [error, setError] = useState<string | null>(null);
   const requestCounter = useRef(0);
 
-  // Beim Schließen zurücksetzen, damit das Sheet beim nächsten Öffnen leer startet.
+  // Reset on close, so the sheet starts empty the next time it opens.
   useEffect(() => {
     if (visible) return;
 
@@ -64,14 +65,14 @@ export function ClubPickerSheet({ visible, onClose, onSelect, title }: ClubPicke
       ttApi
           .searchClubs(text)
           .then((rows) => {
-            // Veraltete Antworten verwerfen
+            // Drop outdated responses
             if (requestId !== requestCounter.current) return;
 
             const seen = new Set<string>();
             const normalized = (Array.isArray(rows) ? rows : [])
                 .map((row) => normalizeClub(row))
                 .filter((club) => {
-                  // Ohne Verband und Vereinsnummer lässt sich der Verein nicht speichern
+                  // Without association and club number the club cannot be saved
                   if (!club.organization || !club.clubNumber || seen.has(club.id)) return false;
                   seen.add(club.id);
                   return true;
@@ -98,19 +99,19 @@ export function ClubPickerSheet({ visible, onClose, onSelect, title }: ClubPicke
 
   return (
       <BottomSheet visible={visible} title={title} onClose={onClose}>
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: space[3] }}>
           <SearchInput value={query} onChangeText={setQuery} placeholder={t('settings.clubSearchPlaceholder')} />
 
           {loading ? <SkeletonList count={3} /> : null}
 
-          {error ? <Text style={[typography.meta, { color: colors.destructive }]}>{error}</Text> : null}
+          {error ? <Text style={[typeStyles.bodySm, { color: colors.negative }]}>{error}</Text> : null}
 
           {!hasQuery && !loading ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('picker.hint')}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('picker.hint')}</Text>
           ) : null}
 
           {hasQuery && !loading && !error && clubs.length === 0 ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('settings.clubSearchNoResults')}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('settings.clubSearchNoResults')}</Text>
           ) : null}
 
           {clubs.length > 0 ? (

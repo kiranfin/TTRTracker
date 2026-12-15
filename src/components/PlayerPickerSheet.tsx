@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ttApi } from '../api/tttracker';
 import { useI18n } from '../i18n/I18nProvider';
-import { spacing } from '../theme/spacing';
+import { size, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { font, typography } from '../theme/typography';
+import { font, typeStyles } from '../theme/typography';
 import type { NormalizedPlayer } from '../types/tttracker';
 import { normalizePlayer } from '../utils/normalizers';
 import { Avatar } from './Avatar';
@@ -14,6 +14,7 @@ import { ListGroup } from './ListGroup';
 import { ListRow } from './ListRow';
 import { SearchInput } from './SearchInput';
 import { SkeletonList } from './SkeletonRow';
+import { TextField } from './TextField';
 import { describeApiError } from '@/src/utils/apiErrors';
 
 export type PlayerSelection = {
@@ -27,7 +28,7 @@ type PlayerPickerSheetProps = {
   onClose: () => void;
   onSelect: (selection: PlayerSelection) => void | Promise<void>;
   title?: string;
-  // Optionaler Button unten, z. B. um das gespeicherte Profil zu entfernen
+  // Optional button at the bottom, e.g. to remove the saved profile
   clearLabel?: string;
   onClear?: () => void | Promise<void>;
 };
@@ -35,7 +36,7 @@ type PlayerPickerSheetProps = {
 const DEBOUNCE_MS = 400;
 const MIN_QUERY_LENGTH = 2;
 
-// Spielersuche im Bottom Sheet. Wird für "Das bin ich", den Vergleich und die Einstellungen genutzt.
+// Player search in a bottom sheet. Used for "That is me", the comparison and the settings.
 export function PlayerPickerSheet({ visible, onClose, onSelect, title, clearLabel, onClear }: PlayerPickerSheetProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -48,7 +49,7 @@ export function PlayerPickerSheet({ visible, onClose, onSelect, title, clearLabe
   const [manualNuid, setManualNuid] = useState('');
   const requestCounter = useRef(0);
 
-  // Beim Schließen alles zurücksetzen, damit das Sheet beim nächsten Öffnen leer startet.
+  // Reset everything on close, so the sheet starts empty the next time it opens.
   useEffect(() => {
     if (visible) return;
 
@@ -79,7 +80,7 @@ export function PlayerPickerSheet({ visible, onClose, onSelect, title, clearLabe
       ttApi
           .searchPlayers(text)
           .then((rows) => {
-            // Veraltete Antworten verwerfen
+            // Drop outdated responses
             if (requestId !== requestCounter.current) return;
 
             const seen = new Set<string>();
@@ -141,14 +142,14 @@ export function PlayerPickerSheet({ visible, onClose, onSelect, title, clearLabe
               </View>
           ) : null}
 
-          {error ? <Text style={[typography.meta, { color: colors.destructive }]}>{error}</Text> : null}
+          {error ? <Text style={[typeStyles.bodySm, { color: colors.negative }]}>{error}</Text> : null}
 
           {!hasQuery && !loading ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('picker.hint')}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('picker.hint')}</Text>
           ) : null}
 
           {hasQuery && !loading && !error && players.length === 0 ? (
-              <Text style={[typography.meta, { color: colors.mutedText }]}>{t('picker.noResults')}</Text>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('picker.noResults')}</Text>
           ) : null}
 
           {players.length > 0 ? (
@@ -161,7 +162,7 @@ export function PlayerPickerSheet({ visible, onClose, onSelect, title, clearLabe
                         subtitle={player.clubName || undefined}
                         trailing={
                           typeof player.ttr === 'number' ? (
-                              <Text style={[typography.bodyStrong, { color: colors.text }]}>{player.ttr}</Text>
+                              <Text style={[typeStyles.bodyStrong, { color: colors.ink }]}>{player.ttr}</Text>
                           ) : undefined
                         }
                         onPress={() =>
@@ -182,25 +183,23 @@ export function PlayerPickerSheet({ visible, onClose, onSelect, title, clearLabe
               hitSlop={8}
               style={styles.manualToggle}
           >
-            <Text style={[typography.meta, { color: colors.primary, ...font('700') }]}>
+            <Text style={[typeStyles.bodySm, { color: colors.accentInk, ...font('600') }]}>
               {t('picker.manualToggle')}
             </Text>
           </Pressable>
 
           {manualOpen ? (
               <View style={styles.manualRow}>
-                <TextInput
-                    value={manualNuid}
-                    onChangeText={setManualNuid}
-                    placeholder={t('picker.manualPlaceholder')}
-                    placeholderTextColor={colors.mutedText}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    style={[
-                      styles.manualInput,
-                      { color: colors.text, backgroundColor: colors.input, borderColor: colors.border },
-                    ]}
-                />
+                <View style={styles.manualInput}>
+                  <TextField
+                      value={manualNuid}
+                      onChangeText={setManualNuid}
+                      placeholder={t('picker.manualPlaceholder')}
+                      accessibilityLabel={t('picker.manualToggle')}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                  />
+                </View>
 
                 <Button variant="secondary" onPress={confirmManual}>
                   {t('picker.manualConfirm')}
@@ -225,29 +224,24 @@ export function PlayerPickerSheet({ visible, onClose, onSelect, title, clearLabe
 
 const styles = StyleSheet.create({
   body: {
-    gap: spacing.md,
-    paddingBottom: spacing.lg,
+    gap: space[3],
+    paddingBottom: space[4],
   },
   center: {
     alignItems: 'center',
-    paddingVertical: spacing.sm,
+    paddingVertical: space[2],
   },
   manualToggle: {
     alignSelf: 'flex-start',
-    minHeight: 32,
+    minHeight: size.touch,
     justifyContent: 'center',
   },
   manualRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: space[2],
   },
-  manualInput: { ...font('400'),
+  manualInput: {
     flex: 1,
-    minHeight: 44,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: spacing.md,
-    fontSize: 15,
   },
 });

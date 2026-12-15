@@ -6,7 +6,7 @@ type SparklineProps = {
   values: number[];
   color: string;
   height?: number;
-  // Fläche unter der Linie, 0 schaltet sie ab
+  // Area under the line, 0 turns it off
   fillOpacity?: number;
   // Punkt am letzten Wert
   endDot?: boolean;

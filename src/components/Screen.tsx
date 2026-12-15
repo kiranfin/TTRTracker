@@ -11,7 +11,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useKeyboardOverlap } from '../hooks/useKeyboardOverlap';
+import { withAlpha } from '../theme/colorUtils';
 import { useTheme } from '../theme/ThemeProvider';
+
+const OVERLAY_ALPHA = 0.78;
 
 type ScreenProps = {
   children: ReactNode;
@@ -20,7 +23,7 @@ type ScreenProps = {
 };
 
 export function Screen({ children, style, contentStyle }: ScreenProps) {
-  const { colors, mode, backgroundImageUri } = useTheme();
+  const { colors, backgroundImageUri } = useTheme();
   const insets = useSafeAreaInsets();
   const { ref, overlap } = useKeyboardOverlap();
 
@@ -29,10 +32,8 @@ export function Screen({ children, style, contentStyle }: ScreenProps) {
 
   const topSpacing = Math.max(insets.top, androidStatusBarHeight) + 10;
 
-  const overlayColor =
-      mode === 'dark'
-          ? 'rgba(11, 15, 23, 0.78)'
-          : 'rgba(244, 245, 247, 0.78)';
+  // The background image shows through, tinted with the canvas so text stays readable.
+  const overlayColor = withAlpha(colors.canvas, OVERLAY_ALPHA);
 
   const content = (
       <View
@@ -65,7 +66,7 @@ export function Screen({ children, style, contentStyle }: ScreenProps) {
   }
 
   return (
-      <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <View style={[styles.root, { backgroundColor: colors.canvas }]}>
         {content}
       </View>
   );

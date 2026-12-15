@@ -1,35 +1,41 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
+
 import { useI18n } from '../i18n/I18nProvider';
+import { space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
-import { typography } from '../theme/typography';
+import { typeStyles } from '../theme/typography';
 import { formatAge, type Freshness } from '../utils/staleness';
 
 type DataFreshnessProps = {
-  // Stand der angezeigten Daten, null blendet die Zeile aus (kein Stand bekannt).
+  // Age of the shown data; null hides the line (no age known).
   freshness: Freshness | null;
-  // Auf der Hero-Karte in Akzentfarbe statt auf normalem Hintergrund.
-  onPrimary?: boolean;
+  // On the dark scoreboard: board colors instead of the surface colors.
+  onBoard?: boolean;
 };
 
-// Zeigt immer, wie alt die angezeigten Daten sind ("Stand: vor 5 Minuten"). Kommen sie aus dem letzten
-// bekannten Stand, weil myTischtennis nicht liefert, steht dazu der Hinweis, dass sie veraltet sein können.
-export function DataFreshness({ freshness, onPrimary = false }: DataFreshnessProps) {
+const ICON_SIZE = 14;
+
+/**
+ * Always shows how old the data is ("Stand: vor 5 Minuten"). When it comes from the last known state because
+ * myTischtennis does not deliver, a note says it may be outdated (warning color, never color alone).
+ */
+export function DataFreshness({ freshness, onBoard = false }: DataFreshnessProps) {
   const { colors } = useTheme();
   const { t } = useI18n();
 
   if (!freshness) return null;
 
-  const color = onPrimary ? colors.primaryForeground : colors.mutedText;
+  const color = onBoard ? colors.boardMuted : freshness.stale ? colors.warning : colors.inkMuted;
   const age = formatAge(t, freshness.since);
 
   return (
-      <View style={styles.row} accessibilityRole="text">
-        <Ionicons name="time-outline" size={14} color={color} />
-        <Text style={[typography.meta, styles.text, { color, opacity: onPrimary ? 0.86 : 1 }]}>
-          {freshness.stale ? t('common.staleNotice', { age }) : t('common.dataAge', { age })}
-        </Text>
-      </View>
+    <View style={styles.row} accessibilityRole="text">
+      <Ionicons name={freshness.stale ? 'warning-outline' : 'time-outline'} size={ICON_SIZE} color={color} />
+      <Text style={[typeStyles.caption, styles.text, { color }]}>
+        {freshness.stale ? t('common.staleNotice', { age }) : t('common.dataAge', { age })}
+      </Text>
+    </View>
   );
 }
 
@@ -37,7 +43,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: space[1] + 2,
   },
   text: {
     flexShrink: 1,
