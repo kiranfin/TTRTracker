@@ -14,12 +14,9 @@ import { reasonsLine } from '@/src/features/ttr-calculator/reasons';
 import { useTtrCalculator } from '@/src/features/ttr-calculator/useTtrCalculator';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { space } from '@/src/theme/spacing';
+import { space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 import { typeStyles } from '@/src/theme/typography';
 import { K_OPTIONS } from '@/src/utils/ttrFactor';
-
-// Room for the floating tab bar below the last section.
-const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
 
 export default function TtrCalculatorScreen() {
   const { colors } = useTheme();

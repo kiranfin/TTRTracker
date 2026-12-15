@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator) and 5 (Rankings) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings) and 6 (Search, Leagues, Region, Favorites) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -201,6 +201,15 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
    feature for rankings exists).
 6. **Search** `search.tsx` → `Search.dc.html`; **Leagues** `leagues.tsx` → `Leagues.dc.html`;
    **Region** `region/[region].tsx` → `Region.dc.html`; **Favorites** `favorites.tsx` → `Favorites.dc.html`.
+   **Done.** All four screens use the large `ScreenHeader` (compact with the breadcrumb for
+   Region) and `Banner` errors with retry. Search rows show an initials `Avatar`, the TTR as
+   `numRow` and the favorite star; the Andro ranking on Leagues is a `Card` with one row and the
+   four places as a figure strip below it (no accent block any more); associations are rows in
+   two groups ("Dein Verband", "Weitere Verbände") instead of the tile grid; the season switch is
+   a `Chip` in the header. Favorites edit mode uses `IconButton` for removing. The shared
+   `TAB_BAR_CLEARANCE` moved to `spacing.ts` (was copied five times). The Region "Kreis/Bezirk"
+   row with "Ändern" and the Favorites TTR delta are not added: the screens have no such data
+   or action today.
 7. **Club** `club/[clubKey].tsx`, `src/features/club-details/**` → `Club.dc.html`
    (hex literals in `club-details/styles.ts` and `CalendarPickerModal.tsx`).
 8. **Team** `team/[teamId].tsx` → `Team.dc.html`; **League** `league/[leagueKey].tsx` → `League.dc.html`.

@@ -1,9 +1,7 @@
 import { StyleSheet } from 'react-native';
-import { space } from '@/src/theme/spacing';
+import { space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 import { font } from '@/src/theme/typography';
 
-// Room for the floating tab bar below the last section.
-const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
 // Date block width (48) plus its gaps: matches and notes inside an expanded entry line up with the entry title.
 const HISTORY_INDENT = space[4] + 48 + space[3];
 

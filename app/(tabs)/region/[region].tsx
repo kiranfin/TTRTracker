@@ -3,8 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { Avatar } from '@/src/components/Avatar';
 import { Breadcrumb } from '@/src/components/Breadcrumb';
-import { Button } from '@/src/components/Button';
-import { Card } from '@/src/components/Card';
+import { Banner } from '@/src/components/Banner';
 import { EmptyState } from '@/src/components/EmptyState';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
@@ -15,7 +14,7 @@ import { StarButton } from '@/src/components/StarButton';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { favoriteKey } from '@/src/storage/favorites';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import { formatSeasonLong } from '@/src/utils/dates';
 import { formatSeasonLabel, useRegionLeagues } from '../../../src/features/leagues/hooks/useRegionLeagues';
 import { styles } from '../../../src/features/leagues/styles';
@@ -65,31 +64,21 @@ export default function RegionLeaguesScreen() {
         >
           <View style={styles.headerBlock}>
             <ScreenHeader
+                title={pageTitle}
                 onBack={selectedRegion ? backToRegions : () => router.push('/leagues')}
                 right={<HeaderIconButton icon="refresh-outline" onPress={refresh} accessibilityLabel={t('mytt.reload')} />}
             />
 
             <Breadcrumb items={breadcrumb} />
 
-            <Text style={[typography.heading, { color: colors.text }]} numberOfLines={2}>
-              {pageTitle}
-            </Text>
-            <Text style={[typography.meta, { color: colors.mutedText }]}>
+            <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>
               {t('leagues.seasonLabel', { season: formatSeasonLong(season) })}
             </Text>
           </View>
 
           {loading ? <SkeletonList count={3} /> : null}
 
-          {error ? (
-              <Card style={styles.errorCard}>
-                <Text style={[typography.body, { color: colors.destructive }]}>{error}</Text>
-
-                <Button variant="secondary" icon="refresh-outline" onPress={refresh}>
-                  {t('common.retry')}
-                </Button>
-              </Card>
-          ) : null}
+          {error ? <Banner tone="error" title={error} action={{ label: t('common.retry'), onPress: refresh }} /> : null}
 
           {!loading && !error && !selectedRegion ? (
               sortedRegions.length === 0 ? (
@@ -103,7 +92,7 @@ export default function RegionLeaguesScreen() {
                     {sortedRegions.map((region) => (
                         <ListRow
                             key={region.id}
-                            leading={<Avatar icon={region.type === 'association' ? 'trophy-outline' : 'map-outline'} shape="square" size={40} tone="neutral" />}
+                            leading={<Avatar icon={region.type === 'association' ? 'trophy-outline' : 'map-outline'} shape="square" tone="neutral" />}
                             title={region.name}
                             subtitle={region.type === 'association' ? t('region.associationClasses') : t('region.district')}
                             onPress={() => {
@@ -126,7 +115,7 @@ export default function RegionLeaguesScreen() {
                   <>
                     {groupedClasses.map(([groupTitle, groupClasses]) => (
                         <View key={groupTitle} style={styles.section}>
-                          <SectionHeader variant="label" title={groupTitle} />
+                          <SectionHeader title={groupTitle} />
 
                           <ListGroup>
                             {groupClasses.map((league) => {
@@ -135,7 +124,7 @@ export default function RegionLeaguesScreen() {
                               return (
                                   <ListRow
                                       key={league.id}
-                                      leading={<Avatar icon="trophy-outline" shape="square" size={40} tone="neutral" />}
+                                      leading={<Avatar icon="trophy-outline" shape="square" tone="neutral" />}
                                       title={league.name}
                                       subtitle={
                                         canOpen

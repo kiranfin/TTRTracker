@@ -1,8 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { radius, space } from '@/src/theme/spacing';
+import { radius, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 
-// Room for the floating tab bar below the last section.
-const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
 const SIDE_EDGE_WIDTH = 3;
 const METRIC_COLUMN_WIDTH = 76;
 const LEAD_DOT_SIZE = 6;

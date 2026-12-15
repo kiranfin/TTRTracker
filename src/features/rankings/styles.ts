@@ -1,11 +1,8 @@
 import { StyleSheet } from 'react-native';
-import { radius, size, space } from '@/src/theme/spacing';
+import { radius, size, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 
 export const RANK_COLUMN_WIDTH = 52;
 export const TTR_COLUMN_WIDTH = 50;
-
-// Room for the floating tab bar below the last row.
-const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
 
 export const styles = StyleSheet.create({
   content: {

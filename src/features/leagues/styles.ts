@@ -1,111 +1,53 @@
 import { StyleSheet } from 'react-native';
-import { font } from '@/src/theme/typography';
+import { radius, size, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
+
+const RANK_BADGE_SIZE = 36;
+const ASSOCIATION_BADGE_WIDTH = 48;
 
 export const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 112,
-    gap: 20,
+    paddingHorizontal: space[4],
+    paddingTop: space[1],
+    paddingBottom: TAB_BAR_CLEARANCE,
+    gap: space[6],
   },
   section: {
-    gap: 8,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  seasonButton: {
-    height: 36,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  seasonText: {
-    fontSize: 14,
-  },
-  errorCard: {
-    padding: 16,
-    gap: 12,
-  },
-  rankBadge: {
-    minWidth: 30,
-    height: 30,
-    paddingHorizontal: 6,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rankText: {
-    ...font('800'),
-  },
-  associationBadge: {
-    width: 50,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  associationBadgeText: {
-    fontSize: 12,
-    lineHeight: 15,
-    ...font('800'),
+    gap: space[2],
   },
   headerBlock: {
-    gap: 6,
+    gap: space[2] - 2,
+  },
+  rankBadge: {
+    minWidth: RANK_BADGE_SIZE,
+    height: RANK_BADGE_SIZE,
+    paddingHorizontal: space[2] - 2,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  associationBadge: {
+    width: ASSOCIATION_BADGE_WIDTH,
+    height: size.avatar,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rankingsCard: {
-    borderRadius: 20,
-    padding: 16,
-    gap: 14,
-  },
-  rankingsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  rankingsTitleBlock: {
-    flex: 1,
-    gap: 2,
-  },
-  rankingsMain: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
+    overflow: 'hidden',
   },
   rankingsStats: {
     flexDirection: 'row',
-    gap: 12,
-    paddingTop: 12,
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
     borderTopWidth: 1,
   },
   rankingsStat: {
     flex: 1,
-    gap: 2,
+    gap: space.half,
   },
-  tileGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  // Drei Spalten: (100% - 2 Lücken) / 3
-  tile: {
-    width: '31.8%',
-    minHeight: 92,
-    padding: 8,
-    borderRadius: 16,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  tileName: {
-    textAlign: 'center',
+  groupLabel: {
+    paddingHorizontal: space[1],
   },
 });

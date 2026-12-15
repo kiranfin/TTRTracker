@@ -31,6 +31,9 @@ export const size = {
   icon: 22,
 } as const;
 
+// Bottom padding of a scrolling tab screen, so the last row clears the floating tab bar.
+export const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
+
 // Minimum size of a touch target (pt)
 export const MIN_TOUCH = size.touch;
 

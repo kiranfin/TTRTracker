@@ -1,8 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { size, space } from '@/src/theme/spacing';
-
-// Room for the floating tab bar below the last section.
-const TAB_BAR_CLEARANCE = space[12] * 2 + space[4];
+import { size, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
 
 export const styles = StyleSheet.create({
   content: {
