@@ -14,6 +14,14 @@ export const styles = StyleSheet.create({
     paddingBottom: TAB_BAR_CLEARANCE,
     gap: space[4],
   },
+  actions: {
+    flexDirection: 'row',
+    gap: space[2],
+  },
+  // Each button takes an equal share, a lone button fills the row.
+  action: {
+    flex: 1,
+  },
   facts: {
     gap: space[2],
   },

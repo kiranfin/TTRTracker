@@ -25,6 +25,11 @@ export const CHANGELOG: ChangelogRelease[] = [
         de: 'Spielpläne und nächstes Spiel: Mannschaften vorne, Datum und Uhrzeit dezenter',
         en: 'Schedules and next match: teams first, date and time more subtle',
       },
+      {
+        type: 'design',
+        de: 'Spielbericht: Live verfolgen und In Kalender nebeneinander',
+        en: 'Match report: Follow live and Add to calendar side by side',
+      },
     ],
   },
   {

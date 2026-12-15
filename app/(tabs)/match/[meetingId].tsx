@@ -92,23 +92,27 @@ export default function MatchDetailsScreen() {
           freshness={ready ? freshness : null}
         />
 
-        {ready && follow.visible ? (
-          <Button
-            variant={follow.following ? 'outline' : 'primary'}
-            icon={follow.following ? 'notifications' : 'notifications-outline'}
-            loading={follow.busy}
-            onPress={() => {
-              follow.toggle().catch(() => undefined);
-            }}
-          >
-            {follow.following ? t('liveFollow.stop') : t('liveFollow.start')}
-          </Button>
-        ) : null}
-
-        {ready && calendarEvent ? (
-          <Button variant="outline" icon="calendar-outline" onPress={() => void addToCalendar()}>
-            {t('calendar.addMatch')}
-          </Button>
+        {ready && (follow.visible || calendarEvent) ? (
+          <View style={styles.actions}>
+            {follow.visible ? (
+              <Button
+                style={styles.action}
+                variant={follow.following ? 'outline' : 'primary'}
+                icon={follow.following ? 'notifications' : 'notifications-outline'}
+                loading={follow.busy}
+                onPress={() => {
+                  follow.toggle().catch(() => undefined);
+                }}
+              >
+                {follow.following ? t('liveFollow.stop') : t('liveFollow.start')}
+              </Button>
+            ) : null}
+            {calendarEvent ? (
+              <Button style={styles.action} variant="outline" icon="calendar-outline" onPress={() => void addToCalendar()}>
+                {t('calendar.addMatch')}
+              </Button>
+            ) : null}
+          </View>
         ) : null}
 
         {ready && (startText || location) ? (
