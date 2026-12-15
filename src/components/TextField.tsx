@@ -8,7 +8,7 @@ import { font, typeStyles } from '../theme/typography';
 
 type TextFieldProps = Pick<
   TextInputProps,
-  'value' | 'onChangeText' | 'placeholder' | 'keyboardType' | 'autoCapitalize' | 'autoCorrect' | 'secureTextEntry' | 'onSubmitEditing' | 'returnKeyType'
+  'value' | 'maxLength' | 'onChangeText' | 'placeholder' | 'keyboardType' | 'autoCapitalize' | 'autoCorrect' | 'secureTextEntry' | 'onSubmitEditing' | 'returnKeyType'
 > & {
   // A label is required for accessibility; hide it visually only with an explicit accessibilityLabel.
   label?: string;

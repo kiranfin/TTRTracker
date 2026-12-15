@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League) and 9 (Match) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match) and 10 (Settings) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -247,6 +247,21 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
     `Settings.dc.html` and `AccentSheet.dc.html`: accent row opens a sheet with the 7 presets
     plus "Eigene" (today's swatch grid and picker stay inside); background image, theme,
     language, widgets toggles, notifications, debug unchanged in function.
+    **Done.** The 713 line route is now a 112 line shell that holds the open sheet; the content moved to
+    sections (`ProfileSection`, `ConnectionsSection`, `AppearanceSection`, `NotificationsSection`,
+    `SystemSection`, `AboutSection`, `DebugSection`) and `OptionSheets` (language, reminder times). Rows
+    are `ListRow`/`SwitchRow` with a neutral `Avatar` icon, group titles are h4, states are `Badge`s
+    (connected, online, live updates) instead of colored dots, the theme switch sits in its own row at
+    full width. `ListRow` subtitles may wrap to two lines (blocked switches explain why), `SwitchRow` got
+    a `leading` slot. The accent row shows name and dot and opens the new `AccentSheet`: `AccentPresets`
+    (seven tuned colors in the current theme's shade plus "Eigene"), "Eigene" opens the color wheel and the
+    16 quick swatches (now `CUSTOM_ACCENT_SWATCHES` in `theme/accents.ts`), "Standardfarbe" and "Akzent
+    übernehmen" as before. All sheets use tokens, the inputs are `TextField` (`SettingsInput` deleted,
+    `maxLength` added to `TextField`), the birth year and goal errors show inside the field. Deleted
+    dead `SettingSegment`, `settings.accentBlue` and `settings.theme`. The profile card of the old screen
+    became the first row of the "Profil" group (as in the mockup); the logout button is an outline
+    `Button`. Not done: `hooks/useSettings.ts` is still 980 lines (not touched in this batch, split it in
+    its own change) and `AccountSheet`, `DebugSheet`, `MeClubSheet` keep their layout (only tokens).
 11. **Onboarding** `src/features/onboarding/**` → `Onboarding.dc.html` (accent swatches reuse
     the presets component; hex in `useOnboarding.ts`).
 12. **What's new / Changelog** `src/features/changelog/**`, `changelog.tsx` →

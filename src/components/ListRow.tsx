@@ -23,6 +23,8 @@ type ListRowProps = {
 };
 
 const CHEVRON_SIZE = 18;
+// Long hints ("connect myTischtennis first") wrap instead of being cut off
+const SUBTITLE_LINES = 2;
 
 /** List row: at least 60 px high, title with optional subtitle, leading and trailing slots. */
 export function ListRow({
@@ -53,7 +55,7 @@ export function ListRow({
         </Text>
 
         {subtitle ? (
-          <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]} numberOfLines={1}>
+          <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]} numberOfLines={SUBTITLE_LINES}>
             {subtitle}
           </Text>
         ) : null}

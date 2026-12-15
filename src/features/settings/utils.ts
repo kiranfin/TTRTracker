@@ -2,25 +2,6 @@ import { useI18n } from '@/src/i18n/I18nProvider';
 import type { MeClub } from '@/src/storage/meClub';
 import type { MyttStatusView, MyttGrant } from './types';
 
-export const accentSwatches = [
-  '#111827',
-  '#f3f4f6',
-  '#dc2626',
-  '#e11d48',
-  '#ea580c',
-  '#d97706',
-  '#facc15',
-  '#65a30d',
-  '#16a34a',
-  '#059669',
-  '#0d9488',
-  '#0891b2',
-  '#0284c7',
-  '#2563eb',
-  '#4f46e5',
-  '#7c3aed',
-];
-
 export function unwrapData(value: unknown): unknown {
   if (!value || typeof value !== 'object') {
     return value;
@@ -133,3 +114,11 @@ export function parseClubIdInput(value: string) {
     clubNumber: match[2],
   };
 }
+
+/** The times before a match at which a reminder can fire, in the order they are shown. */
+export const REMINDER_LEAD_OPTIONS = [
+  { value: 'dayBefore18', labelKey: 'settings.notifLeadDayBefore18' },
+  { value: 'hours3', labelKey: 'settings.notifLeadHours3' },
+  { value: 'hours1', labelKey: 'settings.notifLeadHours1' },
+  { value: 'start', labelKey: 'settings.notifLeadStart' },
+] as const;

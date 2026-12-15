@@ -19,6 +19,26 @@ export const ACCENT_PRESETS: readonly AccentPreset[] = [
   { id: 'orange', labelKey: 'settings.accentOrange', light: '#c2410c', dark: '#ff8f5a' },
 ];
 
+/** Quick picks for a custom accent in the accent sheet (the picker allows any color). */
+export const CUSTOM_ACCENT_SWATCHES = [
+  '#111827',
+  '#f3f4f6',
+  '#dc2626',
+  '#e11d48',
+  '#ea580c',
+  '#d97706',
+  '#facc15',
+  '#65a30d',
+  '#16a34a',
+  '#059669',
+  '#0d9488',
+  '#0891b2',
+  '#0284c7',
+  '#2563eb',
+  '#4f46e5',
+  '#7c3aed',
+] as const;
+
 /** Table blue, the default accent. A preset's saved value is its light color. */
 export const DEFAULT_ACCENT = ACCENT_PRESETS[0].light;
 

@@ -7,11 +7,11 @@ import { Button } from '@/src/components/Button';
 import { ListGroup } from '@/src/components/ListGroup';
 import { ListRow } from '@/src/components/ListRow';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { SettingsController } from '../hooks/useSettings';
 import { styles } from '../styles';
 import { MessageText } from './MessageText';
-import { SettingsInput } from './SettingsInput';
+import { TextField } from '@/src/components/TextField';
 
 type SheetProps = {
   settings: SettingsController;
@@ -46,7 +46,7 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
     handleDeleteAccount,
   } = settings;
 
-  // Zweiter Schritt zum Löschen: Erklärung und Passwort, erst dann geht es los.
+  // Second step of deleting: explanation and password, only then it starts.
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
 
@@ -70,7 +70,7 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
     }
   }
 
-  // Die Reset Screens liegen über den Tabs, das Sheet muss vorher zu.
+  // The reset screens sit above the tabs, so the sheet has to close first.
   function openResetScreen(open: () => void) {
     onClose();
     open();
@@ -81,46 +81,49 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
         <View style={styles.sheetBody}>
           {isAuthenticated && user ? (
               <>
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                <Text style={[typeStyles.bodyStrong, { color: colors.ink }]}>
                   {t('settings.loggedInAs', { username: user.username })}
                 </Text>
                 {/* Freigaben laufen über den Benutzernamen, also muss man ihn weitergeben können. */}
-                <Text style={[styles.backendText, { color: colors.mutedText }]}>
+                <Text style={[styles.backendText, { color: colors.inkMuted }]}>
                   {t('settings.accountUsernameHint', { username: user.username })}
                 </Text>
               </>
           ) : (
-              <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.accountDescription')}</Text>
+              <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.accountDescription')}</Text>
           )}
 
           {!isAuthenticated ? (
               <>
-                <SettingsInput
+                <TextField
                     value={username}
                     onChangeText={setUsername}
                     placeholder={t('settings.usernamePlaceholder')}
+                    accessibilityLabel={t('settings.usernamePlaceholder')}
                     autoCapitalize="none"
                 />
 
-                <SettingsInput
+                <TextField
                     value={password}
                     onChangeText={setPassword}
                     placeholder={t('settings.passwordPlaceholder')}
+                    accessibilityLabel={t('settings.passwordPlaceholder')}
                     secureTextEntry
                     autoCapitalize="none"
                 />
 
                 {/* Nur für die Registrierung, ohne E-Mail gibt es später keinen Passwort Reset. */}
-                <SettingsInput
+                <TextField
                     value={email}
                     onChangeText={setEmailField}
                     placeholder={t('settings.emailPlaceholderOptional')}
+                    accessibilityLabel={t('settings.emailPlaceholderOptional')}
                     keyboardType="email-address"
                     autoCapitalize="none"
                 />
 
                 {!email.trim() ? (
-                    <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.registerEmailHint')}</Text>
+                    <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.registerEmailHint')}</Text>
                 ) : null}
 
                 <View style={styles.twoGrid}>
@@ -146,7 +149,7 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
                 </View>
 
                 {!canSubmitAuth ? (
-                    <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.authHint')}</Text>
+                    <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.authHint')}</Text>
                 ) : null}
 
                 <View style={styles.twoGrid}>
@@ -171,16 +174,17 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
               </>
           ) : (
               <>
-                <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('settings.email')}</Text>
+                <Text style={[typeStyles.bodyStrong, { color: colors.ink }]}>{t('settings.email')}</Text>
 
-                <Text style={[styles.backendText, { color: user?.email ? colors.mutedText : colors.negative }]}>
+                <Text style={[styles.backendText, { color: user?.email ? colors.inkMuted : colors.negative }]}>
                   {user?.email ? t('settings.emailDescription') : t('settings.emailMissingWarning')}
                 </Text>
 
-                <SettingsInput
+                <TextField
                     value={emailInput}
                     onChangeText={setEmailInput}
                     placeholder={t('settings.emailPlaceholder')}
+                    accessibilityLabel={t('settings.emailPlaceholder')}
                     keyboardType="email-address"
                     autoCapitalize="none"
                 />
@@ -205,16 +209,17 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
 
                 {confirmingDelete ? (
                     <>
-                      <Text style={[typography.bodyStrong, { color: colors.destructive }]}>
+                      <Text style={[typeStyles.bodyStrong, { color: colors.negative }]}>
                         {t('settings.deleteAccountTitle')}
                       </Text>
 
-                      <Text style={[styles.backendText, { color: colors.mutedText }]}>{t('settings.deleteAccountBody')}</Text>
+                      <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.deleteAccountBody')}</Text>
 
-                      <SettingsInput
+                      <TextField
                           value={deletePassword}
                           onChangeText={setDeletePassword}
                           placeholder={t('settings.deleteAccountPassword')}
+                          accessibilityLabel={t('settings.deleteAccountPassword')}
                           secureTextEntry
                           autoCapitalize="none"
                       />
@@ -244,7 +249,7 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
                 ) : (
                     <ListGroup>
                       <ListRow
-                          leading={<Ionicons name="trash-outline" size={18} color={colors.destructive} />}
+                          leading={<Ionicons name="trash-outline" size={18} color={colors.negative} />}
                           title={t('settings.deleteAccount')}
                           destructive
                           onPress={() => setConfirmingDelete(true)}

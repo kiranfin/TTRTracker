@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Switch } from 'react-native';
 
 import { useTheme } from '../theme/ThemeProvider';
@@ -6,6 +7,7 @@ import { ListRow } from './ListRow';
 
 type SwitchRowProps = {
   title: string;
+  leading?: ReactNode;
   subtitle?: string;
   value: boolean;
   onValueChange: (value: boolean) => void;
@@ -15,7 +17,7 @@ type SwitchRowProps = {
 const DISABLED_OPACITY = 0.4;
 
 /** A setting that is switched on or off immediately, inside a list group. Tapping the row toggles it too. */
-export function SwitchRow({ title, subtitle, value, onValueChange, disabled }: SwitchRowProps) {
+export function SwitchRow({ title, leading, subtitle, value, onValueChange, disabled }: SwitchRowProps) {
   const { colors } = useTheme();
 
   function toggle(next: boolean) {
@@ -25,6 +27,7 @@ export function SwitchRow({ title, subtitle, value, onValueChange, disabled }: S
 
   return (
     <ListRow
+      leading={leading}
       title={title}
       subtitle={subtitle}
       chevron={false}
