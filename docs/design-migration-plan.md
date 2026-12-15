@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home) and 2 (Player) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player) and 3 (Compare) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -180,6 +180,11 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
    screen) and the always visible search field (the existing search toggle stays).
 3. **Compare** `player/player-compare.tsx`, `src/features/player-compare/**` → `Compare.dc.html`
    (user side `accent`, opponent `rival`).
+   **Done.** Two side cards with a 3 px accent / rival top edge replace the single VS card; the swap
+   action moved into the header (next to the calculator); win chance shows both percentages above a
+   two color bar; key figures are a table with first names as column headers, the better value keeps
+   its side color and a dot; head to head shows the record in side colors. The list of single duels
+   from the mockup is not shown because the backend returns only the aggregate stats.
 4. **Calculator** `player/ttr-calculator.tsx`, `src/features/ttr-calculator/**` → `Calculator.dc.html`.
 5. **Rankings** `rankings.tsx`, `src/features/rankings/**` → `Rankings.dc.html`.
 6. **Search** `search.tsx` → `Search.dc.html`; **Leagues** `leagues.tsx` → `Leagues.dc.html`;

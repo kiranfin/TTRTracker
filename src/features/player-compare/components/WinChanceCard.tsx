@@ -2,13 +2,13 @@ import { Text, View } from 'react-native';
 import { Card } from '@/src/components/Card';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric, typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { PlayerComparisonData } from '../types';
 import { formatChange, ratingChangeRange } from '@/src/utils/ttr';
 import { getWinChance } from '../utils';
 import { styles } from '../styles';
 
-// Erwartete Siegchance aus der TTR-Differenz als zweifarbiger Balken.
+/** Expected chance to win from the TTR difference, as a two colored bar. */
 export function WinChanceCard({ comparison }: { comparison: PlayerComparisonData }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -21,9 +21,9 @@ export function WinChanceCard({ comparison }: { comparison: PlayerComparisonData
   return (
       <Card style={styles.card}>
         <View style={styles.cardHeader}>
-          <Text style={[typography.bodyStrong, { color: colors.text }]}>{t('compare.winChance')}</Text>
+          <Text style={[typeStyles.h5, { color: colors.ink }]}>{t('compare.winChance')}</Text>
           {difference !== undefined ? (
-              <Text style={[typography.label, { color: colors.mutedText }]}>
+              <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>
                 {t('compare.differenceShort', { value: difference })}
               </Text>
           ) : null}
@@ -31,14 +31,14 @@ export function WinChanceCard({ comparison }: { comparison: PlayerComparisonData
 
         {chance ? (
             <>
-              <View style={styles.chanceTrack}>
-                <View style={[styles.chanceSegment, { flex: chance.left, backgroundColor: colors.primary }]} />
-                <View style={[styles.chanceSegment, { flex: chance.right, backgroundColor: colors.orange }]} />
+              <View style={styles.chanceLabels}>
+                <Text style={[typeStyles.numLg, { color: colors.accentInk }]}>{Math.round(chance.left * 100)} %</Text>
+                <Text style={[typeStyles.numLg, { color: colors.rival }]}>{Math.round(chance.right * 100)} %</Text>
               </View>
 
-              <View style={styles.chanceLabels}>
-                <Text style={[numeric.row, { color: colors.primary }]}>{Math.round(chance.left * 100)} %</Text>
-                <Text style={[numeric.row, { color: colors.orange }]}>{Math.round(chance.right * 100)} %</Text>
+              <View style={styles.chanceTrack}>
+                <View style={[styles.chanceSegment, { flex: chance.left, backgroundColor: colors.accent }]} />
+                <View style={[styles.chanceSegment, { flex: chance.right, backgroundColor: colors.rival }]} />
               </View>
 
               {typeof leftTtr === 'number' && typeof rightTtr === 'number' ? (
@@ -48,25 +48,27 @@ export function WinChanceCard({ comparison }: { comparison: PlayerComparisonData
                   </View>
               ) : null}
 
+              <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>{t('compare.winChanceHint')}</Text>
+
               {comparison.comparison?.sameClub ? (
-                  <Text style={[typography.label, { color: colors.mutedText }]}>{t('compare.sameClub')}</Text>
+                  <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>{t('compare.sameClub')}</Text>
               ) : null}
             </>
         ) : (
-            <Text style={[typography.body, { color: colors.mutedText }]}>{t('compare.noQuote')}</Text>
+            <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{t('compare.noQuote')}</Text>
         )}
       </Card>
   );
 }
 
-// Punkteänderung für einen Spieler bei Sieg und bei Niederlage.
+// Points change for one player on a win and on a loss.
 function ChangeText({ own, opponent }: { own: number; opponent: number }) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const range = ratingChangeRange(own, opponent);
 
   return (
-      <Text style={[typography.label, { color: colors.mutedText }]}>
+      <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>
         {t('compare.changeIfWin', { value: formatChange(range.win) })} · {t('compare.changeIfLoss', { value: formatChange(range.loss) })}
       </Text>
   );

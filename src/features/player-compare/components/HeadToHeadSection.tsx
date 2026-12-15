@@ -1,14 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 import { Card } from '@/src/components/Card';
+import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric, typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { PlayerComparisonData } from '../types';
 import { formatPercent, getPlayerName, isFiniteNumber } from '../utils';
 import { styles } from '../styles';
 
-// Direkte Duelle: Bilanz in den Seitenfarben, darunter die Siegquote je Spieler.
+const MESSAGE_ICON_SIZE = 22;
+
+/** Direct duels: the record in the side colors and below it the win rate of each player. */
 export function HeadToHeadSection({ comparison }: { comparison: PlayerComparisonData }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -25,55 +28,54 @@ export function HeadToHeadSection({ comparison }: { comparison: PlayerComparison
 
   return (
       <View style={styles.section}>
-        <View style={styles.h2hHeader}>
-          <Text style={[typography.section, styles.h2hTitle, { color: colors.text }]}>{t('compare.headToHead')}</Text>
-          {hasDuels ? (
-              <Text style={[numeric.row, { color: colors.text }]}>
-                <Text style={{ color: colors.primary }}>{leftWins}</Text>
-                {' : '}
-                <Text style={{ color: colors.orange }}>{rightWins}</Text>
-              </Text>
-          ) : null}
-        </View>
+        <SectionHeader title={t('compare.headToHead')} />
 
         <Card style={styles.card}>
           {!headToHead?.available || (parsedItemCount <= 0 && itemCount <= 0) ? (
-              <Text style={[typography.body, { color: colors.mutedText }]}>{t('compare.noDirectDuels')}</Text>
+              <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{t('compare.noDirectDuels')}</Text>
           ) : parsedItemCount <= 0 ? (
               <View style={styles.message}>
-                <Ionicons name="alert-circle-outline" size={22} color={colors.mutedText} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                <Ionicons name="alert-circle-outline" size={MESSAGE_ICON_SIZE} color={colors.inkMuted} />
+                <View style={styles.messageText}>
+                  <Text style={[typeStyles.bodyStrong, { color: colors.ink }]}>
                     {t('compare.directMeetingsFound', { count: itemCount })}
                   </Text>
-                  <Text style={[typography.meta, { color: colors.mutedText }]}>{t('compare.directMeetingsParseMissing')}</Text>
+                  <Text style={[typeStyles.bodySm, { color: colors.inkMuted }]}>{t('compare.directMeetingsParseMissing')}</Text>
                 </View>
               </View>
           ) : (
               <>
+                {hasDuels ? (
+                    <Text style={[typeStyles.numLg, styles.h2hRecord]}>
+                      <Text style={{ color: colors.accentInk }}>{leftWins}</Text>
+                      <Text style={{ color: colors.inkMuted }}>{' : '}</Text>
+                      <Text style={{ color: colors.rival }}>{rightWins}</Text>
+                    </Text>
+                ) : null}
+
                 <View style={styles.h2hRow}>
                   <View style={styles.h2hSide}>
-                    <Text style={[typography.label, { color: colors.mutedText }]} numberOfLines={1}>
+                    <Text style={[typeStyles.caption, { color: colors.inkMuted }]} numberOfLines={1}>
                       {getPlayerName(comparison.left, t)}
                     </Text>
-                    <Text style={[numeric.stat, { color: colors.primary }]}>{rate(headToHead?.stats?.leftWinRate)}</Text>
+                    <Text style={[typeStyles.numMd, { color: colors.accentInk }]}>{rate(headToHead?.stats?.leftWinRate)}</Text>
                   </View>
 
-                  <Text style={[typography.label, { color: colors.mutedText }]}>
-                    {draws > 0 ? `${t('compare.drawsCount', { count: draws })} · ` : ''}
-                    {t('compare.matchesCount', { count: parsedItemCount })}
-                  </Text>
-
                   <View style={[styles.h2hSide, styles.h2hSideRight]}>
-                    <Text style={[typography.label, { color: colors.mutedText }]} numberOfLines={1}>
+                    <Text style={[typeStyles.caption, { color: colors.inkMuted }]} numberOfLines={1}>
                       {getPlayerName(comparison.right, t)}
                     </Text>
-                    <Text style={[numeric.stat, { color: colors.orange }]}>{rate(headToHead?.stats?.rightWinRate)}</Text>
+                    <Text style={[typeStyles.numMd, { color: colors.rival }]}>{rate(headToHead?.stats?.rightWinRate)}</Text>
                   </View>
                 </View>
 
+                <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>
+                  {draws > 0 ? `${t('compare.drawsCount', { count: draws })} · ` : ''}
+                  {t('compare.matchesCount', { count: parsedItemCount })}
+                </Text>
+
                 {headToHead?.perspective?.note ? (
-                    <Text style={[typography.label, { color: colors.mutedText }]}>{headToHead.perspective.note}</Text>
+                    <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>{headToHead.perspective.note}</Text>
                 ) : null}
               </>
           )}
@@ -81,4 +83,3 @@ export function HeadToHeadSection({ comparison }: { comparison: PlayerComparison
       </View>
   );
 }
-
