@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player) and 3 (Compare) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare) and 4 (Calculator) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -186,6 +186,11 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
    its side color and a dot; head to head shows the record in side colors. The list of single duels
    from the mockup is not shown because the backend returns only the aggregate stats.
 4. **Calculator** `player/ttr-calculator.tsx`, `src/features/ttr-calculator/**` → `Calculator.dc.html`.
+   **Done.** Split into `OwnCard`, `OpponentCard`, `ResultCard` (scoreboard with "1587 → 1584") and
+   `reasons.ts`; inputs are `TextField` (the settings `SettingsInput` stays until batch 10); the
+   opponent card shows chance, win points and loss points as three tiles (hook now returns
+   `winPoints` and `lossPoints` instead of `points`). The factor stays a chip row instead of the
+   mockup's single dropdown chip, so no extra tap is needed for the own factor.
 5. **Rankings** `rankings.tsx`, `src/features/rankings/**` → `Rankings.dc.html`.
 6. **Search** `search.tsx` → `Search.dc.html`; **Leagues** `leagues.tsx` → `Leagues.dc.html`;
    **Region** `region/[region].tsx` → `Region.dc.html`; **Favorites** `favorites.tsx` → `Favorites.dc.html`.
