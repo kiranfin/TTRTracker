@@ -40,7 +40,7 @@ export function useEventDetail() {
     load().catch(() => undefined);
   }, [load]);
 
-  // Reservierung und U18-Formular liegen auf der Palazzo-Seite, die öffnet der Browser.
+  // Reservation and U18 form live on the Palazzo site, the browser opens it.
   function openUrl(url: string | null | undefined) {
     if (!url) return;
     Linking.openURL(url).catch(() => undefined);

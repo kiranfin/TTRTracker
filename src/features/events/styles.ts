@@ -1,44 +1,37 @@
 import { StyleSheet } from 'react-native';
+import { radius, space, TAB_BAR_CLEARANCE } from '@/src/theme/spacing';
+
+const HERO_HEIGHT = 220;
+const PRICE_VALUE_MAX_WIDTH = 160;
 
 export const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 112,
-    gap: 20,
+    paddingHorizontal: space[4],
+    paddingTop: space[1],
+    paddingBottom: TAB_BAR_CLEARANCE,
+    gap: space[5],
   },
   section: {
-    gap: 10,
+    gap: space[2],
   },
-  messageCard: {
-    padding: 16,
-    gap: 12,
-  },
-
   hero: {
-    gap: 14,
+    gap: space[3],
   },
   heroImage: {
     width: '100%',
-    height: 220,
-    borderRadius: 20,
+    height: HERO_HEIGHT,
+    borderRadius: radius.lg,
   },
-  actionRow: {
+  dateRow: {
     flexDirection: 'row',
-    gap: 10,
-  },
-  iconTile: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: space[2],
   },
-  descriptionCard: {
-    padding: 16,
+  actions: {
+    gap: space[2],
   },
   priceValue: {
-    maxWidth: 160,
+    maxWidth: PRICE_VALUE_MAX_WIDTH,
     textAlign: 'right',
   },
 });

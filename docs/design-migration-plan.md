@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings), 11 (Onboarding) and 12 (What's new, Changelog) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club), 8 (Team, League), 9 (Match), 10 (Settings), 11 (Onboarding) and 12 (What's new, Changelog) and 13 (Events, Legal) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -282,6 +282,13 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
     as buttons; the version overline of the mockup is left out because the title already names it.
 13. **Events** `events.tsx`, `event/[id].tsx` → `Events.dc.html`, `EventDetail.dc.html`;
     **Legal** `legal.tsx` → `Legal.dc.html`.
+    **Done.** Events: day sections use the h4 `SectionHeader`, rows have a 44 px flyer thumb (sunken tile
+    with a note icon as placeholder) and a chevron, load errors are a `Banner` with retry. Event detail:
+    optional hero image, 30 px display title, calendar line, full width `Button`s (the reservation leads,
+    a lone U18 form is primary, with both it is secondary), prices as a `ListGroup` with tabular numerals,
+    description as plain muted text without a card; the header has no title like in the mockup. Legal:
+    h4 headings and muted paragraphs under the segmented tabs. Tests cover the row, the detail screen and
+    the tab switch.
 14. **Account flows** `app/mytt-connect.tsx`, `app/request-password-reset.tsx`,
     `app/reset-password.tsx` → `MyttConnect.dc.html`, `RequestPasswordReset.dc.html`,
     `ResetPassword.dc.html`. `widget-preview.tsx` only gets the new screen chrome here.
