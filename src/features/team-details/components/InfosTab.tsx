@@ -7,7 +7,7 @@ import { useContactActions } from '@/src/hooks/useContactActions';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { searchPlayerByName } from '@/src/navigation/openPlayer';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { TeamContext, TeamInfo, ScheduleSummary } from '../types';
 import { formatDateLabel, getOpponentName, isProbablyUrl, joinParts } from '../utils';
 import { styles } from '../styles';
@@ -31,7 +31,7 @@ function InfoSection({
 
   return (
       <View style={styles.section}>
-        <SectionHeader variant="label" title={title} />
+        <SectionHeader title={title} />
         {visible.length > 0 ? (
             <ListGroup>
               {visible.map((item) => (
@@ -40,13 +40,14 @@ function InfoSection({
             </ListGroup>
         ) : (
             <Card style={styles.emptyCard}>
-              <Text style={[typography.body, { color: colors.mutedText }]}>{emptyText}</Text>
+              <Text style={[typeStyles.body, { color: colors.inkMuted }]}>{emptyText}</Text>
             </Card>
         )}
       </View>
   );
 }
 
+/** Info tab: team facts, leadership contact, venues and documents, each as a group of rows. */
 export function InfosTab({
                            team,
                            info,
@@ -64,7 +65,7 @@ export function InfosTab({
   const venues = info?.venues?.length ? info.venues : info?.venue ? [info.venue] : [];
   const contactAddress = joinParts([contact?.street, contact?.zipcode, contact?.city]);
 
-  // Telefon und Mail öffnen das Kontakt Sheet, der Mannschaftsführer ist der Name beim Speichern.
+  // Phone and mail open the contact sheet, the team captain is the name when saving.
   function phoneAction(number?: string | null, name = contact?.contact_name, place = false): ContactTarget | undefined {
     const cleaned = number?.trim();
     return cleaned ? { kind: 'phone', number: cleaned, name: name ?? undefined, place } : undefined;

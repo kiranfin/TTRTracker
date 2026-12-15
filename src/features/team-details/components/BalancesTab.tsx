@@ -7,12 +7,13 @@ import { SectionHeader } from '@/src/components/SectionHeader';
 import { StatStrip } from '@/src/components/StatStrip';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric, typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { TeamBalance, RoundFilter } from '../types';
 import { formatPercent, roundFilterLabel } from '../utils';
 import { styles } from '../styles';
+import { PositionBadge } from './PositionBadge';
 
-// Bilanzen: Überblick für den gewählten Zeitraum, darunter je Spieler Einsätze, Bilanz und Quote.
+/** Balances: overview for the chosen period, below it per player appearances, record and quote. */
 export function BalancesTab({
                               balances,
                               summary,
@@ -40,26 +41,22 @@ export function BalancesTab({
         />
 
         <View style={styles.section}>
-          <SectionHeader variant="label" title={t('team.playerBalances')} />
+          <SectionHeader title={t('team.playerBalances')} />
 
           <ListGroup>
             {balances.map((balance, index) => (
                 <ListRow
                     key={`${balance.playerId ?? balance.name}-${index}`}
-                    leading={
-                      <View style={[styles.positionBadge, { backgroundColor: colors.soft }]}>
-                        <Text style={[numeric.small, { color: colors.text }]}>{balance.rank ?? String(index + 1)}</Text>
-                      </View>
-                    }
+                    leading={<PositionBadge label={balance.rank ?? String(index + 1)} />}
                     title={balance.name}
                     subtitle={balance.meetingsCount ? t('team.appearancesValue', { count: balance.meetingsCount }) : undefined}
                     chevron={false}
                     trailing={
                       <View style={styles.valueBlock}>
-                        <Text style={[numeric.row, { color: colors.text }]}>
+                        <Text style={[typeStyles.numRow, { color: colors.ink }]}>
                           {`${balance.pointsWon ?? '0'}:${balance.pointsLost ?? '0'}`}
                         </Text>
-                        <Text style={[typography.caption, { color: colors.mutedText }]}>{formatPercent(balance.quote)}</Text>
+                        <Text style={[typeStyles.caption, { color: colors.inkMuted }]}>{formatPercent(balance.quote)}</Text>
                       </View>
                     }
                     onPress={

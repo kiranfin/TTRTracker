@@ -7,7 +7,7 @@
 | 0 Setup (baseline, version 1.1.0) | done |
 | 1 Theme foundation (tokens, colors, accent, type) | done, see "Phase 1 as built" |
 | 2 Core components | done, see "Phase 2 as built" |
-| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites) and 7 (Club) done |
+| 3 Screens, feature by feature | in progress: batches 1 (Home), 2 (Player), 3 (Compare), 4 (Calculator), 5 (Rankings), 6 (Search, Leagues, Region, Favorites), 7 (Club) and 8 (Team, League) done |
 | 4 States and motion pass | open |
 | 5 Cleanup | open |
 | 6 Widgets | open |
@@ -221,6 +221,15 @@ screen: open its artboard in the Screens canvas, match layout, spacing, type and
    next-match card stays the shared `MatchHighlightCard` (as on Home) instead of the mockup's
    own card; the key `club.sinceValue` became unused and was removed.
 8. **Team** `team/[teamId].tsx` → `Team.dc.html`; **League** `league/[leagueKey].tsx` → `League.dc.html`.
+   **Done.** The team route was 668 lines and is now a 142 line view: loading and refresh moved to
+   `useTeamDetails`, the TTR enrichment of the lineup to `useTeamLineupTtr`, the balances per round to
+   `useTeamBalances`, share and navigation to `actions.ts`. `TeamHeader` shows logo, name (28 px) and
+   two links (league table, club) instead of the action buttons; the 4 tabs are text only like in the
+   mockup; warnings and errors are `Banner`s. The league table is the shared `LeagueTable` (own
+   feature table deleted, `LeagueStandings` maps the data): it got a playoff zone, a diff column, a
+   leading slot for the club logo and text values. The "own team" legend entry is gone, the own row
+   is highlighted instead, as in the mockup; the keys `league.ownTeam` and `league.rankShort` were
+   removed.
 9. **Match** `match/[meetingId].tsx`, `src/features/match-details/**` → `Match.dc.html`
    (ScoreboardCard live hero with `boardLive`, running game tinted `liveSoft`).
 10. **Settings** `app/(tabs)/settings.tsx` (split: 713 lines) + `src/features/settings/**` →

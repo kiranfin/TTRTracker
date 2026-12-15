@@ -6,11 +6,12 @@ import { ListRow } from '@/src/components/ListRow';
 import { SectionHeader } from '@/src/components/SectionHeader';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { useTheme } from '@/src/theme/ThemeProvider';
-import { numeric, typography } from '@/src/theme/typography';
+import { typeStyles } from '@/src/theme/typography';
 import type { TeamPlayer } from '../types';
 import { styles } from '../styles';
+import { PositionBadge } from './PositionBadge';
 
-// Aufstellung: Position links, Name mit Status, TTR rechts.
+/** Lineup: position on the left, name with status, TTR on the right. */
 export function LineupTab({ players }: { players: TeamPlayer[] }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -21,28 +22,17 @@ export function LineupTab({ players }: { players: TeamPlayer[] }) {
 
   return (
       <View style={styles.section}>
-        <SectionHeader variant="label" title={t('team.lineup')} meta={t('team.lineupSubtitle')} />
+        <SectionHeader title={t('team.lineup')} meta={t('team.lineupSubtitle')} />
 
         <ListGroup>
           {players.map((player, index) => (
               <ListRow
                   key={`${player.id ?? player.name}-${index}`}
-                  leading={
-                    <View style={[styles.positionBadge, { backgroundColor: colors.soft }]}>
-                      <Text style={[numeric.small, { color: colors.text }]}>{player.rank ?? String(index + 1)}</Text>
-                    </View>
-                  }
+                  leading={<PositionBadge label={player.rank ?? String(index + 1)} />}
                   title={player.name}
                   subtitle={[player.status, player.foreignerType].filter(Boolean).join(' · ') || undefined}
                   chevron={false}
-                  trailing={
-                    player.qttr ? (
-                        <View style={styles.valueBlock}>
-                          <Text style={[numeric.medium, { color: colors.text }]}>{player.qttr}</Text>
-                          <Text style={[typography.caption, { color: colors.mutedText }]}>TTR</Text>
-                        </View>
-                    ) : undefined
-                  }
+                  trailing={player.qttr ? <Text style={[typeStyles.numRow, { color: colors.ink }]}>{player.qttr}</Text> : undefined}
                   onPress={
                     player.id
                         ? () =>

@@ -1,20 +1,27 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { radius, space } from '../theme/spacing';
+import type { AppColors } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { font, numeralText, typeStyles } from '../theme/typography';
 
-export type LeagueTableZone = 'up' | 'down';
+// up: promotion, down: relegation, playoff: relegation or promotion playoff
+export type LeagueTableZone = 'up' | 'down' | 'playoff';
 
 export type LeagueTableRow = {
   id: string;
-  rank: number;
+  rank: number | string;
   team: string;
-  played: number;
+  played: number | string;
   // Games won and lost, e.g. "98:52"
   games?: string;
-  points: number;
+  // Difference of the games, e.g. "+4"
+  diff?: string;
+  points: number | string;
   zone?: LeagueTableZone;
+  // Shown before the team name, e.g. the club logo
+  leading?: ReactNode;
 };
 
 type LeagueTableProps = {
@@ -25,11 +32,14 @@ type LeagueTableProps = {
   labels: {
     team: string;
     played: string;
-    games: string;
+    games?: string;
+    // Header of the diff column; the column shows only when a row has a diff
+    diff?: string;
     points: string;
     // Legend text for the zone bars; the legend shows only for zones that occur
     promotion?: string;
     relegation?: string;
+    playoff?: string;
   };
 };
 
@@ -42,15 +52,21 @@ const ZONE_BAR_HEIGHT = 16;
 const HIDE_GAMES_BELOW = 360;
 const HIDE_PLAYED_BELOW = 330;
 
+function getZoneColor(zone: LeagueTableZone, colors: AppColors) {
+  return zone === 'up' ? colors.positive : zone === 'down' ? colors.rival : colors.warning;
+}
+
 /** League standings: rank, team, played, games, points. Promotion and relegation ranks carry a small colored bar. */
 export function LeagueTable({ rows, highlightId, onPressRow, labels }: LeagueTableProps) {
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const showGames = width >= HIDE_GAMES_BELOW;
+  const showGames = width >= HIDE_GAMES_BELOW && rows.some((row) => row.games !== undefined);
   const showPlayed = width >= HIDE_PLAYED_BELOW;
 
   const hasUp = rows.some((row) => row.zone === 'up');
   const hasDown = rows.some((row) => row.zone === 'down');
+  const hasPlayoff = rows.some((row) => row.zone === 'playoff');
+  const showDiff = rows.some((row) => row.diff !== undefined);
 
   const headerStyle = [typeStyles.overline, { color: colors.inkSubtle }];
 
@@ -60,7 +76,8 @@ export function LeagueTable({ rows, highlightId, onPressRow, labels }: LeagueTab
         <Text style={[headerStyle, styles.rank]}>#</Text>
         <Text style={[headerStyle, styles.team]}>{labels.team}</Text>
         {showPlayed ? <Text style={[headerStyle, styles.number]}>{labels.played}</Text> : null}
-        {showGames ? <Text style={[headerStyle, styles.games]}>{labels.games}</Text> : null}
+        {showDiff ? <Text style={[headerStyle, styles.number]}>{labels.diff ?? ''}</Text> : null}
+        {showGames ? <Text style={[headerStyle, styles.games]}>{labels.games ?? ''}</Text> : null}
         <Text style={[headerStyle, styles.number]}>{labels.points}</Text>
       </View>
 
@@ -70,25 +87,27 @@ export function LeagueTable({ rows, highlightId, onPressRow, labels }: LeagueTab
           <>
             <View style={styles.rank}>
               {row.zone ? (
-                <View
-                  style={[styles.zone, { backgroundColor: row.zone === 'up' ? colors.positive : colors.rival }]}
-                />
+                <View style={[styles.zone, { backgroundColor: getZoneColor(row.zone, colors) }]} />
               ) : null}
               <Text style={[styles.numeral, { color: colors.inkMuted }]}>{row.rank}</Text>
             </View>
 
-            <Text
-              style={[
-                typeStyles.body,
-                styles.team,
-                { color: own ? colors.accentInk : colors.ink, ...font(own ? '600' : '400') },
-              ]}
-              numberOfLines={1}
-            >
-              {row.team}
-            </Text>
+            <View style={[styles.team, styles.teamCell]}>
+              {row.leading}
+              <Text
+                style={[
+                  typeStyles.body,
+                  styles.teamName,
+                  { color: own ? colors.accentInk : colors.ink, ...font(own ? '600' : '400') },
+                ]}
+                numberOfLines={1}
+              >
+                {row.team}
+              </Text>
+            </View>
 
             {showPlayed ? <Text style={[styles.numeral, styles.number, { color: colors.ink }]}>{row.played}</Text> : null}
+            {showDiff ? <Text style={[styles.numeral, styles.number, { color: colors.inkMuted }]}>{row.diff ?? ''}</Text> : null}
             {showGames ? <Text style={[styles.numeral, styles.games, { color: colors.ink }]}>{row.games ?? '–'}</Text> : null}
             <Text style={[styles.numeral, styles.number, { color: colors.ink }]}>{row.points}</Text>
           </>
@@ -117,13 +136,16 @@ export function LeagueTable({ rows, highlightId, onPressRow, labels }: LeagueTab
         );
       })}
 
-      {(hasUp && labels.promotion) || (hasDown && labels.relegation) ? (
+      {(hasUp && labels.promotion) || (hasDown && labels.relegation) || (hasPlayoff && labels.playoff) ? (
         <View style={styles.legend}>
           {hasUp && labels.promotion ? (
             <LegendItem color={colors.positive} label={labels.promotion} />
           ) : null}
           {hasDown && labels.relegation ? (
             <LegendItem color={colors.rival} label={labels.relegation} />
+          ) : null}
+          {hasPlayoff && labels.playoff ? (
+            <LegendItem color={colors.warning} label={labels.playoff} />
           ) : null}
         </View>
       ) : null}
@@ -164,6 +186,14 @@ const styles = StyleSheet.create({
   team: {
     flex: 1,
     minWidth: 0,
+  },
+  teamCell: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+  },
+  teamName: {
+    flexShrink: 1,
   },
   number: {
     width: NUMBER_WIDTH,

@@ -45,4 +45,17 @@ describe('LeagueTable', () => {
 
     expect(onPressRow).toHaveBeenCalledWith(rows[2]);
   });
+
+  it('shows the diff column and a legend entry for playoff zones', async () => {
+    const withDiff: LeagueTableRow[] = [
+      { id: 'a', rank: '1', team: 'Alpha', played: '9', diff: '+38', points: '16:2' },
+      { id: 'b', rank: '7', team: 'Beta', played: '9', diff: '−19', points: '4:14', zone: 'playoff' },
+    ];
+
+    await renderWithProviders(<LeagueTable rows={withDiff} labels={{ ...labels, diff: 'Diff', playoff: 'Relegation' }} />);
+
+    expect(await screen.findByText('Diff')).toBeTruthy();
+    expect(screen.getByText('+38')).toBeTruthy();
+    expect(screen.getByText('Relegation')).toBeTruthy();
+  });
 });
