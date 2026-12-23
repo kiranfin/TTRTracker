@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
-// Was eine Liste von einer Begegnung für die Spielseite mitgeben kann. Alles außer der ID ist optional: fehlt etwas,
-// holt sich die Spielseite es aus dem Spielbericht.
+// What a list can pass on about a meeting for the match page. Everything except the ID is optional: if
+// something is missing, the match page gets it from the match report.
 export type MatchRouteMatch = {
   id?: string;
   homeTeam?: string;
@@ -10,7 +10,7 @@ export type MatchRouteMatch = {
   awayTeamId?: string;
 };
 
-// Liga der Begegnung, wenn die Liste sie kennt (Liga- und Mannschaftsseite)
+// League of the meeting if the list knows it (league and team page)
 export type MatchRouteContext = {
   title?: string;
   leagueTitle?: string;
@@ -20,7 +20,7 @@ export type MatchRouteContext = {
   leagueSlug?: string;
 };
 
-/** Routenparameter der Spielseite. Leere Werte werden als leerer Text übergeben, die Seite behandelt sie als fehlend. */
+/** Route parameters of the match page. Empty values are passed as empty text, the page treats them as missing. */
 export function buildMatchRouteParams(match: MatchRouteMatch, context: MatchRouteContext = {}) {
   return {
     meetingId: match.id ?? '',
@@ -37,8 +37,8 @@ export function buildMatchRouteParams(match: MatchRouteMatch, context: MatchRout
 }
 
 /**
- * Öffnet die Spielseite. Ohne ID passiert nichts. `follow` startet dort das Verfolgen (der Tipp auf eine Aktion
- * "Live verfolgen" zählt als Start per Knopf).
+ * Opens the match page. Without an ID nothing happens. `follow` starts following there (the tap on an action
+ * "Follow live" counts as a start via button).
  */
 export function openMatch(match: MatchRouteMatch, context?: MatchRouteContext, options: { follow?: boolean } = {}) {
   if (!match.id) return;

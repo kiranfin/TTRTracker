@@ -1,11 +1,11 @@
-// fetch mit Zeitlimit. Ohne Limit wartet ein Abruf bei einer hängenden Verbindung ewig, und ein Knopf mit
-// Ladekreis dreht dann endlos. Nach Ablauf bricht der Abruf mit einem Fehler ab.
+// fetch with a time limit. Without a limit a request on a hanging connection waits forever, and a button with
+// a spinner would spin endlessly. After the limit the request aborts with an error.
 
 export class FetchTimeoutError extends Error {
   constructor(url: string, timeoutMs: number) {
     super(`Zeitüberschreitung nach ${Math.round(timeoutMs / 1000)} s`);
     this.name = 'FetchTimeoutError';
-    // Nur der Pfad ins Log, keine Query.
+    // Only the path in the log, no query.
     this.message += ` (${url.split('?')[0]})`;
   }
 }

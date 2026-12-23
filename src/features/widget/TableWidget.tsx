@@ -8,9 +8,8 @@ import { getWidgetLayout, type WidgetLayout } from './ui/layout';
 import { appLink, BigNumber, Box, Col, Frame, Grow, Label, Meta, Row, Title, Txt, type WidgetClick } from './ui/parts';
 import { FONT, getSurface, type Surface } from './ui/theme';
 
-// Das Widget "Tabelle" nach dem Board "Table": neutrale Fläche, die Mannschaft wählt man in den Einstellungen des
-// Widgets (lang drücken). Groß zeigt es nur den Platz, breit einen Ausschnitt um die eigene Zeile, das Fenster rutscht
-// mit der eigenen Zeile. Reine Funktion der Daten (kein Hook, deshalb "use no memo").
+// The "Table" widget after the board "Table": neutral surface, the team is chosen in the settings of the widget (long press). Large shows only the place, wide a section around the own row, the window moves with the own row.
+// Pure function of the data (no hook, hence "use no memo").
 
 type Props = {
   env: WidgetEnv;
@@ -21,14 +20,14 @@ type Props = {
 
 type Variant = 'place' | 'strip' | 'window2' | 'window3' | 'window4';
 
-// Wie viele Zeilen der Ausschnitt zeigt und wie viele davon über der eigenen stehen
+// How many rows the section shows and how many of them are above the own one
 const WINDOWS = {
   window2: { count: 4, above: 1 },
   window3: { count: 7, above: 2 },
   window4: { count: 10, above: 4 },
 } as const;
 
-// Nicht gezeichnete Größen fallen auf die nächste Fassung zurück: schmal ist immer der Platz
+// Sizes that are not drawn fall back to the next variant: narrow is always the place
 function pickVariant({ w, rows }: WidgetLayout): Variant {
   if (rows === 1) return 'strip';
   if (w === 'narrow') return 'place';
@@ -38,7 +37,7 @@ function pickVariant({ w, rows }: WidgetLayout): Variant {
   return 'window4';
 }
 
-/** Der Link zur Liga in der App, mit allem, was die Seite zum Laden braucht. */
+/** The link to the league in the app, with everything the page needs to load. */
 function getLeagueLink(scheme: string, team: TableTeamRef) {
   const query = [
     `association=${encodeURIComponent(team.association)}`,
@@ -52,7 +51,7 @@ function getLeagueLink(scheme: string, team: TableTeamRef) {
   return appLink(scheme, `league/${encodeURIComponent(team.groupId)}?${query}`);
 }
 
-/** Der Ausschnitt um die eigene Zeile. Ohne eigene Zeile die obersten Zeilen. */
+/** The section around the own row. Without an own row the top rows. */
 export function getTableWindow(rows: WidgetTableRow[], ownIndex: number, count: number, above: number) {
   if (rows.length <= count) return { start: 0, rows };
 
@@ -62,14 +61,14 @@ export function getTableWindow(rows: WidgetTableRow[], ownIndex: number, count: 
   return { start, rows: rows.slice(start, start + count) };
 }
 
-/** Die erste Zahl eines Punktestands "12:6", sonst null. */
+/** The first number of a score "12:6", otherwise null. */
 function ownPoints(row: WidgetTableRow | undefined) {
   const value = Number.parseInt(row?.points ?? '', 10);
 
   return Number.isFinite(value) ? value : null;
 }
 
-/** "2 hinter Platz 2", "3 vor Platz 4", "Punktgleich mit Platz 2" oder die Zahl der Spiele. */
+/** "2 behind place 2", "3 ahead of place 4", "Level on points with place 2" or the number of games. */
 function getGapText(env: WidgetEnv, table: WidgetTable) {
   const { t } = env;
   const own = table.rows[table.ownIndex];
@@ -158,7 +157,10 @@ function StripView({ env, s, layout, table, team }: { env: WidgetEnv; s: Surface
   );
 }
 
-/** Eine Zeile der Tabelle: Strich für Auf und Abstieg, Platz, Name, Spiele, Punkte. Die eigene ist hervorgehoben. */
+/**
+ * One row of the table: bar for promotion and relegation, place, name, games, points. The own one is
+ * highlighted.
+ */
 function TableLine({ s, row, own, showGames }: { s: Surface; row: WidgetTableRow; own: boolean; showGames: boolean }) {
   const weight = own ? '700' : '400';
   const marker = row.state === 'promotion' ? s.up : row.state === 'relegation' ? s.down : null;
@@ -233,7 +235,7 @@ function WindowView({
 }) {
   const { count, above } = WINDOWS[variant];
   const window = getTableWindow(table.rows, table.ownIndex, count, above);
-  // Das 4x2 Fenster hat keine Kopfzeile, ab 4x3 steht sie über den Zeilen
+  // The 4x2 window has no header row, from 4x3 it is above the rows
   const withHeader = variant !== 'window2';
   const showGames = layout.w !== 'narrow';
   const asOf = formatAsOf(env, table.fetchedAt) ?? '';
@@ -259,12 +261,12 @@ export function TableWidget({ env, dark, width, height }: Props) {
   const s = getSurface('surface', dark, env.accent);
   const layout = getWidgetLayout(width, height);
 
-  // Noch keine Mannschaft gewählt (zum Beispiel nach dem Hinzufügen ohne Einstellung)
+  // No team chosen yet (for example after adding without a setting)
   if (!tableTeam) return <Message env={env} s={s} layout={layout} text={t('widget.tableNone')} hint={t('widget.tableNoneHint')} click="app" />;
 
   const link = getLeagueLink(env.snapshot.scheme, tableTeam);
 
-  // Mannschaft gewählt, aber die Tabelle fehlt noch (Hintergrundtask kommt gleich)
+  // Team chosen but the table is still missing (the background task comes right away)
   if (!table || table.rows.length === 0) {
     return <Message env={env} s={s} layout={layout} text={t('widget.tableNotLoaded')} hint={t('widget.tableNotLoadedHint')} click={link} />;
   }

@@ -9,14 +9,16 @@ import {
 import { ApiError } from './client';
 import { isDevicePaused, pauseDevice } from './devicePause';
 
-// Gleiche Dauer wie die Frische der Startseite: derselbe Wert wird nicht öfter von myTischtennis geholt.
+// Same duration as the freshness of the home screen: the same value is not fetched from myTischtennis more
+// often.
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
-// savedAt: wann der Wert von myTischtennis geholt wurde. Wie alt er sein darf, bestimmt der Aufrufer (maxAgeMs).
+// savedAt: when the value was fetched from myTischtennis. How old it may be is decided by the caller
+// (maxAgeMs).
 const cache = new Map<string, { value: unknown; savedAt: number }>();
 
-// Läuft die lokale Session ab, wird sie bis zum nächsten Login übersprungen. Nur im Speicher, denn nach
-// einem App Neustart reicht ein einzelner Aufruf, um es erneut festzustellen.
+// If the local session expires, it is skipped until the next login. Memory only, since after an app restart a
+// single request is enough to detect it again.
 let localSessionExpired = false;
 
 export async function saveLocalMyttSession(cookie: string) {
@@ -29,7 +31,7 @@ export async function clearLocalMyttSession() {
   await clearLocalMyttCookie();
   localSessionExpired = false;
   cache.clear();
-  // Die gespeicherten Stände gehören zur Verbindung und gehen mit ihr.
+  // The stored states belong to the connection and go with it.
   await clearSnapshots();
 }
 
@@ -63,19 +65,17 @@ function fetchedAtOf(value: unknown) {
 }
 
 /**
- * Daten, die einen myTischtennis Login brauchen, holt nur das Gerät: direkt von myTischtennis mit dem
- * Cookie vom Gerät, nie über das Backend. Ohne Cookie kommt MYTT_ACCOUNT_REQUIRED zurück (die App zeigt dann
- * den öffentlichen Wert und den Hinweis zum Verbinden), bei abgelaufenem Cookie MYTT_AUTH_EXPIRED.
+ * Data that needs a myTischtennis login is only fetched by the device: directly from myTischtennis with the cookie from the device, never through the backend. Without a cookie MYTT_ACCOUNT_REQUIRED is returned (the app then shows the public value and the hint to connect), with an expired cookie MYTT_AUTH_EXPIRED.
  *
- * Mit `snapshot` wird jeder erfolgreiche Abruf auf dem Gerät gespeichert. Bremst myTischtennis oder fehlt
- * das Netz, liefert die Funktion den letzten Stand als "stale" mit dem echten Datenstand.
+ * With `snapshot` every successful request is stored on the device. If myTischtennis throttles or the network is missing, the function returns the last state as "stale" with the real data age.
  */
 export async function withMyttSession<T>(params: {
   key: string;
   snapshot?: { kind: SnapshotKind; nuid: string };
   direct: (cookie: string) => Promise<T>;
-  // Höchstalter des Wertes in Millisekunden (Standard: CACHE_TTL_MS). 0 heißt: immer neu von myTischtennis holen.
-  // Nur mit gesetztem Wert und `snapshot` zählt auch der gespeicherte Stand auf dem Gerät als frisch genug.
+  // Maximum age of the value in milliseconds (default: CACHE_TTL_MS). 0 means: always fetch anew from
+  // myTischtennis. Only with a set value and `snapshot` does the stored state on the device count as fresh
+  // enough.
   maxAgeMs?: number;
 }): Promise<T> {
   const cookie = await getLocalMyttCookie();
@@ -111,7 +111,8 @@ export async function withMyttSession<T>(params: {
     return toStaleResponse(snapshot);
   }
 
-  // Die Pause gilt für alle Abrufe des Geräts bei myTischtennis (auch das Device Relay), es ist dieselbe IP.
+  // The pause applies to all requests of the device to myTischtennis (also the device relay), it is the same
+  // IP.
   if (isDevicePaused()) {
     return lastKnown(
         new ApiError('myTischtennis ist gerade rate-limited. Bitte später erneut versuchen.', 429, 'MYTT_RATE_LIMITED'),
@@ -140,7 +141,7 @@ export async function withMyttSession<T>(params: {
       pauseDevice(getRetryAfterMs(error));
     }
 
-    // Rate Limit, Netzfehler, Störung bei myTischtennis: lieber der letzte bekannte Stand als ein Fehler.
+    // Rate limit, network error, outage at myTischtennis: better the last known state than an error.
     return lastKnown(error);
   }
 }

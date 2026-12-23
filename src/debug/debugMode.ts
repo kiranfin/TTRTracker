@@ -1,9 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-// Schalter für den Debug Bereich und die technischen Fehlertexte. In Dev Builds standardmäßig an, in Release
-// Builds aus. Ein Release Nutzer schaltet ihn mit drei schnellen Taps auf die Version in den Einstellungen um.
-// Ohne weitere App Imports, damit auch Code außerhalb von React ihn abfragen kann.
+// Switch for the debug area and the technical error texts. On by default in dev builds, off in release builds. A release user switches it with three quick taps on the version in the settings.
+// Without further app imports so code outside React can also query it.
 
 const STORAGE_KEY = 'tttracker.debugMode';
 
@@ -14,7 +13,7 @@ function notify() {
   listeners.forEach((listener) => listener());
 }
 
-/** Gespeicherten Wert laden, einmal beim Start. Ohne gespeicherten Wert bleibt der Standard. */
+/** Load the stored value, once at the start. Without a stored value the default stays. */
 export async function loadDebugMode() {
   try {
     const stored = await AsyncStorage.getItem(STORAGE_KEY);
@@ -28,7 +27,7 @@ export async function loadDebugMode() {
       }
     }
   } catch {
-    // Ohne Speicher bleibt der Standard.
+    // Without storage the default stays.
   }
 }
 

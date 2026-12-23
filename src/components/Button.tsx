@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { usePressTransition } from '../hooks/usePressTransition';
 import { radius, size, space } from '../theme/spacing';
 import { useTheme, type AppColors } from '../theme/ThemeProvider';
 import { font, typeStyles } from '../theme/typography';
+import { Spinner } from './Spinner';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
 
@@ -82,7 +83,7 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={palette.text} size="small" />
+        <Spinner color={palette.text} />
       ) : icon ? (
         <Ionicons name={icon} size={ICON_SIZE} color={palette.text} />
       ) : null}

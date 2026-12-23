@@ -6,8 +6,8 @@ import { describeApiError } from './apiErrors';
 type Translate = (key: TranslationKey, params?: TranslationParams) => string;
 
 /**
- * Im Debug Modus der technische Text (`devKey`), sonst der verständliche Text für Nutzer (`userKey`).
- * Der Modus wird beim Aufruf ausgewertet, ein Umschalten wirkt also ab dem nächsten Fehler.
+ * In debug mode the technical text (`devKey`), otherwise the understandable text for users (`userKey`).
+ * The mode is evaluated at the call, so a switch takes effect from the next error.
  */
 export function devOr(
     t: Translate,
@@ -18,7 +18,7 @@ export function devOr(
   return isDebugMode() ? t(devKey, params) : t(userKey, params);
 }
 
-// Backend Codes, die einen eigenen Hinweis für Nutzer haben.
+// Backend codes that have a hint of their own for users.
 const KNOWN_CODES: Record<string, TranslationKey> = {
   USERNAME_EXISTS: 'errors.usernameExists',
   EMAIL_EXISTS: 'errors.emailExists',
@@ -31,8 +31,8 @@ const KNOWN_CODES: Record<string, TranslationKey> = {
 };
 
 /**
- * Text für einen Fehler, der in einer Meldung landet. Im Debug Modus die rohe Fehlermeldung, sonst ein
- * verständlicher Text: bekannte Backend Codes, dann 429, 5xx und Netzfehler, zuletzt `fallbackKey`.
+ * Text for an error that ends up in a message. In debug mode the raw error message, otherwise an
+ * understandable text: known backend codes, then 429, 5xx and network errors, last `fallbackKey`.
  */
 export function messageOf(error: unknown, t: Translate, fallbackKey: TranslationKey): string {
   if (isDebugMode() && error instanceof Error && error.message) {

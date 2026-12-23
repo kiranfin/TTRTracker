@@ -4,7 +4,7 @@ import { getCurrentSeason } from '@/src/utils/dates';
 import type { Freshness, ResponseMeta } from '@/src/utils/staleness';
 import type { AgeClass, MyRanks, RankingFilter } from './types';
 
-// Die Seite bietet Jahrgänge von 1926 bis "Jahr minus 5" an.
+// The page offers birth years from 1926 to "year minus 5".
 export const BIRTH_YEAR_MIN = 1926;
 
 export const AGE_CLASSES: AgeClass[] = ['all', 'u13', 'u15', 'u19', 'o40', 'o50', 'o60', 'custom'];
@@ -17,7 +17,7 @@ export const DEFAULT_RANKING_FILTER: RankingFilter = {
   period: 'current',
 };
 
-// Die Altersklassen hängen an der Saison (Juli bis Juni): in 26/27 ist U19 der Jahrgang 2008 und jünger.
+// The age groups depend on the season (July to June): in 26/27 U19 is birth year 2008 and younger.
 function seasonStartYear(now: Date) {
   return 2000 + Number(getCurrentSeason(now).slice(0, 2));
 }
@@ -26,7 +26,7 @@ export function birthYearMax(now = new Date()) {
   return now.getFullYear() - 5;
 }
 
-// Jahrgang "von" und "bis" einer Altersklasse. Fehlt eine Grenze, gilt die der Seite.
+// Birth year "from" and "to" of an age group. If a limit is missing, the one of the page applies.
 export function ageClassRange(ageClass: Exclude<AgeClass, 'custom'>, now = new Date()) {
   const start = seasonStartYear(now);
 
@@ -69,7 +69,7 @@ export function birthRangeOf(filter: RankingFilter, now = new Date()) {
   return { from: clampYear(range.from, now), to: clampYear(range.to, now) };
 }
 
-// Ein Verbandsfilter gibt es nur mit der deutschen Liste (die Seite kennt ihn sonst nicht).
+// An association filter only exists with the German list (the page does not know it otherwise).
 export function toApiFilter(filter: RankingFilter, now = new Date()): AndroRankingFilter {
   const { from, to } = birthRangeOf(filter, now);
 
@@ -83,12 +83,13 @@ export function toApiFilter(filter: RankingFilter, now = new Date()): AndroRanki
   };
 }
 
-// Schlüssel für Effekte: ändert sich nur, wenn sich der Abruf ändert.
+// Key for effects: only changes when the fetch changes.
 export function filterKey(filter: RankingFilter) {
   return JSON.stringify(toApiFilter(filter));
 }
 
-// Standardfilter: deutsche Liste ohne Verband und Alter, aktueller Q-TTR. Genau darin zählt auch die Platzierung.
+// Default filter: German list without association and age, current Q-TTR. Exactly in that the placement
+// counts too.
 export function isDefaultFilter(filter: RankingFilter) {
   return (
       filter.country === 'DE' &&
@@ -98,7 +99,7 @@ export function isDefaultFilter(filter: RankingFilter) {
   );
 }
 
-// Anzahl der Filter neben dem Geschlecht, für die Zahl am Filter Button.
+// Number of filters besides gender, for the number on the filter button.
 export function countActiveFilters(filter: RankingFilter) {
   return (
       Number(filter.country === 'all') +
@@ -112,7 +113,7 @@ function toYear(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
-// Liest einen gespeicherten Filter, auch aus älteren oder kaputten Einträgen.
+// Reads a stored filter, also from older or broken entries.
 export function normalizeRankingFilter(value: unknown): RankingFilter {
   if (typeof value !== 'object' || value === null) return DEFAULT_RANKING_FILTER;
 
@@ -140,7 +141,7 @@ export function toNumber(value: unknown): number | null {
   return null;
 }
 
-// 38575 wird zu "38.575" (de) bzw. "38,575" (en).
+// 38575 becomes "38.575" (de) or "38,575" (en).
 export function formatRank(value: number | null | undefined, language: string) {
   if (value === null || value === undefined || !Number.isFinite(value)) return '–';
 
@@ -170,13 +171,13 @@ export function entryTtr(entry: AndroRankingEntry) {
   return toNumber(entry.ttr) ?? toNumber(entry.qttr);
 }
 
-// Platz in der Tabelle: die Position im Filter, ohne sie zählt die Zeile auf der Seite.
+// Place in the table: the position in the filter, without it the row on the page counts.
 export function entryPosition(entry: AndroRankingEntry, page: number, pageSize: number, index: number) {
   return toNumber(entry.position) ?? (page - 1) * pageSize + index + 1;
 }
 
-// Stand der Rangliste. Die Backend Caches halten 12 Stunden, die allgemeine Grenze von 2 Stunden würde
-// jede Liste zu früh als veraltet melden. Veraltet ist sie nur, wenn myTischtennis nicht geliefert hat.
+// State of the ranking. The backend caches hold 12 hours, the general limit of 2 hours would report every
+// list as outdated too early. It is only outdated if myTischtennis did not deliver.
 export function getRankingFreshness(meta: ResponseMeta | null | undefined): Freshness | null {
   if (!meta?.fetchedAt) return null;
 
@@ -185,7 +186,7 @@ export function getRankingFreshness(meta: ResponseMeta | null | undefined): Fres
   return Number.isFinite(since) ? { since, stale: meta.source === 'stale' } : null;
 }
 
-// Plätze aus der Antwort des Backends für die Anzeige. null, wenn gar kein Platz bekannt ist.
+// Places from the response of the backend for display. null if no place is known at all.
 export function toMyRanks(ranks: PlayerRanks | null | undefined): MyRanks | null {
   if (!ranks) return null;
 

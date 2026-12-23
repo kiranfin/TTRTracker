@@ -13,13 +13,13 @@ import { addFollow, getFollows, MAX_FOLLOWS, removeFollow, type Follow } from '.
 import { isLoopRunning } from './task';
 import { wakeLiveFollow } from './wake';
 
-// Was die Oberfläche braucht: Verfolgen starten und beenden, nach einem Neustart wieder aufnehmen.
+// What the UI needs: start and stop following, resume after a restart.
 
 const STORAGE_PROMOTION_HINT = 'tttracker.liveFollow.promotionHint';
 const STORAGE_NOW_BAR_HINT = 'tttracker.liveFollow.nowBarHint';
-// Android 16: ab hier gibt es Live Updates (Chip in der Statusleiste, Now Bar) und die Einstellung dafür.
+// Android 16: from here there are live updates (chip in the status bar, Now Bar) and the setting for it.
 const LIVE_UPDATE_SDK = 36;
-// Danach wird nachgesehen, ob der Dienst wirklich läuft (er könnte gerade zu Ende gegangen sein, als der Start kam).
+// Afterwards it checks whether the service really runs (it might have just ended when the start came).
 const WATCHDOG_DELAYS_MS = [4000, 12000];
 
 export const isLiveFollowSupported = LiveFollow.isLiveFollowSupported;
@@ -31,10 +31,10 @@ export type StartFollowInput = {
   homeTeam: string;
   awayTeam: string;
   startMs: number | null;
-  // Vereine beider Seiten, um die eigene zu erkennen
+  // Clubs of both sides, to recognize the own one
   homeClub?: { organization?: string; clubNumber?: string };
   awayClub?: { organization?: string; clubNumber?: string };
-  // Nur die Debug Simulation: Tempo und Länge (die eigene Seite ist dann das Heimteam)
+  // Only the debug simulation: pace and length (the own side is then the home team)
   sim?: Follow['sim'];
 };
 
@@ -43,11 +43,11 @@ export type StartFollowResult =
   | 'already'
   // schon drei Begegnungen
   | 'limit'
-  // Benachrichtigungen nicht erlaubt
+  // Notifications not allowed
   | 'permission'
   // Modul fehlt in diesem Build (Web, iOS, alter Dev Client)
   | 'unsupported'
-  // das System hat den Start des Dienstes verweigert
+  // the system refused to start the service
   | 'failed';
 
 function sameClub(left?: { organization?: string; clubNumber?: string }, right?: { organization?: string; clubNumber?: string }) {
@@ -65,7 +65,7 @@ async function resolveOwnSide(input: StartFollowInput): Promise<Follow['ownSide'
   return null;
 }
 
-/** Startzustand der Benachrichtigung (noch ohne Stand: "verbinde"). */
+/** Initial state of the notification (still without a score: "connecting"). */
 async function buildInitialState(follow: Follow) {
   const [{ t }, accentColor] = await Promise.all([getTranslator(), getStoredAccent()]);
 
@@ -79,7 +79,7 @@ async function buildInitialState(follow: Follow) {
   });
 }
 
-// Kam der Start genau, als der Dienst zu Ende ging, hat er keine Schleife mehr. Dann einmal neu starten.
+// If the start came exactly as the service was ending, it has no loop anymore. Then start once more.
 function watchOnce(follow: Follow, delayIndex = 0) {
   const delay = WATCHDOG_DELAYS_MS[delayIndex];
 
@@ -101,7 +101,7 @@ function watchOnce(follow: Follow, delayIndex = 0) {
   }, delay);
 }
 
-/** Fängt an, eine Begegnung zu verfolgen. Fragt bei Bedarf nach der Berechtigung für Benachrichtigungen. */
+/** Starts following a meeting. Asks for the notification permission if needed. */
 export async function startFollow(input: StartFollowInput): Promise<StartFollowResult> {
   if (!LiveFollow.isLiveFollowSupported) return 'unsupported';
 
@@ -118,7 +118,7 @@ export async function startFollow(input: StartFollowInput): Promise<StartFollowR
     ...(input.sim ? { sim: input.sim } : {}),
   };
 
-  // Der Endstand kommt im Kanal der Spielbenachrichtigungen, der muss vorher angelegt sein.
+  // The final score arrives in the channel of the match notifications, which must be created beforehand.
   await ensureChannels().catch(() => undefined);
 
   const added = await addFollow(follow);
@@ -147,8 +147,8 @@ export async function stopFollow(meetingId: string) {
 }
 
 /**
- * Beim Öffnen der App: Begegnungen, die noch in der Liste stehen, aber keinen Dienst mehr haben (Prozess beendet),
- * wieder aufnehmen, solange die Begegnung noch laufen kann. Veraltete fliegen aus der Liste.
+ * On opening the app: resume meetings that are still in the list but have no service anymore (process ended),
+ * as long as the meeting can still be running. Outdated ones drop out of the list.
  */
 export async function resumeFollows() {
   if (!LiveFollow.isLiveFollowSupported) return;
@@ -161,7 +161,8 @@ export async function resumeFollows() {
   const active = new Set(LiveFollow.getActive());
 
   for (const follow of follows) {
-    // Hier ist der Stand unbekannt, deshalb das großzügige Fenster. Die Schleife prüft nach dem ersten Abruf genauer.
+    // The state is unknown here, hence the generous window. The loop checks more precisely after the first
+    // fetch.
     if (now > getPollWindowEnd(follow.startMs ?? follow.startedAt, true)) {
       await removeFollow(follow.meetingId);
 
@@ -170,7 +171,8 @@ export async function resumeFollows() {
 
     if (active.has(follow.meetingId)) continue;
 
-    // Aus dem Hintergrund darf der Dienst nicht starten, dann bleibt die Begegnung für das nächste Öffnen in der Liste.
+    // The service must not start from the background, then the meeting stays in the list for the next
+    // opening.
     if (LiveFollow.start(await buildInitialState(follow))) {
       wakeLiveFollow();
       watchOnce(follow);
@@ -178,7 +180,7 @@ export async function resumeFollows() {
   }
 }
 
-/** Soll der Hinweis auf die Live Update Einstellung kommen? Nur einmal, nur ab Android 16, nur wenn sie aus ist. */
+/** Should the hint about the live update setting appear? Only once, only from Android 16, only if it is off. */
 export async function shouldShowPromotionHint() {
   if (Platform.OS !== 'android' || Number(Platform.Version) < LIVE_UPDATE_SDK) return false;
   if (!LiveFollow.isLiveFollowSupported || LiveFollow.canPostPromoted()) return false;
@@ -190,7 +192,7 @@ export async function markPromotionHintShown() {
   await AsyncStorage.setItem(STORAGE_PROMOTION_HINT, '1').catch(() => undefined);
 }
 
-/** Für die Einstellungen: ist Android 16 und dürfen Live Updates gezeigt werden? null, wenn die Frage nicht gilt. */
+/** For the settings: is it Android 16 and may live updates be shown? null if the question does not apply. */
 export function getLiveUpdatesAllowed(): boolean | null {
   if (Platform.OS !== 'android' || Number(Platform.Version) < LIVE_UPDATE_SDK || !LiveFollow.isLiveFollowSupported) return null;
 
@@ -205,8 +207,9 @@ export const openDeveloperOptions = LiveFollow.openDeveloperOptions;
 export const moveAppToBackground = LiveFollow.moveToBackground;
 
 /**
- * Samsung mit eingeschalteten Entwickleroptionen, aber ohne "Live notifications for all apps": dann gibt es keine Now
- * Bar (der Gemini Weg ist für diesen Fall bewusst aus). Einmal darauf hinweisen, der Knopf öffnet die Entwickleroptionen.
+ * Samsung with developer options on but without "Live notifications for all apps": then there is no Now Bar
+ * (the Gemini way is deliberately off for this case). Point it out once, the button opens the developer
+ * options.
  */
 export async function shouldShowNowBarHint() {
   if (!LiveFollow.isLiveFollowSupported || LiveFollow.getSamsungNowBarMode() !== 'needsSetting') return false;
@@ -219,8 +222,9 @@ export async function markNowBarHintShown() {
 }
 
 /**
- * Pfad der Seite, die der letzte Tipp auf eine Live Benachrichtigung öffnen soll ("/match/123?homeTeam=..."), null
- * ohne. Nur einmal lesbar. Kommt aus dem deepLink des Zustands (buildFollowDeepLink), ohne das Schema der App.
+ * Path of the page the last tap on a live notification should open ("/match/123?homeTeam=..."), null without
+ * one. Readable only once. Comes from the deepLink of the state (buildFollowDeepLink), without the scheme of
+ * the app.
  */
 export function consumeFollowOpenPath() {
   const link = LiveFollow.consumeOpenRequest();

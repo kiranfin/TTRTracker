@@ -1,6 +1,6 @@
-// Kürzel aus Namen, ohne React. Avatar und die Homescreen Widgets nutzen dasselbe.
+// Initials from names, without React. Avatar and the home screen widgets use the same.
 
-/** "Max Mustermann" wird "MM", ein einzelnes Wort "MU". */
+/** "Max Mustermann" becomes "MM", a single word "MU". */
 export function getInitials(name?: string | null) {
   const parts = String(name ?? '')
     .trim()
@@ -18,17 +18,20 @@ const TEAM_NUMBER = /\s+(?:[IVX]{1,4}|\d{1,2})$/;
 // Vereinsformen vorn: "TTV", "SV", "TSV", "VfL", "SpVgg"
 const CLUB_FORM = /^(?:[A-ZÄÖÜ]{2,5}|VfL|VfB|VfR|TuS|TuRa|SpVgg|Spvgg)$/;
 
-/** Name der Mannschaft ohne Zählung am Ende: "TTV Pleidelsheim II" wird "TTV Pleidelsheim". */
+/** Name of the team without the numbering at the end: "TTV Pleidelsheim II" becomes "TTV Pleidelsheim". */
 function stripTeamNumber(name: string) {
   return name.trim().replace(TEAM_NUMBER, '');
 }
 
-/** Kürzel einer Mannschaft aus Verein und Ort: "TTV Pleidelsheim II" wird "TP", "SV Musterstadt" wird "SM". */
+/** Initials of a team from club and place: "TTV Pleidelsheim II" becomes "TP", "SV Musterstadt" becomes "SM". */
 export function getTeamInitials(name?: string | null) {
   return getInitials(stripTeamNumber(String(name ?? '')));
 }
 
-/** Kurzer Name ohne Vereinsform vorn: "TTV Pleidelsheim II" wird "Pleidelsheim II". Ein einzelnes Wort bleibt. */
+/**
+ * Short name without the club form in front: "TTV Pleidelsheim II" becomes "Pleidelsheim II". A single word
+ * stays.
+ */
 export function getTeamShortName(name?: string | null) {
   const full = String(name ?? '').trim();
   const words = full.split(/\s+/).filter(Boolean);

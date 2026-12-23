@@ -40,7 +40,7 @@ export function BackendSheet({ settings, visible, onClose }: SheetProps) {
   return (
       <BottomSheet visible={visible} title={t('settings.backend')} onClose={onClose}>
         <View style={styles.sheetBody}>
-          {/* Der Umschalter existiert nur im Dev Build (__DEV__) */}
+          {/* The switch only exists in the dev build (__DEV__) */}
           {canSwitchApiTarget ? (
               <>
                 <Text style={[styles.backendText, { color: colors.inkMuted }]}>{t('settings.apiTargetDescription')}</Text>

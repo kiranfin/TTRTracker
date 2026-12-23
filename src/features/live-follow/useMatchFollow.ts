@@ -21,22 +21,23 @@ import {
 import { useFollowState } from './useFollowState';
 
 type UseMatchFollowOptions = {
-  // Was zum Verfolgen gespeichert wird. null, solange der Spielbericht nicht da ist.
+  // What is stored for following. null as long as the match report is not there.
   input: StartFollowInput | null;
-  // Läuft die Begegnung oder beginnt sie bald (und ist nicht beendet)?
+  // Is the meeting running or does it start soon (and is not finished)?
   canFollow: boolean;
-  // Die Seite wurde mit ?follow=1 geöffnet (Widget, Erinnerung): der Tipp dort zählt als Start per Knopf.
+  // The page was opened with ?follow=1 (widget, reminder): the tap there counts as a start via button.
   autoFollow: boolean;
 };
 
-/** Der Knopf "Live verfolgen" der Spielseite: Zustand, Start mit allen Rückfragen und Beenden. */
+/** The "Follow live" button of the match page: state, start with all follow-up questions, and stop. */
 export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowOptions) {
   const { t } = useI18n();
   const { following } = useFollowState(input?.meetingId);
   const [busy, setBusy] = useState(false);
   const autoHandled = useRef(false);
 
-  // background: nach dem Start zurück in den Hintergrund, damit gleich die Now Bar zu sehen ist (Erinnerung, Widget).
+  // background: after the start back to the background so the Now Bar is visible right away (reminder,
+  // widget).
   const start = useCallback(async (options: { background?: boolean } = {}) => {
     if (!input) return;
 
@@ -54,7 +55,7 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
       } else if (result === 'unsupported') {
         appAlert(t('liveFollow.unsupported'));
       } else if (result === 'started' && (await shouldShowPromotionHint())) {
-        // Einmalig: ohne diese Einstellung gibt es keinen Chip in der Statusleiste und keine Now Bar.
+        // Once: without this setting there is no chip in the status bar and no Now Bar.
         await markPromotionHintShown();
 
         appAlert(t('liveFollow.promotionTitle'), t('liveFollow.promotionHint'), [
@@ -62,7 +63,7 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
           { text: t('liveFollow.promotionOpen'), onPress: () => openPromotionSettings() },
         ]);
       } else if (result === 'started' && (await shouldShowNowBarHint())) {
-        // Einmalig auf Samsung: Entwickleroptionen sind an, die Now Bar Option dort aber nicht.
+        // Once on Samsung: developer options are on, but the Now Bar option there is not.
         await markNowBarHintShown();
 
         appAlert(t('liveFollow.nowBarTitle'), t('liveFollow.nowBarHint'), [
@@ -70,7 +71,7 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
           { text: t('liveFollow.promotionOpen'), onPress: () => openDeveloperOptions() },
         ]);
       } else if (result === 'started' && options.background) {
-        // Kein Hinweis offen: der Nutzer wollte nur das Verfolgen starten, nicht in der App bleiben.
+        // No hint open: the user only wanted to start following, not stay in the app.
         moveAppToBackground();
       }
     } catch {
@@ -92,7 +93,8 @@ export function useMatchFollow({ input, canFollow, autoFollow }: UseMatchFollowO
     }
   }, [input]);
 
-  // ?follow=1 startet das Verfolgen einmal von selbst, sobald der Spielbericht da ist, und verschwindet danach.
+  // ?follow=1 starts following once by itself as soon as the match report is there, and disappears
+  // afterwards.
   useEffect(() => {
     if (!autoFollow || autoHandled.current || !input) return;
 

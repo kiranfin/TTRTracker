@@ -18,7 +18,7 @@ function leagueKey(league: Pick<MyLeague, 'association' | 'groupId'>) {
   return `${league.association}:${league.groupId}`;
 }
 
-// "26--27" und "26/27" gelten als gleiche Saison, eine leere Saison als die aktuelle.
+// "26--27" and "26/27" count as the same season, an empty season as the current one.
 function sameSeason(left: string, right: string) {
   const clean = (value: string) => (value || getCurrentSeason()).replace(/--/g, '/');
   return clean(left) === clean(right);
@@ -34,7 +34,7 @@ export function useLeagues(season: string) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // silent: Liste bleibt stehen, bis die neue da ist (Ziehen zum Aktualisieren)
+  // silent: list stays until the new one is there (pull to refresh)
   const fetchAssociations = useCallback(async (silent: boolean) => {
     if (!silent) setLoading(true);
     setError(null);
@@ -50,16 +50,15 @@ export function useLeagues(season: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Ohne Parameter, damit der Wiederholen Button kein Event als Argument durchreicht.
+  // Without parameters so the retry button does not pass an event as an argument.
   const loadAssociations = useCallback(() => fetchAssociations(false), [fetchAssociations]);
 
   useEffect(() => {
     loadAssociations().catch(() => undefined);
   }, [loadAssociations]);
 
-  // "Deine Ligen": Liga-Favoriten plus die Ligen der Mannschaften des gespeicherten Vereins.
-  // Die Antworten kommen aus dem Zwischenspeicher der App: bei frischen Einträgen geht keine Anfrage raus,
-  // bei abgelaufenen wird sofort der letzte Stand gezeigt und im Hintergrund aktualisiert.
+  // "Your leagues": favorite leagues plus the leagues of the teams of the stored club.
+  // The responses come from the cache of the app: for fresh entries no request goes out, for expired ones the last state is shown immediately and refreshed in the background.
   const loadMyLeagues = useCallback(async (isActive: () => boolean) => {
     const result = new Map<string, MyLeague>();
 
@@ -85,13 +84,13 @@ export function useLeagues(season: string) {
         });
       }
     } catch {
-      // Ohne Favoriten gibt es nur die Vereinsligen.
+      // Without favorites there are only the club leagues.
     }
 
     try {
       const club = await getMeClub();
 
-      // Der Verband des gespeicherten Vereins steht in der Verbandsliste vorn.
+      // The association of the stored club is first in the association list.
       setOwnOrganization(club?.organization ?? null);
 
       if (club) {
@@ -120,17 +119,17 @@ export function useLeagues(season: string) {
         }
       }
     } catch {
-      // Vereinsligen sind eine Zugabe, ein Fehler soll die Verbandsliste nicht blockieren.
+      // Club leagues are a bonus, an error should not block the association list.
     }
 
     if (!isActive()) return;
 
-    // Das Backend liefert Vereinsmannschaften nur für die aktuelle Saison, Favoriten tragen ihre eigene.
+    // The backend only delivers club teams for the current season, favorites carry their own.
     const leagues = [...result.values()].filter((league) => sameSeason(league.season, season));
     setMyLeagues(leagues);
 
-    // Platz und Punkte der Vereinsmannschaften stehen schon in der Mannschaftsliste des Vereins, es wird keine
-    // Tabelle geladen. Bei Favoriten kommt die Mannschaftszahl nur aus einer Tabelle, die schon auf dem Gerät liegt.
+    // Place and points of the club teams are already in the team list of the club, no table is loaded. For
+    // favorites the team count only comes from a table that is already on the device.
     const next: Record<string, LeagueStanding> = {};
 
     await Promise.all(
@@ -157,7 +156,7 @@ export function useLeagues(season: string) {
               next[leagueKey(league)] = { size: normalizeTable(table).length };
             }
           } catch {
-            // Ohne gespeicherte Tabelle bleibt die Zeile ohne Mannschaftszahl.
+            // Without a stored table the row stays without a team count.
           }
         }),
     );
@@ -177,7 +176,7 @@ export function useLeagues(season: string) {
       }, [loadMyLeagues]),
   );
 
-  // Wurden Tabellen oder Vereinsmannschaften im Hintergrund aktualisiert, die Liste still neu aufbauen.
+  // If tables or club teams were refreshed in the background, rebuild the list quietly.
   const isMyLeagueData = useCallback(
       (path: string) => /^\/api\/clubs\/[^/]+\/[^/]+\/teams$/.test(path) || /^\/api\/leagues\/[^/]+\/[^/]+\/[^/]+\/table$/.test(path),
       [],
@@ -187,8 +186,8 @@ export function useLeagues(season: string) {
     loadMyLeagues(() => true).catch(() => undefined);
   });
 
-  // Ziehen zum Aktualisieren: Verbände und die Mannschaften des eigenen Vereins verwerfen, dann still neu aufbauen.
-  // Tabellen kommen nur vom Gerät (peek) und werden hier nicht angefragt.
+  // Pull to refresh: discard associations and the teams of the own club, then rebuild quietly.
+  // Tables only come from the device (peek) and are not requested here.
   const { refreshing, onRefresh } = usePullToRefresh(async () => {
     await invalidateApiCache('/api/leagues/associations');
 

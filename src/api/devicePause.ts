@@ -1,8 +1,8 @@
-// Gemeinsame Pause für alle Abrufe, die das Gerät selbst bei myTischtennis macht (Login Daten in myttDirect
-// und Device Relay in relay). Beide teilen sich dieselbe IP und damit dasselbe Kontingent. Nur im
-// Arbeitsspeicher: nach einem App Neustart reicht ein einzelner Aufruf, um eine Bremse erneut festzustellen.
+// Shared pause for all requests the device makes to myTischtennis itself (login data in myttDirect and device
+// relay in relay). Both share the same IP and thus the same quota. Memory only: after an app restart a single
+// request is enough to detect a throttle again.
 
-// Ohne Retry-After pausieren die Abrufe so lange, ehe das Gerät es wieder selbst versucht.
+// Without Retry-After the requests pause this long before the device tries again.
 export const DEFAULT_PAUSE_MS = 5 * 60 * 1000;
 
 let pausedUntil = 0;
@@ -13,7 +13,7 @@ export function pauseDevice(ms: number) {
   }
 }
 
-/** Ende der Pause, 0 ohne Pause. */
+/** End of the pause, 0 without a pause. */
 export function getDevicePausedUntil() {
   return pausedUntil;
 }
@@ -22,7 +22,7 @@ export function isDevicePaused() {
   return Date.now() < pausedUntil;
 }
 
-/** Dauer aus einem Retry-After Header (Sekunden oder Datum), sonst die Standardpause. */
+/** Duration from a Retry-After header (seconds or date), otherwise the default pause. */
 export function parseRetryAfterMs(header: string | null) {
   if (!header) return DEFAULT_PAUSE_MS;
 

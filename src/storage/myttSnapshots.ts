@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// Letzter erfolgreich vom Gerät geholter Stand der myTischtennis Login Daten (aktueller TTR, Verlauf),
-// pro Spieler. Bremst myTischtennis oder fehlt das Netz, zeigt die App diesen Stand mit Hinweis statt eines
-// Fehlers. Die Daten liegen nur auf dem Gerät. Sie werden beim Trennen der Verbindung gelöscht.
+// Last state of the myTischtennis login data (current TTR, history) successfully fetched by the device, per
+// player. If myTischtennis throttles or the network is missing, the app shows this state with a hint instead
+// of an error. The data lives on the device only. It is deleted when the connection is disconnected.
 
 const STORAGE_KEY = 'tttracker.myttSnapshots';
-// Genug Platz für den eigenen Verlauf und die TTR Werte einer ganzen Aufstellung (verdrängt wird nach checkedAt).
+// Enough room for the own history and the TTR values of a whole lineup (eviction by checkedAt).
 const MAX_ENTRIES = 300;
 
 export type SnapshotKind = 'ttr' | 'history';
@@ -15,17 +15,17 @@ export type StoredSnapshot<T = unknown> = {
   nuid: string;
   // Stand der Daten (wann myTischtennis sie geliefert hat).
   savedAt: number;
-  // Wann die App sie zuletzt von myTischtennis geholt hat.
+  // When the app last fetched it from myTischtennis.
   checkedAt: number;
   response: T;
 };
 
 type SnapshotMap = Record<string, StoredSnapshot>;
 
-// So lange gilt der aktuelle TTR eines Spielers in der Aufstellung als frisch (auch nach einem App Neustart).
+// For this long the current TTR of a player in the lineup counts as fresh (also after an app restart).
 export const LINEUP_TTR_FRESH_MS = 12 * 60 * 60 * 1000;
 
-// So lange zeigt die Startseite den gemerkten Stand, ohne erneut anzufragen.
+// For this long the home screen shows the remembered state without asking again.
 export const HOME_FRESH_MS = 5 * 60 * 1000;
 
 let memory: SnapshotMap | null = null;
@@ -53,7 +53,7 @@ async function persist(map: SnapshotMap) {
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(map));
   } catch {
-    // Ein Speicherfehler lässt nie eine Anfrage scheitern, der Stand bleibt im Arbeitsspeicher.
+    // A storage error never makes a request fail, the state stays in memory.
   }
 }
 
@@ -64,7 +64,7 @@ export async function getSnapshot<T = unknown>(kind: SnapshotKind, nuid: string)
   return entry && typeof entry.savedAt === 'number' && entry.response ? (entry as StoredSnapshot<T>) : null;
 }
 
-// `raw` (die rohe Antwort für den Upload) wird nie gespeichert.
+// `raw` (the raw response for the upload) is never stored.
 function withoutRaw<T>(response: T): T {
   if (!response || typeof response !== 'object') return response;
 
@@ -73,7 +73,7 @@ function withoutRaw<T>(response: T): T {
   return rest as T;
 }
 
-// savedAt ist der Stand der Daten, nicht der Zeitpunkt des Speicherns.
+// savedAt is the state of the data, not the time of saving.
 export async function saveSnapshot(kind: SnapshotKind, nuid: string, response: unknown, savedAt: number) {
   const map = await load();
 
@@ -97,7 +97,7 @@ export async function saveSnapshot(kind: SnapshotKind, nuid: string, response: u
   await persist(map);
 }
 
-/** Löscht alle Stände, z.B. beim Trennen der myTischtennis Verbindung. */
+/** Deletes all states, e.g. when the myTischtennis connection is disconnected. */
 export async function clearSnapshots() {
   memory = {};
 
@@ -108,7 +108,7 @@ export async function clearSnapshots() {
   }
 }
 
-/** Die Antwort mit dem Hinweis, dass sie aus dem letzten bekannten Stand kommt. */
+/** The response with the hint that it comes from the last known state. */
 export function toStaleResponse<T>(snapshot: StoredSnapshot<T>): T {
   const response = snapshot.response as Record<string, unknown>;
   const meta = (response.meta as Record<string, unknown> | undefined) ?? {};

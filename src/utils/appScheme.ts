@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 
-/** Link Schema der App ("tttracker", in der Dev Variante "tttracker-dev", siehe app.config.js). */
+/** Link scheme of the app ("tttracker", in the dev variant "tttracker-dev", see app.config.js). */
 export function getAppScheme() {
   const scheme = Constants.expoConfig?.scheme;
   const first = Array.isArray(scheme) ? scheme[0] : scheme;

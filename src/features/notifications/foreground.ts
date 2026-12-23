@@ -1,8 +1,8 @@
 import { getNotificationSettings, getNotificationState, updateNotificationState } from '@/src/storage/notifications';
 
 /**
- * Die Startseite hat den TTR gerade angezeigt: Die Baseline des Hintergrundchecks zieht still nach, damit für
- * Punkte, die der Nutzer schon gesehen hat, keine Nachricht mehr kommt. Fehler bleiben stumm.
+ * The home screen has just shown the TTR: the baseline of the background check catches up silently so no
+ * message comes for points the user has already seen. Errors stay silent.
  */
 export async function acknowledgeSeenTtr(ttr: number | undefined) {
     if (ttr === undefined) return;
@@ -14,6 +14,6 @@ export async function acknowledgeSeenTtr(ttr: number | undefined) {
 
         await updateNotificationState({ lastTtr: ttr });
     } catch {
-        // Dann kommt höchstens eine Nachricht mehr.
+        // Then at most one more message comes.
     }
 }

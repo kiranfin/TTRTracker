@@ -8,7 +8,7 @@ import {
     type TranslationParams,
 } from '@/src/i18n';
 
-// Gleicher Schlüssel wie in der I18nProvider. Im Hintergrund gibt es keine React Umgebung, also auch kein useI18n.
+// Same key as in the I18nProvider. In the background there is no React environment, so no useI18n either.
 const STORAGE_LANGUAGE = 'tttracker.language';
 
 export type Translate = (key: TranslationKey, params?: TranslationParams) => string;
@@ -68,7 +68,7 @@ export function formatDayMonth(date: Date) {
     return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.`;
 }
 
-// "Fr 13.11. 19:30", die Uhrzeit nur, wenn sie bekannt ist
+// "Fri 13.11. 19:30", the time only if it is known
 export function formatWhen(date: Date, time: string | undefined, language: AppLanguage) {
     const weekday = date.toLocaleDateString(localeFor(language), { weekday: 'short' }).replace('.', '');
     const label = `${weekday} ${formatDayMonth(date)}`;

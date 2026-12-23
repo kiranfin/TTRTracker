@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { Banner } from '@/src/components/Banner';
 import { AppRefreshControl } from '@/src/components/AppRefreshControl';
 import { DataFreshness } from '@/src/components/DataFreshness';
@@ -28,6 +28,7 @@ import { useRankingFilter } from '../../src/features/rankings/hooks/useRankingFi
 import { styles } from '../../src/features/rankings/styles';
 import type { RankingFilter } from '../../src/features/rankings/types';
 import { countActiveFilters, getRankColumnWidth, isDefaultFilter } from '../../src/features/rankings/utils';
+import { Spinner } from '@/src/components/Spinner';
 
 // The number of places myTischtennis shows per filter without a login.
 const RANKING_LIMIT = 300;
@@ -229,7 +230,7 @@ export default function RankingsScreen() {
   if (showTable) {
     footer = (
         <View style={styles.listFooter}>
-          {ranking.loadingMore ? <ActivityIndicator color={colors.accent} /> : null}
+          {ranking.loadingMore ? <Spinner size="large" /> : null}
 
           {ranking.moreError ? (
               <Banner tone="error" title={ranking.moreError} action={{ label: t('common.retry'), onPress: ranking.retryMore }} />

@@ -8,8 +8,8 @@ import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
 import { parseDateValue } from '@/src/utils/dates';
 import { COMEBACK_PAUSE_DAYS } from '@/src/utils/ttrFactor';
 
-// Was die Berechnung der Änderungskonstante über einen Spieler wissen muss, soweit es sich laden lässt.
-// Fehlende Werte bleiben null, dann gibt es dafür keinen Zuschlag.
+// What the computation of the change constant needs to know about a player, as far as it can be loaded.
+// Missing values stay null, then there is no surcharge for them.
 export type PlayerFacts = {
   gamesTotal: number | null;
   inactiveOverYear: boolean;
@@ -33,8 +33,8 @@ function eventSingles(event: NormalizedTtrHistoryEvent) {
 }
 
 /**
- * Aus dem Verlauf (nur mit myTischtennis Verbindung): Einzel insgesamt, Pause über 365 Tage zwischen zwei Veranstaltungen
- * und die Einzel seit der Rückkehr. Ohne Einträge gibt es keine Aussage.
+ * From the history (only with a myTischtennis connection): singles in total, break of over 365 days between
+ * two events and the singles since the return. Without entries there is no statement.
  */
 export function factsFromHistory(events: NormalizedTtrHistoryEvent[], today = new Date()): PlayerFacts | null {
   const dated = events
@@ -62,8 +62,8 @@ export function factsFromHistory(events: NormalizedTtrHistoryEvent[], today = ne
   return { gamesTotal, inactiveOverYear, gamesSinceReturn: inactiveOverYear ? null : sinceReturn };
 }
 
-// Aus der öffentlichen Vereinsliste: match_count ist die Zahl bewerteter Einzel (an echten Daten geprüft, Jugendliche
-// mit wenigen Einzeln haben kleine Werte), last_year_no_games ist "yes", wenn es im letzten Jahr kein Einzel gab.
+// From the public club list: match_count is the number of rated singles (checked against real data, youths
+// with few singles have small values), last_year_no_games is "yes" if there was no single in the last year.
 async function factsFromClubList(
   nuid: string,
   club: { organization: string; clubNumber: string; clubName?: string },
@@ -86,7 +86,7 @@ async function factsFromClubList(
   }
 }
 
-// TTR mit myTischtennis Verbindung, ohne sie oder bei einem Fehler null.
+// TTR with a myTischtennis connection, without it or on an error null.
 async function loadLoginTtr(nuid: string) {
   try {
     const response = await ttApi.getPlayerTtr(nuid);
@@ -108,7 +108,7 @@ async function loadPublicRating(nuid: string, lookup: PlayerLookup) {
   }
 }
 
-/** Eigener TTR und Fakten. Mit Verbindung aus dem Verlauf, sonst aus der Vereinsliste des Ich-Vereins. */
+/** Own TTR and facts. With a connection from the history, otherwise from the club list of the me-club. */
 export async function loadMyPlayer(): Promise<LoadedPlayer | null> {
   const nuid = await getMePlayerNuid();
 
@@ -147,7 +147,10 @@ export async function loadMyPlayer(): Promise<LoadedPlayer | null> {
   return { nuid, ttr, facts };
 }
 
-/** Gegner aus der Suche: TTR (mit Verbindung genau, sonst öffentlich) und Fakten aus der Liste seines Vereins. */
+/**
+ * Opponent from the search: TTR (exact with a connection, otherwise public) and facts from the list of their
+ * club.
+ */
 export async function loadOpponent(selection: { nuid: string; name?: string; clubName?: string }): Promise<LoadedPlayer> {
   const [loginTtr, rating] = await Promise.all([
     loadLoginTtr(selection.nuid),

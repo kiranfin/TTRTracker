@@ -6,10 +6,8 @@ import { formatAge } from './staleness';
 type Translate = (key: TranslationKey, params?: TranslationParams) => string;
 
 /**
- * Verständlicher Text für einen Fehler beim Laden von Backend Daten, nie der rohe Backend Text.
- * `fallbackKey` ist der Text der jeweiligen Ansicht ("Ligadaten konnten nicht geladen werden"), wenn
- * der Fehler keinen eigenen Hinweis hat. Mit `since` (Stand der noch angezeigten Daten) steht der
- * Datenstand dahinter.
+ * Understandable text for an error while loading backend data, never the raw backend text.
+ * `fallbackKey` is the text of the respective view ("league data could not be loaded") when the error has no hint of its own. With `since` (state of the data still shown) the data age follows the text.
  */
 export function describeApiError(
     error: unknown,
@@ -22,7 +20,7 @@ export function describeApiError(
   return typeof since === 'number' ? t('apiErrors.withAge', { message, age: formatAge(t, since) }) : message;
 }
 
-// Im Debug Modus steht Code und Status hinter dem Text, bei einem Netzfehler "network".
+// In debug mode the code and status follow the text, for a network error "network".
 function withDebugTag(message: string, error: unknown): string {
   if (!isDebugMode()) return message;
 
@@ -52,7 +50,7 @@ function baseMessage(error: unknown, t: Translate, fallbackKey: TranslationKey):
         return t('apiErrors.featureDisabled');
       case 'MAIL_UNAVAILABLE':
         return t('apiErrors.mailUnavailable');
-      // Fehler des eigenen Servers, nicht von myTischtennis.
+      // Error of the own server, not of myTischtennis.
       case 'INTERNAL_ERROR':
       case 'ACCOUNT_STORE_UNAVAILABLE':
       case 'STORE_UNAVAILABLE':
@@ -64,7 +62,8 @@ function baseMessage(error: unknown, t: Translate, fallbackKey: TranslationKey):
     }
 
     if (error.status === 429) return rateLimitMessage(error, t);
-    // Ohne Fehlercode kommt die Antwort nicht vom Backend selbst (z.B. Reverse Proxy mit 502), sonst von myTischtennis.
+    // Without an error code the response does not come from the backend itself (e.g. reverse proxy with 502),
+    // otherwise from myTischtennis.
     if (error.status !== undefined && error.status >= 500) {
       return error.code ? t('apiErrors.unavailable') : t('apiErrors.serverError');
     }
@@ -72,7 +71,7 @@ function baseMessage(error: unknown, t: Translate, fallbackKey: TranslationKey):
     return t(fallbackKey);
   }
 
-  // fetch wirft einen TypeError ("Network request failed"), wenn der Server nicht erreichbar ist.
+  // fetch throws a TypeError ("Network request failed") when the server is unreachable.
   if (error instanceof TypeError) return t('apiErrors.network');
 
   return t(fallbackKey);

@@ -2,10 +2,11 @@ import type { Translate } from '@/src/features/notifications/texts';
 import { getNextMatchStartMs } from '@/src/features/widget/snapshot';
 import { buildShareUrl } from '@/src/utils/shareLinks';
 
-// Der Termin zu einem Spiel. Datum und Uhrzeit im Spielplan sind schon lokale Zeit des Geräts (splitLocalDateTime).
+// The event for a match. Date and time in the schedule are already local time of the device
+// (splitLocalDateTime).
 
 const HOUR_MS = 60 * 60 * 1000;
-// Ein Spiel dauert gut drei Stunden, wenn der Spielplan kein Ende nennt
+// A match lasts a good three hours if the schedule names no end
 const DEFAULT_DURATION_MS = 3 * HOUR_MS;
 
 export type MatchEventInput = {
@@ -16,7 +17,7 @@ export type MatchEventInput = {
   date?: string;
   time?: string;
   endTime?: string;
-  // Fertiger Ort ("Sporthalle, Hauptstr. 1, 12345 Stadt") oder nur Halle und Stadt
+  // Finished place ("Sporthalle, Hauptstr. 1, 12345 Stadt") or only hall and city
   location?: string;
   league?: string;
   round?: string;
@@ -42,7 +43,7 @@ function getEnd(input: MatchEventInput, start: number) {
   return end !== null && end > start ? end : start + DEFAULT_DURATION_MS;
 }
 
-/** Der Termin. Ohne Datum gibt es keinen, ohne Uhrzeit wird es ein ganztägiger Termin. */
+/** The event. Without a date there is none, without a time it becomes an all-day event. */
 export function buildMatchEvent(input: MatchEventInput, t: Translate): MatchEvent | null {
   const start = getMatchEventStart(input);
 

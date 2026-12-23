@@ -40,12 +40,14 @@ data). Never add other direct myTischtennis calls.
 - `src/features/<feature>/`: the real work, one folder per feature, typically with
   `components/`, `hooks/`, `styles.ts`, `types.ts`, `utils.ts`.
 - `src/api/`: network layer. `client.ts` (fetch wrapper, `ApiError`, auth header),
-  `tttracker.ts` (`ttApi.*` typed endpoint helpers, normalizers `findFirstArray`,
-  `normalizeList`), `auth.ts`, `mytt.ts`, `responseCache.ts`. Add endpoints here, never inline.
+  `tttracker/` (`ttApi.*` typed endpoint helpers, one file per area: player, club, league,
+  meeting, team), `auth.ts`, `mytt.ts`, `responseCache/` (stale-while-revalidate cache for GET
+  responses). Add endpoints here, never inline. Response normalizers (`findFirstArray`,
+  `normalizeList`, ...) live in `src/utils/normalizers/`.
 - `src/components/`: shared UI components (the component library). `src/theme/`: tokens
   and `ThemeProvider`.
-- `src/i18n/` (de/en, German default), `src/storage/`, `src/types/tttracker.ts`,
-  `src/utils/`.
+- `src/i18n/` (de/en, German default), `src/storage/`, `src/types/tttracker/`,
+  `src/utils/` (`teamKey.ts` holds the one shared team key normalizer, `guards.ts`, `rowValues.ts`, `ttrHistory.ts` and `dates.ts` the shared row and date helpers: reuse them instead of writing a local copy).
 - Path alias `@/*` maps to the project root.
 
 ## Conventions
@@ -110,9 +112,19 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
 
 - **Clean code**: clear names, single responsibility, small units. Guideline: files under
   ~300 lines, functions under ~40 lines, components with one job. Split before they grow.
-  Large files (`club-details/utils.ts`, `settings/hooks/useSettings.ts`,
-  `team-details/utils.ts`, `player-details/hooks/usePlayerDetails.ts`, `app/(tabs)/settings.tsx`)
-  get split when you work in them.
+  A module that outgrows that becomes a folder `x/` with an `index.ts` that re-exports the
+  public names, so import paths stay unchanged (done for the `utils` of club, team, home,
+  league and player details, `api/tttracker`, `api/responseCache`, `types/tttracker`,
+  `utils/normalizers`, the notification match checks, the widget and live follow state
+  modules and the widget preview samples). Big screen hooks are composers of small section
+  hooks (`useSettings`, `usePlayerDetails`, `useHome`, `useClubDetails`, `useMatchDetails`
+  each call hooks like `useAppearanceSettings`, `usePlayerEventList`, `useHomeMe`,
+  `useClubSchedule`, `useMeetingLive` and return the same object as before); big widget
+  components pick a variant from a folder (`nextMatch/`, `combo/`). Only the i18n
+  dictionaries (`de.ts`, `en.ts`) are still above the guideline: they are flat key lists, keep
+  them whole. Split other files when you work in them.
+- **Comments**: English only. German text only appears in i18n dictionaries, UI strings and
+  quoted data.
 - **No dead code**: no unused files, exports, imports, variables, dependencies, feature flags
   or commented-out code. When you replace something, delete the old version.
 - **Types**: TypeScript `strict`, no `any`, no non-null assertions without reason.
@@ -166,6 +178,7 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
   `usePressTransition` eases a pressed control.
 - Base library: none; components are custom on React Native primitives (Pressable, Text,
   View, reanimated). Screens import shared UI from `src/components/`, never re-create it.
+  Loading indicators use `Spinner`, never a raw `ActivityIndicator`.
 - Design skills: before handing back UI work, follow Impeccable (audit, then typeset /
   layout / polish), Baseline UI, Web Design Guidelines and a screenshot check at phone size.
   They are not installed: follow their process manually (see the `/appinit` skill's

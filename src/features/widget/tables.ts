@@ -8,19 +8,19 @@ import type { PromotionState, TableRow } from '@/src/types/tttracker';
 import { normalizeTable } from '@/src/utils/normalizers';
 import type { TableTeamRef } from './config';
 
-// Die Tabellen der Tabellen-Widgets. Das Widget lädt nie selbst: die Konfiguration (beim Wählen der Mannschaft) und
-// der Hintergrundtask legen sie hier ab, gezeichnet wird aus diesem Speicher. Je Mannschaft ein Eintrag, zwei
-// Widgets mit derselben Mannschaft teilen ihn.
+// The tables of the table widgets. The widget never loads itself: the configuration (when choosing the team)
+// and the background task store them here, drawing happens from this storage. One entry per team, two widgets
+// with the same team share it.
 
 const STORAGE_TABLES = 'tttracker.widget.tables';
 
-/** Länger als das behält ein Eintrag keine Zeilen: größere Ligen werden um die eigene Zeile herum gekürzt. */
+/** An entry keeps no more rows than this: larger leagues are trimmed around the own row. */
 export const MAX_TABLE_ROWS = 12;
 
 export type WidgetTableRow = {
   position: string;
   teamName: string;
-  // Spiele und Punkte wie in der Tabelle der App ("12:6")
+  // Games and points like in the table of the app ("12:6")
   matches?: string;
   points?: string;
   state?: PromotionState;
@@ -29,14 +29,14 @@ export type WidgetTableRow = {
 export type WidgetTable = {
   leagueName: string;
   rows: WidgetTableRow[];
-  // Index der eigenen Mannschaft in rows, -1 wenn keine Zeile passt
+  // Index of the own team in rows, -1 if no row fits
   ownIndex: number;
   fetchedAt: number;
 };
 
 type Tables = Record<string, WidgetTable>;
 
-// Schreibzugriffe nacheinander, damit zwei Ladevorgänge sich nicht gegenseitig überschreiben
+// Write one after another so two loads do not overwrite each other
 let queue: Promise<unknown> = Promise.resolve();
 
 function exclusive<T>(job: () => Promise<T>): Promise<T> {
@@ -71,7 +71,7 @@ function writeTable(teamId: string, table: WidgetTable) {
   });
 }
 
-/** Entfernt die Tabellen von Mannschaften, die kein Widget mehr zeigt. */
+/** Removes the tables of teams that no widget shows anymore. */
 export function pruneTables(keepTeamIds: string[]) {
   return exclusive(async () => {
     const tables = await readTables();
@@ -95,7 +95,7 @@ function toWidgetRow(row: TableRow): WidgetTableRow {
   };
 }
 
-/** Höchstens `MAX_TABLE_ROWS` Zeilen: bei einer größeren Liga ein Ausschnitt, der die eigene Zeile enthält. */
+/** At most `MAX_TABLE_ROWS` rows: for a larger league a section that contains the own row. */
 export function buildWidgetTable(
   rows: TableRow[],
   ownIndex: number,
@@ -109,8 +109,8 @@ export function buildWidgetTable(
 }
 
 /**
- * Lädt die Tabelle der Mannschaft (über dieselben Wege wie die App: Zwischenspeicher des Backends, Device Relay) und
- * legt sie ab. Ohne Zeilen oder bei einem Fehler bleibt der alte Stand stehen, das Ergebnis ist dann null.
+ * Loads the table of the team (through the same ways as the app: cache of the backend, device relay) and
+ * stores it. Without rows or on an error the old state stays, the result is then null.
  */
 export async function updateWidgetTable(team: TableTeamRef): Promise<WidgetTable | null> {
   try {

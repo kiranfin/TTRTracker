@@ -7,10 +7,8 @@ import {
   subscribeClubLogos,
 } from '../storage/clubLogos';
 
-// Logo URL eines Vereins. knownUrl (z. B. aus einem Spielbericht) wird nur angezeigt. Gemerkt wird sie nur mit
-// trustKnownUrl, also wenn sie sicher aus den Infos genau dieses Vereins stammt. Sonst würde eine falsche Zuordnung
-// den Schlüssel überall vergiften. Ohne knownUrl wird das Logo gebündelt nachgeladen.
-// undefined, solange keins da ist oder der Verein keins hat.
+// Logo URL of a club. knownUrl (e.g. from a match report) is only displayed. It is only remembered with trustKnownUrl, i.e. when it surely comes from the info of exactly this club. Otherwise a wrong assignment would poison the key everywhere. Without knownUrl the logo is loaded in a bundle.
+// undefined as long as there is none or the club has none.
 export function useClubLogo(organization?: string, clubNumber?: string, knownUrl?: string, trustKnownUrl = false) {
   const ref = clubLogoRef(organization, clubNumber);
 

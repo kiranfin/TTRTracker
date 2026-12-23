@@ -9,18 +9,18 @@ import type { Translate } from '../texts';
 
 export type HistoryResult =
     | { status: 'ok'; response: PlayerTtrHistoryResponse }
-    // Nur der letzte gespeicherte Stand, myTischtennis war nicht erreichbar oder bremst.
+    // Only the last stored state, myTischtennis was unreachable or is throttling.
     | { status: 'stale' }
     | { status: 'expired' }
     | { status: 'unavailable' };
 
-// Alles, was die Checks eines Laufs teilen. Der Verlauf wird höchstens einmal pro Lauf geholt.
+// Everything the checks of one run share. The history is fetched at most once per run.
 export type CheckContext = {
     settings: NotificationSettings;
     t: Translate;
     language: AppLanguage;
     now: Date;
-    // Ohne Tageslimit und Uhrzeitfenster prüfen (Debug Button, Einschalten in den Einstellungen)
+    // Check without the daily limit and time window (debug button, switching on in the settings)
     force: boolean;
     nuid: string | null;
     hasSession: boolean;

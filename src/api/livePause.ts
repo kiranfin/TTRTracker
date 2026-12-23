@@ -2,24 +2,25 @@ import { ApiError } from './client';
 import { getDevicePausedUntil, DEFAULT_PAUSE_MS } from './devicePause';
 import { getApiPausedUntil } from './responseCache';
 
-// Gemeinsame Bremse für das Live Polling. Ein Live Stand kommt auf zwei Wegen: direkt vom Handy bei myTischtennis
-// (myttLive) oder über das Backend. Jeder Weg hat seine eigene Pause. Erst wenn beide pausieren, lohnt kein Abruf.
-// Das Backend kann für Stunden gesperrt sein (Verifizierung bei myTischtennis), das Handy fragt dann trotzdem selbst.
+// Shared brake for live polling. A live score comes by two paths: directly from the phone at myTischtennis
+// (myttLive) or through the backend. Each path has its own pause. Only when both pause, a request is
+// pointless. The backend can be blocked for hours (verification at myTischtennis), the phone then still asks
+// itself.
 
-/** Ende der Pause des Backends für Spielberichte (geteilt oder die eigene einer Liste), 0 ohne Pause. */
+/** End of the backend pause for match reports (shared or the own one of a list), 0 without a pause. */
 export function getBackendPausedUntil(ownPausedUntil = 0) {
-  // Auch die Pause nur für Spielberichte (Backend kappt Live Stände) zählt.
+  // The pause for match reports only (backend caps live scores) counts too.
   return Math.max(ownPausedUntil, getApiPausedUntil('/api/meetings/'));
 }
 
-/** Ab wann wieder einer der beiden Wege offen ist, 0 wenn schon jetzt. */
+/** From when one of the two paths is open again, 0 if already now. */
 export function getLiveResumeAt(ownPausedUntil = 0) {
   const resumeAt = Math.min(getDevicePausedUntil(), getBackendPausedUntil(ownPausedUntil));
 
   return resumeAt > Date.now() ? resumeAt : 0;
 }
 
-/** Bei einem 429 das Ende der eigenen Pause (nach Retry-After, sonst fünf Minuten), sonst null. */
+/** On a 429 the end of the own pause (after Retry-After, otherwise five minutes), otherwise null. */
 export function getPauseUntilFromError(error: unknown): number | null {
   if (!(error instanceof ApiError) || error.status !== 429) return null;
 
@@ -28,12 +29,12 @@ export function getPauseUntilFromError(error: unknown): number | null {
   return Date.now() + ms;
 }
 
-/** Pausieren gerade beide Wege (Handy und Backend, mit der übergebenen eigenen Pause des Backends)? */
+/** Do both paths currently pause (phone and backend, with the given own backend pause)? */
 export function isLivePaused(ownPausedUntil = 0) {
   return getLiveResumeAt(ownPausedUntil) > 0;
 }
 
-/** Pausiert nur das Backend? Dann fragt nur noch das Handy. */
+/** Does only the backend pause? Then only the phone asks. */
 export function isBackendPaused(ownPausedUntil = 0) {
   return Date.now() < getBackendPausedUntil(ownPausedUntil);
 }

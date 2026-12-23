@@ -1,27 +1,42 @@
+import { getPlayerHistoryData } from '@/src/utils/ttrHistory';
 import { ApiError } from '@/src/api/client';
+
 import { hasLocalMyttSession } from '@/src/api/myttData';
+
 import { ttApi } from '@/src/api/tttracker';
-import { getPlayerHistoryData } from '@/src/features/home/utils';
+
 import { loadClubMatches } from '@/src/features/notifications/checks/matches';
+
 import { getMePlayerNuid } from '@/src/storage/mePlayer';
+
 import { getMeClub } from '@/src/storage/meClub';
+
 import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
+
 import { getFreshness } from '@/src/utils/staleness';
+
 import { getFavoritesConfig, getTableConfig, type TableTeamRef } from './config';
+
 import { refreshFavoritePlayers } from './favorites';
+
 import { FAVORITES_WIDGET, TABLE_WIDGET } from './names';
+
 import { listPlacedWidgets, refreshWidgets } from './refresh';
+
 import { getNextMatchEndMs, isWidgetPlaced, readWidgetSnapshot, type WidgetSnapshot } from './snapshot';
+
 import { readTables, updateWidgetTable } from './tables';
+
 import { publishMe, publishNeedsLogin, publishNoClub, publishNoPlayer } from './writers';
 
-// Hält die Widgets aktuell, wenn die App nicht offen ist: nur was älter ist als die Fristen, wird neu geladen, und nur
-// solange ein Widget auf dem Homescreen liegt. Die Abrufe laufen über dieselben Wege wie in der App (Zwischenspeicher
-// des Backends, Device Relay), ein Widget macht also keinen eigenen Verkehr zu myTischtennis.
+
+// Keeps the widgets current when the app is not open: only what is older than the deadlines is reloaded, and
+// only while a widget is on the home screen. The fetches run through the same ways as in the app (cache of
+// the backend, device relay), so a widget makes no traffic of its own to myTischtennis.
 
 const ME_STALE_MS = 3 * 60 * 60 * 1000;
 const MATCH_STALE_MS = 3 * 60 * 60 * 1000;
-// Eine Tabelle ändert sich nur mit Spielen: höchstens alle 6 Stunden, früher nur nach einem beendeten Spiel des Vereins
+// A table only changes with matches: at most every 6 hours, earlier only after a finished match of the club
 const TABLE_STALE_MS = 6 * 60 * 60 * 1000;
 
 async function refreshMe() {
@@ -33,7 +48,8 @@ async function refreshMe() {
     return;
   }
 
-  // Ohne Verbindung zu myTischtennis gibt es hier nichts zu holen, den öffentlichen Wert liefert die Startseite.
+  // Without a connection to myTischtennis there is nothing to fetch here, the home screen delivers the public
+  // value.
   if (!(await hasLocalMyttSession())) return;
 
   try {
@@ -55,11 +71,14 @@ async function refreshMatch() {
     return;
   }
 
-  // loadClubMatches meldet den Spielplan selbst an das Widget.
+  // loadClubMatches reports the schedule to the widget itself.
   await loadClubMatches(MATCH_STALE_MS);
 }
 
-/** Wann das letzte Spiel des Vereins zu Ende ging (laut Spielplan im Widget Stand), null ohne ein vergangenes Spiel. */
+/**
+ * When the last match of the club ended (according to the schedule in the widget state), null without a past
+ * match.
+ */
 function getLastMatchEndMs(snapshot: WidgetSnapshot, now: number) {
   const ends = [snapshot.nextMatch, ...(snapshot.nextMatches ?? [])]
     .flatMap((match) => (match ? [getNextMatchEndMs(match)] : []))
@@ -68,7 +87,7 @@ function getLastMatchEndMs(snapshot: WidgetSnapshot, now: number) {
   return ends.length > 0 ? Math.max(...ends) : null;
 }
 
-/** Die Tabellen der gewählten Mannschaften: nach 6 Stunden oder wenn seit dem letzten Laden ein Spiel zu Ende ging. */
+/** The tables of the chosen teams: after 6 hours or if a match ended since the last load. */
 async function refreshTables(snapshot: WidgetSnapshot, now: number) {
   const widgets = await listPlacedWidgets(TABLE_WIDGET);
   const configs = await Promise.all(widgets.map((widget) => getTableConfig(widget.widgetId)));
@@ -90,11 +109,11 @@ async function refreshTables(snapshot: WidgetSnapshot, now: number) {
 
   const results = await Promise.all(due.map((team) => updateWidgetTable(team)));
 
-  // Neue Tabellen zeichnen die Tabellen-Widgets neu
+  // New tables redraw the table widgets
   if (results.some(Boolean)) await refreshWidgets();
 }
 
-/** Die öffentlichen TTR der favorisierten Spieler: höchstens alle 6 Stunden und höchstens 6 Abrufe je Lauf. */
+/** The public TTR of the favorite players: at most every 6 hours and at most 6 fetches per run. */
 async function refreshFavorites(snapshot: WidgetSnapshot) {
   const widgets = await listPlacedWidgets(FAVORITES_WIDGET);
 
@@ -102,11 +121,11 @@ async function refreshFavorites(snapshot: WidgetSnapshot) {
 
   const selections = await Promise.all(widgets.map((widget) => getFavoritesConfig(widget.widgetId)));
 
-  // Neue Werte zeichnen die Favoriten Widgets neu
+  // New values redraw the favorites widgets
   if (await refreshFavoritePlayers(selections, { meNuid: snapshot.nuid })) await refreshWidgets();
 }
 
-/** Lädt die Werte nach, die für die Widgets zu alt sind. Ohne Widget auf dem Homescreen passiert nichts. */
+/** Reloads the values that are too old for the widgets. Without a widget on the home screen nothing happens. */
 export async function refreshWidgetData() {
   if (!(await isWidgetPlaced())) return;
 

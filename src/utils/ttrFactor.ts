@@ -1,12 +1,12 @@
 import { BASE_K } from '@/src/utils/ttr';
 
-// Änderungskonstante des TTR. Quelle: "Beschreibung der andro-Rangliste" (DTTB, Stand 14.08.2025):
-//   16 als Grundwert
-//   +4 für 15 Einzel, wenn es in den letzten 365 Tagen keine bewertete Veranstaltung des Spielers gegeben hat
-//   +4, wenn die Anzahl bewerteter Einzel des Spielers < 30 ist
-//   +4, wenn das Alter des Spielers < 21 Jahre ist
-//   +4, wenn das Alter des Spielers < 16 Jahre ist
-// Damit liegt die Konstante immer zwischen 16 und 32. Alter und 21er Grenze sind hier über den Jahrgang genähert.
+// Change constant of the TTR. Source: "Beschreibung der andro-Rangliste" (DTTB, as of 14.08.2025):
+//   16 as the base value
+//   +4 for 15 singles if the player had no rated event in the last 365 days
+//   +4 if the number of rated singles of the player is < 30
+//   +4 if the age of the player is < 21 years
+//   +4 if the age of the player is < 16 years
+// So the constant is always between 16 and 32. Age and the 21 limit are approximated here via the birth year.
 
 export const K_STEP = 4;
 export const K_OPTIONS = [16, 20, 24, 28, 32] as const;
@@ -20,11 +20,11 @@ export type KReason = 'youth16' | 'youth21' | 'fewGames' | 'comeback';
 export type ChangeConstantInput = {
   /** Geburtsjahr, fehlt es, gibt es keinen Jugend Zuschlag. */
   birthYear?: number | null;
-  /** Bewertete Einzel insgesamt, fehlt der Wert, gibt es keinen Zuschlag. */
+  /** Rated singles in total, if the value is missing there is no surcharge. */
   gamesTotal?: number | null;
-  /** Kein bewertetes Einzel in den letzten 365 Tagen. */
+  /** No rated single in the last 365 days. */
   inactiveOverYear?: boolean;
-  /** Einzel seit der Rückkehr nach der Pause, gilt nur zusammen mit einer Pause davor. */
+  /** Singles since the return after the break, only applies together with a break before. */
   gamesSinceReturn?: number | null;
   today?: Date;
 };

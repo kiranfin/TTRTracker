@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-// Kleine Statistik für den Debug Bereich der Einstellungen. Nur Arbeitsspeicher, nur für diese Sitzung und nur für
-// dieses Gerät: letztes Kontingent bei myTischtennis, Zähler, die letzten Abrufe und die aktiven Live Abfragen.
-// Ohne weitere Imports, damit jeder Teil der App sie ohne zirkuläre Abhängigkeit melden kann.
+// Small statistics for the debug area of the settings. Memory only, only for this session and this device:
+// last quota at myTischtennis, counters, the latest requests and the active live polls. Without further
+// imports so every part of the app can report to it without a circular dependency.
 
 export const MAX_RECENT_CALLS = 30;
 
@@ -20,7 +20,7 @@ export type DebugCall = {
 
 export type DebugQuota = {
   remaining: number;
-  // Sekunden bis zum Reset, wie vom Header gemeldet
+  // Seconds until the reset, as reported by the header
   resetSeconds?: number;
   raw: string;
   at: number;
@@ -89,12 +89,12 @@ export function useDebugStats() {
   return useSyncExternalStore(subscribeDebugStats, getDebugSnapshot, getDebugSnapshot);
 }
 
-/** Kontingent aus dem ratelimit Header einer myTischtennis Antwort ("r=12, t=900"). */
+/** Quota from the ratelimit header of a myTischtennis response ("r=12, t=900"). */
 export function recordQuota(raw: string, remaining: number, resetSeconds?: number) {
   update(() => ({ quota: { remaining, resetSeconds, raw, at: Date.now() } }));
 }
 
-/** Ein Abruf des Backends (ohne Query, die kann Namen enthalten). */
+/** A request to the backend (without query, which may contain names). */
 export function recordBackendRequest(call: { method: string; path: string; status: number | 'ERR'; durationMs: number }) {
   update((current) => ({
     backendRequests: current.backendRequests + 1,
@@ -102,7 +102,7 @@ export function recordBackendRequest(call: { method: string; path: string; statu
   }));
 }
 
-/** Ein Abruf des Geräts bei myTischtennis (Device Relay oder Login Daten). */
+/** A request of the device to myTischtennis (device relay or login data). */
 export function recordDeviceRequest(call: { method: string; url: string; status?: number | 'ERR'; durationMs?: number }) {
   let path = call.url;
 
@@ -125,7 +125,7 @@ export function recordDeviceRequest(call: { method: string; url: string; status?
   }));
 }
 
-/** fresh: frischer Treffer, stale: alter Stand geliefert (abgelaufen oder in einer Pause), load: es wurde geladen. */
+/** fresh: fresh hit, stale: old state delivered (expired or during a pause), load: it was loaded. */
 export function recordCacheEvent(kind: 'fresh' | 'stale' | 'load') {
   update((current) =>
       kind === 'fresh'
@@ -136,7 +136,7 @@ export function recordCacheEvent(kind: 'fresh' | 'stale' | 'load') {
   );
 }
 
-/** Wie viele Spiele die Hook Instanz `id` gerade live abfragt (0 entfernt sie). */
+/** How many matches the hook instance `id` is currently polling live (0 removes it). */
 export function setLiveActivity(id: string, count: number) {
   update((current) => {
     const live = { ...current.live };
@@ -151,7 +151,7 @@ export function setLiveActivity(id: string, count: number) {
   });
 }
 
-/** Setzt die Zähler zurück. Kontingent und aktive Live Abfragen bleiben, sie gehören zum laufenden Zustand. */
+/** Resets the counters. Quota and active live polls stay, they belong to the running state. */
 export function resetDebugStats() {
   update((current) => ({ ...emptySnapshot(current.live), quota: current.quota }));
 }

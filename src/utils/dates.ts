@@ -1,6 +1,6 @@
 import type { AppLanguage as Language } from '../i18n';
 
-// Akzeptiert ISO ("2026-10-18", auch mit Uhrzeit) und deutsches Format ("18.10.2026").
+// Accepts ISO ("2026-10-18", also with time) and German format ("18.10.2026").
 export function parseDateValue(value?: string | null): Date | undefined {
   if (!value) return undefined;
 
@@ -18,9 +18,8 @@ export function parseDateValue(value?: string | null): Date | undefined {
   return Number.isFinite(direct.getTime()) ? direct : undefined;
 }
 
-// Spieltermine kommen als UTC-Zeitstempel ("2026-10-26T19:00:00.000+00:00"). Ohne Umrechnung
-// wäre die Uhrzeit 1 bis 2 Stunden zu früh und spätabends sogar der Tag falsch.
-// Liefert Datum ("2026-10-26") und Uhrzeit ("20:00") in der lokalen Zeit des Geräts.
+// Match dates come as UTC timestamps ("2026-10-26T19:00:00.000+00:00"). Without conversion the time would be 1 to 2 hours too early and late in the evening even the day would be wrong.
+// Returns the date ("2026-10-26") and time ("20:00") in the local time of the device.
 export function splitLocalDateTime(value?: string | null): { date?: string; time?: string } {
   const raw = value?.trim();
   if (!raw) return {};
@@ -52,7 +51,7 @@ function localeFor(language: Language) {
   return language === 'de' ? 'de-DE' : 'en-GB';
 }
 
-// Für den Datumsblock links in Listen: "18" und "OKT"
+// For the date block on the left in lists: "18" and "OCT"
 export function getDayMonthParts(value: string | undefined, language: Language) {
   const date = parseDateValue(value);
   if (!date) return undefined;
@@ -85,7 +84,7 @@ export function formatMonthYear(date: Date, language: Language) {
   return date.toLocaleDateString(localeFor(language), { month: 'long', year: 'numeric' });
 }
 
-// Tischtennis-Saisons laufen von Juli bis Juni. Im Oktober 2026 ist also "26/27" aktuell.
+// Table tennis seasons run from July to June. In October 2026 "26/27" is therefore current.
 export function getCurrentSeason(now = new Date()) {
   const startYear = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
   const short = (year: number) => String(year % 100).padStart(2, '0');
@@ -97,4 +96,59 @@ export function getCurrentSeason(now = new Date()) {
 export function formatSeasonLong(season: string) {
   const match = season.replace(/--/g, '/').match(/^(\d{2})\/(\d{2})$/);
   return match ? `20${match[1]}/${match[2]}` : season.replace(/--/g, '/');
+}
+
+export function getCurrentBackendSeason() {
+  const now = new Date();
+  const fullYear = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const startYear = month >= 7 ? fullYear : fullYear - 1;
+  const endYear = startYear + 1;
+
+  return `${String(startYear).slice(-2)}--${String(endYear).slice(-2)}`;
+}
+
+export function getDefaultSeasonDateRange(season: string) {
+  const match = season.match(/^(\d{2})--(\d{2})$/);
+
+  if (!match) {
+    return {
+      dateStart: '',
+      dateEnd: '',
+    };
+  }
+
+  return {
+    dateStart: `20${match[1]}-07-01`,
+    dateEnd: `20${match[2]}-06-30`,
+  };
+}
+
+export function parseMatchDate(value?: string) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return undefined;
+
+  const isoMatch = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (isoMatch) {
+    return startOfDay(
+        new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])),
+    );
+  }
+
+  const germanMatch = raw.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
+  if (germanMatch) {
+    const year =
+        germanMatch[3].length === 2 ? 2000 + Number(germanMatch[3]) : Number(germanMatch[3]);
+
+    return startOfDay(new Date(year, Number(germanMatch[2]) - 1, Number(germanMatch[1])));
+  }
+
+  const fallback = new Date(raw);
+  return Number.isNaN(fallback.getTime()) ? undefined : startOfDay(fallback);
+}
+
+export function startOfDay(date: Date) {
+  const next = new Date(date);
+  next.setHours(0, 0, 0, 0);
+  return next;
 }

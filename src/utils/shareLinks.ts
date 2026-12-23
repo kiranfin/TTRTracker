@@ -1,21 +1,23 @@
 import { getApiBaseUrlForTarget } from '@/src/api/apiTarget';
 
-// Links zum Teilen. Sie zeigen auf eine kleine Seite des Backends (/s/...), die "In der App öffnen" anbietet und ohne
-// App zum Store führt. Das Backend fragt myTischtennis dafür nie ab: die Anzeige Daten (Name, TTR, Stand) stehen im Link
-// selbst. Die Felder sind die Kürzel der Seiten im Backend (src/pages/share.ts).
+// Links for sharing. They point to a small page of the backend (/s/...) that offers "Open in the app" and
+// leads to the store without the app. The backend never queries myTischtennis for this: the display data
+// (name, TTR, state) are in the link itself. The fields are the abbreviations of the pages in the backend
+// (src/pages/share.ts).
 
 export type ShareKind = 'player' | 'match' | 'club' | 'team';
 
 const KIND_PATHS: Record<ShareKind, string> = { player: 'p', match: 'm', club: 'c', team: 't' };
 
-// Das Backend lehnt längere Werte ab (200), kürzer bleibt der Link auch in Messengern handlich.
+// The backend rejects longer values (200), shorter keeps the link handy in messengers too.
 const MAX_VALUE_LENGTH = 150;
 
 type ShareFields = Record<string, string | number | null | undefined>;
 
 /**
- * Der Link zu einem Spieler, Spiel, Verein oder einer Mannschaft. Immer die Adresse des Servers, auch im Dev Build mit
- * lokalem Ziel (ein lokaler Link wäre für andere nutzlos). Ohne Serveradresse null, dann wird ohne Link geteilt.
+ * The link to a player, match, club or team. Always the address of the server, also in the dev build with a
+ * local target (a local link would be useless to others). Without a server address null, then it is shared
+ * without a link.
  */
 export function buildShareUrl(kind: ShareKind, id: string, fields: ShareFields = {}): string | null {
   const base = getApiBaseUrlForTarget('server')?.replace(/\/+$/, '');
@@ -31,7 +33,7 @@ export function buildShareUrl(kind: ShareKind, id: string, fields: ShareFields =
   return `${base}/s/${KIND_PATHS[kind]}/${encodeURIComponent(id)}${query ? `?${query}` : ''}`;
 }
 
-/** Hängt den Link als neue Zeile an die Nachricht, ohne Link bleibt sie wie sie ist. */
+/** Appends the link as a new line to the message, without a link it stays as it is. */
 export function withShareLink(message: string, url: string | null) {
   return url ? `${message}\n${url}` : message;
 }

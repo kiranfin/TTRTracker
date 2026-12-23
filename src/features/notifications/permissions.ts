@@ -27,7 +27,7 @@ export async function hasNotificationPermission() {
     return (await getNotificationPermission()) === 'granted';
 }
 
-// Fragt beim ersten Mal nach. Hat der Nutzer schon abgelehnt, zeigt Android und iOS den Dialog nicht mehr.
+// Asks the first time. If the user has already declined, Android and iOS no longer show the dialog.
 export async function requestNotificationPermission(): Promise<NotificationPermission> {
     if (!isNotificationsSupported) return 'denied';
 
@@ -44,7 +44,7 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
     }
 }
 
-// Hinweis mit Weg zu den Systemeinstellungen, falls die Berechtigung fehlt.
+// Hint with a way to the system settings if the permission is missing.
 export function showPermissionDeniedAlert(t: Translate) {
     appAlert(t('settings.notifPermissionTitle'), t('settings.notifPermissionBody'), [
         { text: t('settings.notifPermissionCancel'), style: 'cancel' },

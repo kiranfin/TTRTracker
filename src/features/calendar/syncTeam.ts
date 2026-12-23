@@ -6,8 +6,8 @@ import type { Translate } from '@/src/features/notifications/texts';
 import type { TeamScheduleMatch } from '@/src/features/team-details/types';
 import { buildMatchEvent, getMatchEventStart, type MatchEvent } from './event';
 
-// Der ganze Spielplan einer Mannschaft im eigenen Kalender "MyTTR Tracker". Die App merkt sich, welches Spiel zu
-// welchem Termin gehört, damit ein zweiter Lauf aktualisiert statt doppelt anlegt und eine Verlegung nachgezogen wird.
+// The whole schedule of a team in the own calendar "MyTTR Tracker". The app remembers which match belongs to
+// which event so a second run updates instead of creating duplicates and a reschedule is followed.
 
 const STORAGE_CALENDAR_ID = 'tttracker.calendar.id';
 const STORAGE_EVENTS = 'tttracker.calendar.events';
@@ -35,7 +35,7 @@ function writeTracked(tracked: TrackedEvents) {
   return AsyncStorage.setItem(STORAGE_EVENTS, JSON.stringify(tracked));
 }
 
-/** Fragt die Berechtigung an, falls nötig. */
+/** Asks for the permission if needed. */
 export async function ensureCalendarPermission(): Promise<PermissionState> {
   const current = await Calendar.getCalendarPermissionsAsync();
 
@@ -64,7 +64,10 @@ async function createCalendar(color: string): Promise<string> {
   });
 }
 
-/** Der eigene Kalender. Gespeicherte Nummer zuerst, dann ein Kalender gleichen Namens (nach Neuinstallation), sonst neu. */
+/**
+ * The own calendar. Stored id first, then a calendar of the same name (after a reinstall), otherwise a new
+ * one.
+ */
 async function getOrCreateCalendar(color: string): Promise<string> {
   const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
   const stored = await AsyncStorage.getItem(STORAGE_CALENDAR_ID);
@@ -102,13 +105,13 @@ async function deleteEvent(eventId: string) {
   try {
     await Calendar.deleteEventAsync(eventId);
   } catch {
-    // Wurde der Termin schon im Kalender gelöscht, ist das Ziel erreicht
+    // If the event was already deleted in the calendar, the goal is reached
   }
 }
 
 export type TeamRef = { teamId: string; teamName: string };
 
-/** Ein Spiel, das noch bevorsteht und eine Nummer hat (nur dafür gibt es einen Termin). */
+/** A match that is still ahead and has a number (only for that there is an event). */
 function isSyncable(match: TeamScheduleMatch, now: number) {
   if (!match.id || match.status === 'free' || match.status === 'completed') return false;
 
@@ -121,7 +124,7 @@ export function countSyncableMatches(matches: TeamScheduleMatch[], now = Date.no
   return matches.filter((match) => isSyncable(match, now)).length;
 }
 
-/** Sind für diese Mannschaft Termine eingetragen? */
+/** Are there events entered for this team? */
 export async function hasTeamSchedule(teamId: string) {
   const tracked = await readTracked();
 
@@ -129,8 +132,8 @@ export async function hasTeamSchedule(teamId: string) {
 }
 
 /**
- * Trägt alle kommenden Spiele der Mannschaft ein oder aktualisiert sie. Spiele, die nicht mehr im Spielplan stehen,
- * verschwinden aus dem Kalender. Wirft einen Fehler, wenn der Kalender nicht erreichbar ist.
+ * Adds all upcoming matches of the team or updates them. Matches that are no longer in the schedule disappear
+ * from the calendar. Throws an error if the calendar is not reachable.
  */
 export async function syncTeamSchedule(team: TeamRef, matches: TeamScheduleMatch[], t: Translate, color: string): Promise<SyncResult> {
   const now = Date.now();
@@ -175,7 +178,7 @@ export async function syncTeamSchedule(team: TeamRef, matches: TeamScheduleMatch
     tracked[meetingId].date = match.date ?? '';
   }
 
-  // Termine dieser Mannschaft, die nicht mehr im Spielplan stehen (nur kommende, vergangene bleiben als Erinnerung)
+  // Events of this team that are no longer in the schedule (upcoming only, past ones stay as a memory)
   const day = new Date(now);
   const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
 
@@ -192,7 +195,7 @@ export async function syncTeamSchedule(team: TeamRef, matches: TeamScheduleMatch
   return result;
 }
 
-/** Löscht alle Termine der Mannschaft aus dem Kalender. Gibt die Zahl zurück. */
+/** Deletes all events of the team from the calendar. Returns the count. */
 export async function removeTeamSchedule(teamId: string): Promise<number> {
   const tracked = await readTracked();
   let removed = 0;
@@ -211,8 +214,8 @@ export async function removeTeamSchedule(teamId: string): Promise<number> {
 }
 
 /**
- * Zieht den Termin eines verlegten Spiels nach, wenn das Spiel eingetragen ist. Ohne Eintrag oder ohne Berechtigung
- * passiert nichts, Fehler bleiben stumm (die Verlegung wird trotzdem gemeldet).
+ * Follows the event of a rescheduled match if the match is entered. Without an entry or without permission
+ * nothing happens, errors stay silent (the reschedule is reported anyway).
  */
 export async function updateCalendarEventIfTracked(match: { id?: string; date?: string; time?: string; endTime?: string }) {
   try {
@@ -223,7 +226,7 @@ export async function updateCalendarEventIfTracked(match: { id?: string; date?: 
 
     if (!entry) return;
 
-    // Hier nie nach der Berechtigung fragen: im Hintergrund gibt es keinen Dialog
+    // Never ask for the permission here: there is no dialog in the background
     if (!(await Calendar.getCalendarPermissionsAsync()).granted) return;
 
     const start = getMatchEventStart(match);

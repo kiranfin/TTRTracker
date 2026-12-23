@@ -4,8 +4,8 @@ import type { PlayerLookup } from '@/src/api/tttracker';
 
 export type MePlayerLookup = { nuid: string; lookup: PlayerLookup };
 
-// Spieler und Verein aus dem Ich Profil, so wie das Backend sie zum Finden der Vereinsliste braucht.
-// null, wenn kein Profil gespeichert ist oder weder Verein noch Name bekannt sind.
+// Player and club from the me-profile, as the backend needs them to find the club list.
+// null if no profile is stored or neither club nor name is known.
 export async function getMePlayerLookup(): Promise<MePlayerLookup | null> {
   const [nuid, club, name] = await Promise.all([getMePlayerNuid(), getMeClub(), getMePlayerName()]);
 

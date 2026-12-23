@@ -1,9 +1,10 @@
+import { asRecord } from '@/src/utils/guards';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SETTINGS_KEY = 'tttracker.notifications.settings';
 const STATE_KEY = 'tttracker.notifications.state';
 
-// start: zum Spielbeginn (mit der Aktion "Live verfolgen").
+// start: at the start of the match (with the action "Follow live").
 export type ReminderLead = 'dayBefore18' | 'hours3' | 'hours1' | 'start';
 
 export type NotificationSettings = {
@@ -11,31 +12,32 @@ export type NotificationSettings = {
     matchReminder: boolean;
     qttr: boolean;
     matchMoved: boolean;
-    // Endergebnis der gewählten Mannschaften
+    // Final result of the chosen teams
     matchResult: boolean;
-    // Mehrere Zeitpunkte möglich, z. B. am Vortag und zum Spielbeginn. Nie leer.
+    // Several times possible, e.g. the day before and at the start. Never empty.
     reminderLeads: ReminderLead[];
-    // Mannschaften des eigenen Vereins (teamId), für die Erinnerung und Verlegung gelten.
+    // Teams of the own club (teamId) the reminder and reschedule apply to.
     teamIds: string[];
-    // Mannschaften, die als Favorit gemerkt sind (teamId), für Erinnerung, Verlegung und Endergebnis.
+    // Teams that are saved as favorites (teamId), for reminder, reschedule and final result.
     favoriteTeamIds: string[];
 };
 
-// Eigene Baseline für die Hintergrundchecks. Die Snapshots der Startseite taugen dafür nicht, weil sie bei jedem
-// Abruf im Vordergrund überschrieben werden.
+// Own baseline for the background checks. The home screen snapshots are no good for this because they are
+// overwritten on every fetch in the foreground.
 export type NotificationState = {
     lastTtr?: number;
     lastTtrCheckDay?: string;
     lastQttr?: number;
     lastQttrPeriod?: string;
     lastQttrCheckDay?: string;
-    // Meeting ID zu Datum (mit Uhrzeit). null heißt: noch keine Baseline, der nächste Lauf legt sie nur an.
+    // Meeting ID to date (with time). null means: no baseline yet, the next run only creates it.
     knownMeetings: Record<string, string> | null;
     reminderIds: string[];
     sessionExpiredNotified: boolean;
-    // ISO Zeitpunkt, ab dem Endergebnisse gemeldet werden. null heißt: noch keine Baseline, der nächste Lauf legt sie nur an.
+    // ISO time from which final results are reported. null means: no baseline yet, the next run only creates
+    // it.
     resultBaseline: string | null;
-    // Begegnungen, deren Endergebnis schon gemeldet (oder bewusst übergangen) wurde, höchstens die letzten 200.
+    // Meetings whose final result was already reported (or skipped on purpose), at most the last 200.
     notifiedResults: string[];
 };
 
@@ -64,19 +66,15 @@ function isReminderLead(value: unknown): value is ReminderLead {
     return REMINDER_LEADS.includes(value as ReminderLead);
 }
 
-// Früher gab es nur einen Zeitpunkt (reminderLead). Der wird zur Liste mit einem Eintrag.
+// Formerly there was only one time (reminderLead). It becomes a list with one entry.
 function readReminderLeads(stored: Record<string, unknown>): ReminderLead[] {
     const list = Array.isArray(stored.reminderLeads) ? stored.reminderLeads.filter(isReminderLead) : [];
     const leads = list.length > 0 ? list : isReminderLead(stored.reminderLead) ? [stored.reminderLead] : [];
 
-    // Feste Reihenfolge und keine Doppelten
+    // Fixed order and no duplicates
     const sorted = REMINDER_LEADS.filter((lead) => leads.includes(lead));
 
     return sorted.length > 0 ? sorted : DEFAULT_NOTIFICATION_SETTINGS.reminderLeads;
-}
-
-function asRecord(value: unknown): Record<string, unknown> {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function asStringArray(value: unknown) {
@@ -155,8 +153,8 @@ export async function getNotificationState(): Promise<NotificationState> {
     };
 }
 
-// Liest beim Schreiben neu und ändert nur die genannten Felder, damit sich Vordergrund und Hintergrundlauf
-// nicht gegenseitig mit altem Stand überschreiben. Ein Feld mit undefined wird gelöscht.
+// Rereads when writing and only changes the named fields so foreground and background run do not overwrite
+// each other with an old state. A field with undefined is deleted.
 export async function updateNotificationState(patch: Partial<NotificationState>): Promise<NotificationState> {
     const next = { ...DEFAULT_NOTIFICATION_STATE, ...(await getNotificationState()), ...patch };
 

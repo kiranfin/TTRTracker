@@ -2,11 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TTR_GOAL_KEY = 'tttracker.ttrGoal';
 
-// Sinnvolle Grenzen für einen TTR Wert, alles andere ist ein Tippfehler.
+// Sensible limits for a TTR value, anything else is a typo.
 export const TTR_GOAL_MIN = 500;
 export const TTR_GOAL_MAX = 3000;
 
-/** Das TTR Ziel des Nutzers (ganze Zahl), null wenn keins gesetzt ist. */
+/** The TTR goal of the user (integer), null if none is set. */
 export async function getTtrGoal(): Promise<number | null> {
   try {
     const stored = await AsyncStorage.getItem(TTR_GOAL_KEY);
@@ -26,7 +26,7 @@ export async function setTtrGoal(goal: number | null): Promise<void> {
   }
 }
 
-/** Eingabe aus dem Textfeld als Ziel, null wenn sie keine gültige Zahl ist. */
+/** Input from the text field as a goal, null if it is not a valid number. */
 export function parseTtrGoal(input: string): number | null {
   const value = Number(input.trim().replace(',', '.'));
 
