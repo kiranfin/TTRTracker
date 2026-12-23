@@ -16,12 +16,13 @@ data). Never add other direct myTischtennis calls.
 - Install: `npm install` (run it after every pull that changes `package.json`; missing
   packages show up as dozens of typecheck and lint errors)
 - Run: `npx expo start` (dev client: `npm run android` / `npm run ios`)
-- Typecheck: `npx tsc --noEmit` (route types in `.expo/types` regenerate on `npx expo start`)
+- Typecheck: `npm run typecheck` (route types in `.expo/types` regenerate on `npx expo start`)
 - Lint: `npm run lint` (ESLint, `eslint-config-expo`)
 - Unit and component tests: `npm test` (Jest via `jest-expo` + React Native Testing Library,
-  tests next to the code as `*.test.ts(x)`)
+  tests next to the code as `*.test.ts(x)`); CI runs `npm run test:ci`
 - UI / e2e tests: none yet
-- Builds: EAS (`eas.json`): `development`, `preview`, `production` profiles.
+- Builds: the released APK comes from the GitHub release workflow (below). EAS (`eas.json`) keeps the
+  `development`, `preview` and `production` profiles.
 
 ## Environment
 
@@ -57,6 +58,16 @@ data). Never add other direct myTischtennis calls.
   `INVALID_TOKEN`, ...) via `ApiError.code`, with a human message.
 - Backend responses are loosely shaped: reuse the normalizers instead of assuming shapes.
 
+## GitHub workflows
+
+- CI: `.github/workflows/ci.yml` runs typecheck, lint and all tests on every push to `main` /
+  `dev` and on pull requests. A new check is added there too.
+- Releases: `.github/workflows/release.yml` builds an arm64 APK on every push to `main` and
+  publishes it as a GitHub release tagged `v<version>` (`-2`, `-3` if the tag exists), so the
+  version has to be right before a merge to `main`. It is signed with the debug key of the Expo
+  template, like the builds installed so far. A new required build variable (`EXPO_PUBLIC_*`)
+  has to be added to the workflow (`env` and "Check the secrets") and to the repository secrets.
+
 ## Language
 
 - All planning, plans, markdown files, code comments, documentation, commit messages and
@@ -86,8 +97,10 @@ Semantic versioning `MAJOR.MINOR.PATCH`, independent of the backend. The app is 
 (1.x). Version lives in: `package.json` `version`, `package-lock.json` (top-level `version`
 and `packages[""].version`), `expo.version` in `app.config.js`, and the newest entry in
 `src/features/changelog/data.ts`. Keep all four in sync (use
-`npm version <x.y.z> --no-git-tag-version`, edit the other two by hand). Build numbers are
-managed by EAS (`appVersionSource: remote`, `autoIncrement`): do not set them manually.
+`npm version <x.y.z> --no-git-tag-version`, edit the other two by hand; in `app.config.js` it is
+the `VERSION` constant). The Android version code is derived from it (1.1.1 is 1001001), so never
+set it by hand. EAS builds still use their own remote build numbers (`appVersionSource: remote`),
+which are lower, so an EAS APK cannot be installed over a released one.
 Git tags may lag behind; the version files + changelog are the source of truth.
 
 The in-app changelog `src/features/changelog/data.ts` is the changelog: it records which

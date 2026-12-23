@@ -8,6 +8,7 @@
 - [Environment Variables](#environment-variables)
 - [Local Development Setup](#local-development-setup)
 - [Running the App](#running-the-app)
+- [GitHub Workflows](#github-workflows)
 
 ---
 ### ⚠️ Disclaimer ⚠️
@@ -187,3 +188,26 @@ eas env:create \
    ```bash
    eas build --platform android --profile production
    ```
+
+## GitHub Workflows
+
+### CI (`.github/workflows/ci.yml`)
+
+Runs on every push to `main` and `dev`, on pull requests and on demand. It runs `npm run typecheck`, `npm run lint` and `npm run test:ci`.
+
+### Release (`.github/workflows/release.yml`)
+
+Runs on every push or merge to `main`. It builds an APK for arm64 phones (Expo prebuild and Gradle) and publishes it as a GitHub release.
+
+- The tag is `v<version>`. If it exists already, the next one is `v<version>-2`, then `-3`.
+- The release notes are the commit subjects since the last tag. Versions below 1.0.0 are marked as pre-releases.
+- The Android version code is derived from the version (1.1.1 is 1001001).
+- The APK is signed with the debug key of the Expo template, so it updates earlier local release builds. That key is public: fine for installing by hand, not for Google Play.
+
+It needs one repository secret and stops early without it. The value ends up readable in the APK.
+
+```bash
+gh secret set EXPO_PUBLIC_API_BASE_URL
+```
+
+A local `android/` folder that was generated earlier still has the old version code. Run `npx expo prebuild --platform android` once before the next local release build.
