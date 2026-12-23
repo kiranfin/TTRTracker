@@ -4,8 +4,8 @@ import { clearReminders } from './checks/matches';
 import { runChecks } from './runChecks';
 
 /**
- * Nach jeder Änderung der Schalter: Task anmelden bzw. abmelden und sofort einmal prüfen. So steht die Baseline
- * gleich und die Erinnerungen sind neu geplant. Fehler bleiben stumm.
+ * After every change of the switches: register or unregister the task and check once right away. That way the
+ * baseline is set immediately and the reminders are rescheduled. Errors stay silent.
  */
 export async function applyNotificationSettings(settings?: NotificationSettings) {
     const current = settings ?? (await getNotificationSettings());
@@ -15,7 +15,7 @@ export async function applyNotificationSettings(settings?: NotificationSettings)
     if (hasAnyNotificationEnabled(current)) {
         await runChecks({ force: true });
     } else {
-        // Alles aus: die Checks laufen nicht mehr, also die geplanten Erinnerungen hier löschen.
+        // All off: the checks no longer run, so delete the scheduled reminders here.
         await clearReminders();
     }
 }

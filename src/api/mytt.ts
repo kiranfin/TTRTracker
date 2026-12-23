@@ -10,7 +10,7 @@ export function getMyttStatus() {
     );
 }
 
-// Der Cookie liegt nur noch auf dem Gerät. Ein Altbestand auf dem Server wird gelöscht.
+// The cookie only lives on the device now. Legacy data on the server is deleted.
 export function deleteMyttCookie() {
     return apiDelete<{ ok: true }>(
         '/api/me/mytt/cookie',
@@ -50,8 +50,8 @@ export function revokeMyttGrant(grantId: string) {
 }
 
 /**
- * Lädt den zuletzt vom Gerät geholten Stand hoch, damit Empfänger einer Freigabe ihn sehen. `data` ist
- * die rohe Antwort von myTischtennis. Der Server prüft sie gegen seine Schemas.
+ * Uploads the state last fetched by the device so recipients of a grant can see it. `data` is the raw
+ * response of myTischtennis. The server checks it against its schemas.
  */
 export function uploadMyttSnapshot(body: {
     nuid: string;

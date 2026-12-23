@@ -10,17 +10,15 @@ import { getRankingFreshness } from '../utils';
 
 const PLACEMENT_PATH = '/api/rankings/andro/placement';
 
-// "Meine Platzierung": der Ausschnitt um den eigenen Platz in der deutschen Rangliste. Er folgt nur dem
-// Geschlechtsfilter. Der eigene Platz kommt aus der Vereinsliste, die meist schon im Cache liegt.
+// "My placement": the section around the own place in the German ranking. It only follows the gender filter. The own place comes from the club list, which is usually already in the cache.
 //
-// Mit `focus` (Profil eines anderen Spielers) gilt der Ausschnitt diesem Spieler. `hasMe` meint dann trotzdem das
-// Ich Profil, weil die Tabelle daran die eigene Zeile erkennt.
+// With `focus` (profile of another player) the section applies to that player. `hasMe` still means the me-profile then, because the table recognizes the own row by it.
 export function useAndroPlacement(gender: AndroGender, focus?: MePlayerLookup | null) {
   const { t } = useI18n();
 
   const [response, setResponse] = useState<AndroPlacementResponse | null>(null);
   const [meNuid, setMeNuid] = useState<string | null>(null);
-  // undefined: noch nicht geprüft, false: kein Ich Profil
+  // undefined: not checked yet, false: no me-profile
   const [hasMe, setHasMe] = useState<boolean | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +63,7 @@ export function useAndroPlacement(gender: AndroGender, focus?: MePlayerLookup | 
     load(true).catch(() => undefined);
   });
 
-  // Für das Ziehen zum Aktualisieren: Zwischenspeicher leeren und still neu laden.
+  // For pull to refresh: empty the cache and reload quietly.
   const refresh = useCallback(async () => {
     await invalidateApiCache(PLACEMENT_PATH);
     await load(true);

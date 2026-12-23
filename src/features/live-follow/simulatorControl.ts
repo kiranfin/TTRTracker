@@ -17,14 +17,14 @@ import {
 } from './simulator';
 import { getFollows } from './storage';
 
-// Was das Debug Sheet mit der Simulation macht: starten (über denselben Weg wie echtes Verfolgen, also mit Rechten,
-// Kanälen und Watchdog), beenden und Störungen einspielen.
+// What the debug sheet does with the simulation: start (through the same way as real following, so with
+// permissions, channels and watchdog), stop and inject faults.
 
 export type StartSimulationOptions = {
   // Dauer eines Spiels in Millisekunden (10 000 schnell, 60 000 echt)
   gameMs: number;
   outcome: SimOutcome;
-  // Zeit bis zum Beginn, 0 für sofort
+  // Time until the start, 0 for immediately
   delayMs: number;
 };
 
@@ -34,11 +34,11 @@ async function clearWidgetSim() {
 
     if (await isWidgetPlaced()) await refreshWidgets();
   } catch {
-    // Widgets sind eine Zugabe.
+    // Widgets are a bonus.
   }
 }
 
-/** Beendet die laufende Simulation (Benachrichtigung, Eintrag in der Liste, Zustand, Störung, Anzeige im Widget). */
+/** Ends the running simulation (notification, entry in the list, state, fault, display in the widget). */
 export async function stopSimulation() {
   const sim = await readSimulation();
   const follows = await getFollows();
@@ -53,7 +53,7 @@ export async function stopSimulation() {
   await clearWidgetSim();
 }
 
-/** Startet eine neue Simulation. Eine laufende wird vorher beendet (es gibt höchstens eine). */
+/** Starts a new simulation. A running one is ended first (there is at most one). */
 export async function startSimulation(options: StartSimulationOptions): Promise<{ result: StartFollowResult; sim: Simulation }> {
   await stopSimulation();
 
@@ -75,7 +75,7 @@ export async function startSimulation(options: StartSimulationOptions): Promise<
   return { result, sim };
 }
 
-/** Spielt eine Störung für zwei Minuten ein. Dieselbe Störung noch einmal angetippt nimmt sie wieder weg. */
+/** Injects a fault for two minutes. Tapping the same fault again removes it. */
 export async function toggleSimFault(kind: SimFaultKind) {
   const current = await readSimFault();
 

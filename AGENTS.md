@@ -16,12 +16,13 @@ data). Never add other direct myTischtennis calls.
 - Install: `npm install` (run it after every pull that changes `package.json`; missing
   packages show up as dozens of typecheck and lint errors)
 - Run: `npx expo start` (dev client: `npm run android` / `npm run ios`)
-- Typecheck: `npx tsc --noEmit` (route types in `.expo/types` regenerate on `npx expo start`)
+- Typecheck: `npm run typecheck` (route types in `.expo/types` regenerate on `npx expo start`)
 - Lint: `npm run lint` (ESLint, `eslint-config-expo`)
 - Unit and component tests: `npm test` (Jest via `jest-expo` + React Native Testing Library,
-  tests next to the code as `*.test.ts(x)`)
+  tests next to the code as `*.test.ts(x)`); CI runs `npm run test:ci`
 - UI / e2e tests: none yet
-- Builds: EAS (`eas.json`): `development`, `preview`, `production` profiles.
+- Builds: the released APK comes from the GitHub release workflow (below). EAS (`eas.json`) keeps the
+  `development`, `preview` and `production` profiles.
 
 ## Environment
 
@@ -40,12 +41,14 @@ data). Never add other direct myTischtennis calls.
 - `src/features/<feature>/`: the real work, one folder per feature, typically with
   `components/`, `hooks/`, `styles.ts`, `types.ts`, `utils.ts`.
 - `src/api/`: network layer. `client.ts` (fetch wrapper, `ApiError`, auth header),
-  `tttracker.ts` (`ttApi.*` typed endpoint helpers, normalizers `findFirstArray`,
-  `normalizeList`), `auth.ts`, `mytt.ts`, `responseCache.ts`. Add endpoints here, never inline.
+  `tttracker/` (`ttApi.*` typed endpoint helpers, one file per area: player, club, league,
+  meeting, team), `auth.ts`, `mytt.ts`, `responseCache/` (stale-while-revalidate cache for GET
+  responses). Add endpoints here, never inline. Response normalizers (`findFirstArray`,
+  `normalizeList`, ...) live in `src/utils/normalizers/`.
 - `src/components/`: shared UI components (the component library). `src/theme/`: tokens
   and `ThemeProvider`.
-- `src/i18n/` (de/en, German default), `src/storage/`, `src/types/tttracker.ts`,
-  `src/utils/`.
+- `src/i18n/` (de/en, German default), `src/storage/`, `src/types/tttracker/`,
+  `src/utils/` (`teamKey.ts` holds the one shared team key normalizer, `guards.ts`, `rowValues.ts`, `ttrHistory.ts` and `dates.ts` the shared row and date helpers: reuse them instead of writing a local copy).
 - Path alias `@/*` maps to the project root.
 
 ## Conventions
@@ -54,6 +57,16 @@ data). Never add other direct myTischtennis calls.
 - Handle backend error codes (`RATE_LIMITED`, `MYTT_ACCOUNT_REQUIRED`, `MYTT_AUTH_EXPIRED`,
   `INVALID_TOKEN`, ...) via `ApiError.code`, with a human message.
 - Backend responses are loosely shaped: reuse the normalizers instead of assuming shapes.
+
+## GitHub workflows
+
+- CI: `.github/workflows/ci.yml` runs typecheck, lint and all tests on every push to `main` /
+  `dev` and on pull requests. A new check is added there too.
+- Releases: `.github/workflows/release.yml` builds an arm64 APK on every push to `main` and
+  publishes it as a GitHub release tagged `v<version>` (`-2`, `-3` if the tag exists), so the
+  version has to be right before a merge to `main`. It is signed with the debug key of the Expo
+  template, like the builds installed so far. A new required build variable (`EXPO_PUBLIC_*`)
+  has to be added to the workflow (`env` and "Check the secrets") and to the repository secrets.
 
 ## Language
 
@@ -84,8 +97,10 @@ Semantic versioning `MAJOR.MINOR.PATCH`, independent of the backend. The app is 
 (1.x). Version lives in: `package.json` `version`, `package-lock.json` (top-level `version`
 and `packages[""].version`), `expo.version` in `app.config.js`, and the newest entry in
 `src/features/changelog/data.ts`. Keep all four in sync (use
-`npm version <x.y.z> --no-git-tag-version`, edit the other two by hand). Build numbers are
-managed by EAS (`appVersionSource: remote`, `autoIncrement`): do not set them manually.
+`npm version <x.y.z> --no-git-tag-version`, edit the other two by hand; in `app.config.js` it is
+the `VERSION` constant). The Android version code is derived from it (1.1.1 is 1001001), so never
+set it by hand. EAS builds still use their own remote build numbers (`appVersionSource: remote`),
+which are lower, so an EAS APK cannot be installed over a released one.
 Git tags may lag behind; the version files + changelog are the source of truth.
 
 The in-app changelog `src/features/changelog/data.ts` is the changelog: it records which
@@ -110,9 +125,19 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
 
 - **Clean code**: clear names, single responsibility, small units. Guideline: files under
   ~300 lines, functions under ~40 lines, components with one job. Split before they grow.
-  Large files (`club-details/utils.ts`, `settings/hooks/useSettings.ts`,
-  `team-details/utils.ts`, `player-details/hooks/usePlayerDetails.ts`, `app/(tabs)/settings.tsx`)
-  get split when you work in them.
+  A module that outgrows that becomes a folder `x/` with an `index.ts` that re-exports the
+  public names, so import paths stay unchanged (done for the `utils` of club, team, home,
+  league and player details, `api/tttracker`, `api/responseCache`, `types/tttracker`,
+  `utils/normalizers`, the notification match checks, the widget and live follow state
+  modules and the widget preview samples). Big screen hooks are composers of small section
+  hooks (`useSettings`, `usePlayerDetails`, `useHome`, `useClubDetails`, `useMatchDetails`
+  each call hooks like `useAppearanceSettings`, `usePlayerEventList`, `useHomeMe`,
+  `useClubSchedule`, `useMeetingLive` and return the same object as before); big widget
+  components pick a variant from a folder (`nextMatch/`, `combo/`). Only the i18n
+  dictionaries (`de.ts`, `en.ts`) are still above the guideline: they are flat key lists, keep
+  them whole. Split other files when you work in them.
+- **Comments**: English only. German text only appears in i18n dictionaries, UI strings and
+  quoted data.
 - **No dead code**: no unused files, exports, imports, variables, dependencies, feature flags
   or commented-out code. When you replace something, delete the old version.
 - **Types**: TypeScript `strict`, no `any`, no non-null assertions without reason.
@@ -166,6 +191,7 @@ Mention the result in the answer ("Version: 1.0.3 (new)" or "Version: 1.0.2 (unc
   `usePressTransition` eases a pressed control.
 - Base library: none; components are custom on React Native primitives (Pressable, Text,
   View, reanimated). Screens import shared UI from `src/components/`, never re-create it.
+  Loading indicators use `Spinner`, never a raw `ActivityIndicator`.
 - Design skills: before handing back UI work, follow Impeccable (audit, then typeset /
   layout / polish), Baseline UI, Web Design Guidelines and a screenshot check at phone size.
   They are not installed: follow their process manually (see the `/appinit` skill's

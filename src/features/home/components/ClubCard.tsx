@@ -1,3 +1,4 @@
+import { normalizeTeamKey } from '@/src/utils/teamKey';
 import { openMatch } from '@/src/features/match-details/navigation';
 import { Text, View } from 'react-native';
 import { Banner } from '@/src/components/Banner';
@@ -25,17 +26,13 @@ function getOpenMatchHandler(match: HomeClubMatch) {
   return () => openMatch(match);
 }
 
-function normalizeName(value?: string | null) {
-  return (value ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
 // Home or away by the saved club name; undefined when unclear.
 function getHomeSide(match: HomeClubMatch, clubName?: string | null) {
-  const club = normalizeName(clubName);
+  const club = normalizeTeamKey(clubName);
   if (club.length < 3) return undefined;
 
-  const home = normalizeName(match.homeTeam).includes(club);
-  const away = normalizeName(match.awayTeam).includes(club);
+  const home = normalizeTeamKey(match.homeTeam).includes(club);
+  const away = normalizeTeamKey(match.awayTeam).includes(club);
 
   if (home === away) return undefined;
   return home;

@@ -1,17 +1,14 @@
-// Abruf ohne JS Timer, für alles, was im Hintergrund laufen muss (Live Verfolgen).
+// Fetch without JS timers, for everything that must run in the background (live follow).
 //
-// Das fetch von React Native (whatwg-fetch) liefert jede Antwort und jeden Fehler über setTimeout(0) aus. One UI
-// pausiert die Timer von React Native im Hintergrund (sie hängen am Choreographer), dann bleibt jeder fetch liegen,
-// bis die App wieder im Vordergrund ist. XMLHttpRequest selbst meldet sich über Events des nativen Netzwerkmoduls,
-// das Zeitlimit läuft nativ (OkHttp). So kommt die Antwort auch an, solange die App im Hintergrund ist.
+// The fetch of React Native (whatwg-fetch) delivers every response and every error through setTimeout(0). One UI pauses the timers of React Native in the background (they hang on the Choreographer), then every fetch stays pending until the app is in the foreground again. XMLHttpRequest itself reports through events of the native network module, and the timeout runs natively (OkHttp). So the response also arrives while the app is in the background.
 
-/** Antwort von xhrFetch, in der Form eines fetch Response (nur das Nötige). */
+/** Response of xhrFetch, in the shape of a fetch Response (only what is needed). */
 export type FetchLikeResponse = {
   ok: boolean;
   status: number;
   headers: { get(name: string): string | null };
   text(): Promise<string>;
-  // Adresse nach Weiterleitungen (nur xhrFetch)
+  // Address after redirects (xhrFetch only)
   url?: string;
 };
 

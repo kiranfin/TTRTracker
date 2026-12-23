@@ -1,3 +1,4 @@
+import { normalizeTeamKey } from '@/src/utils/teamKey';
 import { ttApi } from '@/src/api/tttracker';
 import { isSimId, SIM_AWAY_TEAM, SIM_HOME_TEAM } from '@/src/features/live-follow/simulator';
 import type { HomeClubMatch } from '@/src/features/home/types';
@@ -19,13 +20,13 @@ import {
   type WidgetSnapshot,
 } from './snapshot';
 
-// So viele nächste Spiele hält der Stand (das große Widget zeigt eins groß und drei als Liste)
+// This many next matches the state holds (the large widget shows one big and three as a list)
 const NEXT_MATCH_COUNT = 4;
 
-// Die Stellen, an denen die App Werte für die Widgets meldet. Alle ohne eigenen Abruf: sie geben weiter, was die
-// Startseite, die Checks und der Hintergrundtask ohnehin geladen haben.
+// The places where the app reports values for the widgets. All without an own fetch: they pass on what the
+// home screen, the checks and the background task loaded anyway.
 
-// Kein Spieler gewählt: die Werte des Spielers verschwinden aus dem Widget.
+// No player chosen: the values of the player disappear from the widget.
 const CLEARED_ME: Partial<WidgetSnapshot> = {
   nuid: undefined,
   name: undefined,
@@ -42,7 +43,7 @@ const CLEARED_ME: Partial<WidgetSnapshot> = {
   meAt: undefined,
 };
 
-/** Werte des Spielers. `asOf` ist der Zeitpunkt des Stands, bei einem gespeicherten Stand also nicht jetzt. */
+/** Values of the player. `asOf` is the time of the state, so with a stored state not now. */
 export function publishMe(
   history: NormalizedPlayerTtrHistory,
   apiData: Record<string, unknown> | null,
@@ -52,8 +53,9 @@ export function publishMe(
 }
 
 /**
- * Nur der öffentliche Wert (keine Verbindung zu myTischtennis). Hatte das Widget schon Werte aus dem Verlauf, bleiben
- * sie als letzter Stand stehen und das Widget bittet, myTischtennis neu zu verbinden. Sonst zeigt es den öffentlichen Wert.
+ * Only the public value (no connection to myTischtennis). If the widget already had values from the history,
+ * they stay as the last state and the widget asks to reconnect myTischtennis. Otherwise it shows the public
+ * value.
  */
 export async function publishPublicRating(history: NormalizedPlayerTtrHistory, asOf?: number) {
   const current = await readWidgetSnapshot();
@@ -71,13 +73,9 @@ export function publishNoPlayer() {
   return publishWidgetData(CLEARED_ME);
 }
 
-/** Die Verbindung zu myTischtennis ist abgelaufen: die letzten Werte bleiben, das Widget weist darauf hin. */
+/** The connection to myTischtennis has expired: the last values stay, the widget points that out. */
 export function publishNeedsLogin() {
   return publishWidgetData({ needsLogin: true });
-}
-
-function normalizeName(value: string) {
-  return value.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 function toRank(value: string | undefined) {
@@ -87,8 +85,8 @@ function toRank(value: string | undefined) {
 }
 
 /**
- * Tabellenplätze ohne Abruf: der eigene aus der Mannschaftsliste des Vereins (steht dort schon), der des Gegners nur,
- * wenn seine Tabelle schon auf dem Gerät liegt. Was fehlt, bleibt weg, das Widget lässt den Platz dann aus.
+ * Table places without a fetch: the own one from the team list of the club (already there), the opponent's
+ * only if their table is already on the device. What is missing stays out, the widget then omits the place.
  */
 async function addRanks(list: WidgetNextMatch[], matches: HomeClubMatch[], club: Pick<MeClub, 'organization' | 'clubNumber'>) {
   let teams: ClubTeam[] = [];
@@ -112,15 +110,15 @@ async function addRanks(list: WidgetNextMatch[], matches: HomeClubMatch[], club:
       const ownTeam = teams.find(
         (team) =>
           (team.teamId && (team.teamId === source.homeTeamId || team.teamId === source.awayTeamId)) ||
-          normalizeName(team.teamName) === normalizeName(source.homeTeam) ||
-          normalizeName(team.teamName) === normalizeName(source.awayTeam),
+          normalizeTeamKey(team.teamName) === normalizeTeamKey(source.homeTeam) ||
+          normalizeTeamKey(team.teamName) === normalizeTeamKey(source.awayTeam),
       );
 
       if (!ownTeam) return item;
 
       const ownIsHome = ownTeam.teamId
         ? ownTeam.teamId === source.homeTeamId
-        : normalizeName(ownTeam.teamName) === normalizeName(source.homeTeam);
+        : normalizeTeamKey(ownTeam.teamName) === normalizeTeamKey(source.homeTeam);
       const ownRank = toRank(ownTeam.tableRank);
       const otherTeamId = ownIsHome ? source.awayTeamId : source.homeTeamId;
       const otherName = ownIsHome ? source.awayTeam : source.homeTeam;
@@ -136,12 +134,12 @@ async function addRanks(list: WidgetNextMatch[], matches: HomeClubMatch[], club:
             'gesamt',
           );
           const row = table
-            ? normalizeTable(table).find((entry) => (otherTeamId && entry.id === otherTeamId) || normalizeName(entry.teamName) === normalizeName(otherName))
+            ? normalizeTable(table).find((entry) => (otherTeamId && entry.id === otherTeamId) || normalizeTeamKey(entry.teamName) === normalizeTeamKey(otherName))
             : undefined;
 
           otherRank = toRank(row?.position);
         } catch {
-          // Ohne gespeicherte Tabelle bleibt der Platz des Gegners weg.
+          // Without a stored table the place of the opponent stays out.
         }
       }
 
@@ -154,7 +152,7 @@ async function addRanks(list: WidgetNextMatch[], matches: HomeClubMatch[], club:
   );
 }
 
-/** Nächste Spiele aus dem Vereinsspielplan (berücksichtigt die in den Einstellungen gewählten Mannschaften). */
+/** Next matches from the club schedule (takes the teams chosen in the settings into account). */
 export async function publishNextMatch(matches: HomeClubMatch[], club: Pick<MeClub, 'organization' | 'clubNumber'> | null) {
   const settings = await getNotificationSettings();
 
@@ -164,7 +162,8 @@ export async function publishNextMatch(matches: HomeClubMatch[], club: Pick<MeCl
   await publishWidgetData((current) => {
     const previous = current.nextMatch;
 
-    // Der Spielplan kennt den Live Stand nicht: derselbe Eintrag behält ihn, bis der nächste Abruf des Verfolgens kommt.
+    // The schedule does not know the live score: the same entry keeps it until the next fetch of following
+    // comes.
     const list = ranked.map((item, index) => {
       if (index !== 0 || !previous?.meetingId || previous.meetingId !== item.meetingId || !previous.score) return item;
 
@@ -173,7 +172,8 @@ export async function publishNextMatch(matches: HomeClubMatch[], club: Pick<MeCl
       return { ...item, ...kept, status: 'live' as const };
     });
 
-    // Ein beendetes Spiel bleibt bis zum nächsten Morgen vorn stehen, auch wenn der Spielplan es nicht mehr als kommend führt.
+    // A finished match stays in front until the next morning, even if the schedule no longer lists it as
+    // upcoming.
     const keepFinished =
       previous?.finished &&
       previous.score !== undefined &&
@@ -190,7 +190,7 @@ export type FollowScoreUpdate = {
   at?: number;
   finished?: boolean;
   started?: boolean;
-  // Segmente, laufendes Spiel, letzte Spiele und Ausgang, aus dem Stand der Begegnung
+  // Segments, running match, last matches and outcome, from the state of the meeting
   games?: WidgetGameState[];
   currentGame?: WidgetGameLine;
   lastGames?: WidgetGameLine[];
@@ -198,17 +198,17 @@ export type FollowScoreUpdate = {
 };
 
 /**
- * Live Stand der verfolgten Begegnung ins Widget "Nächstes Spiel", wenn es diese Begegnung zeigt. `score` ist "5:3",
- * undefined nimmt den Stand wieder heraus (Verfolgen beendet, aber nicht zu Ende gespielt).
+ * Live score of the followed meeting into the "Next match" widget if it shows this meeting. `score` is "5:3",
+ * undefined takes the score out again (following ended but not played to the end).
  */
 export function publishFollowScore(meetingId: string, update: FollowScoreUpdate) {
   return publishWidgetData((current) => {
-    // Die Simulation hat ihren eigenen Eintrag und berührt nie das echte nächste Spiel.
+    // The simulation has its own entry and never touches the real next match.
     if (isSimId(meetingId)) {
       const sim = current.simMatch?.meetingId === meetingId ? current.simMatch : buildSimMatch(meetingId);
       const next = applyFollowScore(sim, update);
 
-      // Ohne Stand und ohne Endstand gibt es nichts anzuzeigen
+      // Without a score and without a final score there is nothing to show
       return next ? { simMatch: next.score === undefined ? undefined : next } : null;
     }
 
@@ -220,7 +220,7 @@ export function publishFollowScore(meetingId: string, update: FollowScoreUpdate)
 
     if (!next) return null;
 
-    // Der erste Eintrag der Liste ist derselbe wie nextMatch und muss gleich bleiben.
+    // The first entry of the list is the same as nextMatch and must stay the same.
     return {
       nextMatch: next,
       nextMatches: current.nextMatches ? [next, ...current.nextMatches.slice(1)] : current.nextMatches,
@@ -228,10 +228,10 @@ export function publishFollowScore(meetingId: string, update: FollowScoreUpdate)
   });
 }
 
-/** Der Eintrag mit dem neuen Live Stand, null wenn sich nichts ändert. */
+/** The entry with the new live score, null if nothing changes. */
 function applyFollowScore(match: WidgetNextMatch, update: FollowScoreUpdate): WidgetNextMatch | null {
   if (update.score === undefined) {
-    // Ein Endstand bleibt stehen, auch wenn das Verfolgen danach von selbst endet.
+    // A final score stays, even if following ends by itself afterwards.
     if (match.finished || (match.score === undefined && match.scoreAt === undefined)) return null;
 
     return {
@@ -247,7 +247,7 @@ function applyFollowScore(match: WidgetNextMatch, update: FollowScoreUpdate): Wi
 
   return {
     ...match,
-    // Vor dem Beginn bleibt der Eintrag "geplant", auch wenn der Bericht schon "0:0" meldet.
+    // Before the start the entry stays "planned", even if the report already says "0:0".
     status: update.started ? ('live' as const) : match.status,
     score: update.score,
     scoreAt: update.at,
@@ -259,7 +259,7 @@ function applyFollowScore(match: WidgetNextMatch, update: FollowScoreUpdate): Wi
   };
 }
 
-/** Der Eintrag der Simulation: erfundene Mannschaften, eigene Seite ist das Heimteam. */
+/** The entry of the simulation: invented teams, the own side is the home team. */
 function buildSimMatch(meetingId: string): WidgetNextMatch {
   return {
     meetingId,

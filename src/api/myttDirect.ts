@@ -1,3 +1,4 @@
+import { asRecord } from '@/src/utils/guards';
 import type { PlayerTtrHistoryResponse, PlayerTtrResponse } from '../types/tttracker';
 import { ApiError } from './client';
 import { isDevicePaused, parseRetryAfterMs } from './devicePause';
@@ -5,17 +6,13 @@ import { noteQuota, runOnDevice } from './deviceQueue';
 import { fetchWithTimeout } from './fetchTimeout';
 
 const MYTT_API_URL = 'https://www.mytischtennis.de';
-// Hängt myTischtennis, soll die App nach dieser Zeit aufgeben und den letzten Stand zeigen.
+// If myTischtennis hangs, the app should give up after this time and show the last state.
 const MYTT_TIMEOUT_MS = 20_000;
 
 export type HeadToHeadResult = {
     data: unknown[];
     error: unknown | null;
 };
-
-function asRecord(value: unknown): Record<string, unknown> {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
 
 function asNumberOrNull(value: unknown) {
     if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -41,12 +38,13 @@ function looksLikeLoginPage(contentType: string, body: string) {
     return lower.includes('type="password"') && (lower.includes('login') || lower.includes('einloggen') || lower.includes('anmelden'));
 }
 
-// myTischtennis meldet eine fehlende oder abgelaufene Anmeldung nicht mit 401, sondern mit HTTP 200 und
-// {"error":{"code":"PT403","details":"Not logged in",...}}. Ohne diese Prüfung ginge die Antwort als Erfolg durch
-// und die App zeigte überall leere Werte statt des Hinweises zum neu Anmelden.
+// myTischtennis reports a missing or expired login not with 401 but with HTTP 200 and
+// {"error":{"code":"PT403","details":"Not logged in",...}}. Without this check the response would pass as a
+// success and the app would show empty values everywhere instead of the hint to sign in again.
 const NOT_LOGGED_IN_CODE = 'PT403';
 const NOT_LOGGED_IN_TEXT = /not logged in/i;
-// Störung der Datenbank von myTischtennis, kommt ebenfalls als normale Antwort (wie detectUpstreamOutage im Backend).
+// Outage of the myTischtennis database, also comes as a normal response (like detectUpstreamOutage in the
+// backend).
 const OUTAGE_CODE = /^PGRST00[0-3]$/;
 const OUTAGE_TEXT = /database|schema cache|FetchError|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up/i;
 
@@ -54,7 +52,7 @@ function textOf(value: unknown) {
     return typeof value === 'string' ? value : '';
 }
 
-/** Wirft für Fehler Payloads, die keine echte Antwort sind. Andere Fehler (z.B. TTR nicht sichtbar) bleiben Daten. */
+/** Throws for error payloads that are not a real response. Other errors (e.g. TTR not visible) stay data. */
 function assertUsablePayload(result: Record<string, unknown>) {
     const error = result.error;
 
@@ -73,10 +71,10 @@ function assertUsablePayload(result: Record<string, unknown>) {
     }
 }
 
-// Direkter Aufruf der drei Login Endpunkte von myTischtennis mit dem Cookie vom Gerät.
-// credentials: 'omit', damit auf iOS nicht der Cookie Speicher der Plattform den Header überschreibt.
+// Direct call of the three login endpoints of myTischtennis with the cookie from the device. credentials:
+// 'omit' so on iOS the cookie store of the platform does not overwrite the header.
 async function requestMytt(params: { method: 'GET' | 'POST'; path: string; cookie: string; body?: URLSearchParams }) {
-    // Dieselbe Pause und dieselbe Warteschlange wie das Device Relay: es ist dieselbe IP und dasselbe Kontingent.
+    // Same pause and same queue as the device relay: it is the same IP and the same quota.
     if (isDevicePaused()) {
         throw new ApiError('myTischtennis ist gerade rate-limited. Bitte später erneut versuchen.', 429, 'MYTT_RATE_LIMITED');
     }
@@ -109,7 +107,8 @@ async function requestMytt(params: { method: 'GET' | 'POST'; path: string; cooki
         throw new ApiError('myTischtennis-Session ist abgelaufen.', 401, 'MYTT_AUTH_EXPIRED');
     }
 
-    // Bremst myTischtennis die IP des Geräts (bei Mobilfunk oft mit vielen anderen geteilt), übernimmt das Backend.
+    // If myTischtennis throttles the IP of the device (often shared with many others on mobile networks), the
+    // backend takes over.
     if (response.status === 429) {
         throw new ApiError('myTischtennis ist gerade rate-limited. Bitte später erneut versuchen.', 429, 'MYTT_RATE_LIMITED', {
             retryAfterMs: parseRetryAfterMs(response.headers.get('retry-after')),

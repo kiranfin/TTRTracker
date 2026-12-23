@@ -2,7 +2,8 @@ import { Platform } from 'react-native';
 
 import { WIDGET_NAMES } from './names';
 
-// Die Bibliothek gibt es nur auf Android, auf anderen Systemen fehlt ihr natives Modul. Deshalb erst bei Bedarf laden.
+// The library only exists on Android, on other systems its native module is missing. So load it only when
+// needed.
 function loadLibrary(): typeof import('react-native-android-widget') | null {
   if (Platform.OS !== 'android') return null;
 
@@ -10,7 +11,7 @@ function loadLibrary(): typeof import('react-native-android-widget') | null {
   return require('react-native-android-widget');
 }
 
-/** Zeichnet alle Widgets auf dem Homescreen neu, aus dem gespeicherten Stand. Fehler bleiben stumm. */
+/** Redraws all widgets on the home screen from the stored state. Errors stay silent. */
 export async function refreshWidgets() {
   const library = loadLibrary();
 
@@ -28,7 +29,7 @@ export async function refreshWidgets() {
   );
 }
 
-/** Wie viele Widgets (aller Arten) liegen auf dem Homescreen? */
+/** How many widgets (of all kinds) are on the home screen? */
 export async function countPlacedWidgets() {
   const library = loadLibrary();
 
@@ -39,7 +40,10 @@ export async function countPlacedWidgets() {
   return lists.reduce((sum, list) => sum + list.length, 0);
 }
 
-/** Die Widgets einer Art auf dem Homescreen (jedes mit seiner Nummer). Ohne Bibliothek oder bei einem Fehler leer. */
+/**
+ * The widgets of one kind on the home screen (each with its number). Empty without the library or on an
+ * error.
+ */
 export async function listPlacedWidgets(name: string) {
   const library = loadLibrary();
 

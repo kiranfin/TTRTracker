@@ -5,8 +5,8 @@ export type MyttUnavailableReason = 'missing' | 'expired';
 const EXPIRED_CODES = new Set(['MYTT_AUTH_EXPIRED', 'MYTT_SHARED_SESSION_EXPIRED']);
 const MISSING_CODES = new Set(['MYTT_ACCOUNT_REQUIRED', 'APP_USER_REQUIRED']);
 
-// Werte mit Login brauchen eine myTischtennis Session. Fehlt oder läuft sie ab, ist das kein Fehler
-// der Seite, sondern ein Fall für den Verbinden Hinweis. Alles andere gibt null zurück.
+// Values with a login need a myTischtennis session. If it is missing or expires, that is not an error of the
+// page but a case for the connect hint. Everything else returns null.
 export function getMyttUnavailableReason(error: unknown): MyttUnavailableReason | null {
   if (!(error instanceof ApiError)) return null;
 

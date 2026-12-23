@@ -8,7 +8,7 @@ export type OpenPlayerProfileInput = {
   clubName?: string;
 };
 
-// Öffnet das Spielerprofil. Leere Werte werden weggelassen, damit sie keine Route Parameter belegen.
+// Opens the player profile. Empty values are left out so they do not occupy route parameters.
 export function openPlayerProfile(player: OpenPlayerProfileInput) {
   const params: { nuid: string } & Record<string, string> = { nuid: player.nuid };
 
@@ -20,7 +20,7 @@ export function openPlayerProfile(player: OpenPlayerProfileInput) {
   router.push({ pathname: '/player/[nuid]', params });
 }
 
-// Für Namen ohne ID: öffnet die Suche mit vorausgefülltem Text.
+// For names without an ID: opens the search with prefilled text.
 export function searchPlayerByName(name: string) {
   const q = name.trim();
   if (!q) return;

@@ -1,8 +1,8 @@
 import type { PlayerTtrHistoryResponse, SharedPlayerResponse } from '@/src/types/tttracker';
 import type { Freshness } from '@/src/utils/staleness';
 
-// Ein Snapshot, den jemand mit dir teilt, in der Form des eigenen Verlaufs, damit das Profil ihn
-// wie einen offiziellen Verlauf anzeigt. Ohne Freigabe für den Verlauf bleibt nur der aktuelle TTR.
+// A snapshot someone shares with you, in the shape of the own history so the profile shows it like an
+// official history. Without a grant for the history only the current TTR remains.
 export function sharedToHistory(shared: SharedPlayerResponse): PlayerTtrHistoryResponse | null {
   const { nuid, history, ttr } = shared.data;
 
@@ -32,7 +32,7 @@ export function sharedToHistory(shared: SharedPlayerResponse): PlayerTtrHistoryR
   return null;
 }
 
-// Der Stand eines geteilten Snapshots ist keine Störung von myTischtennis: nie als "veraltet" markieren.
+// The state of a shared snapshot is no outage of myTischtennis: never mark it as "outdated".
 export function sharedFreshness(shared: SharedPlayerResponse): Freshness | null {
   const since = Date.parse(String(shared.meta?.fetchedAt ?? ''));
 

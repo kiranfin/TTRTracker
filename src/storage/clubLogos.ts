@@ -1,11 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ttApi } from '../api/tttracker';
 
-// Vereinslogos pro "VERBAND:VEREINSNUMMER". Die Suche liefert keine Logos mit, deshalb sammelt der Speicher
-// alle angefragten Vereine eines Render-Durchgangs und holt sie gebündelt über /api/clubs/logos.
-// null heißt "Verein hat kein Logo" und wird genauso gemerkt, damit nicht ständig neu gefragt wird.
+// Club logos per "ASSOCIATION:CLUBNUMBER". The search delivers no logos, so the store collects all clubs requested in one render pass and fetches them in a bundle via /api/clubs/logos.
+// null means "club has no logo" and is remembered the same way so it is not asked again all the time.
 
-// v2: ältere Einträge konnten durch falsche Verbände vergiftet sein, sie fallen einmalig weg
+// v2: older entries could be poisoned by wrong associations, they are dropped once
 const STORAGE_KEY = 'tttracker.clubLogos.v2';
 const LOGO_BASE_URL = 'https://ttde-portal.liga.nu/rs/2014/images/';
 const TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -25,7 +24,8 @@ let loadPromise: Promise<void> | null = null;
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-// Logo ID von click-tt (z. B. home_image_url im Spielbericht) zur Bild URL, gleiche Größe wie im Backend.
+// Logo ID from click-tt (e.g. home_image_url in the match report) to the image URL, same size as in the
+// backend.
 export function buildClubLogoUrl(logoId?: string | null) {
   const id = logoId?.trim();
   if (!id) return undefined;
@@ -41,14 +41,15 @@ export function clubLogoRef(organization?: string, clubNumber?: string) {
   return org && number && /^\d+$/.test(number) ? `${org}:${number}` : undefined;
 }
 
-// Verbände, in deren Ligen Vereine aus allen Landesverbänden spielen. Die Liga gehört dort nicht dem Verein,
-// click-tt würde das Logo unter dem falschen Verband suchen.
+// Associations in whose leagues clubs from all regional associations play. The league does not belong to the
+// club there, click-tt would look for the logo under the wrong association.
 const MULTI_FEDERATION_ORGS = new Set(['DTTB']);
 
 type ClubOwn = { organization?: string; clubNumber?: string };
 
-// Verein für Listen, in denen nur der Verband der Liga bekannt ist. Ohne sicheren Verband gibt es keine Referenz,
-// dann zeigt die Zeile lieber kein Logo als das eines fremden Vereins. Der eigene Verein behält seinen Verband.
+// Club for lists where only the association of the league is known. Without a safe association there is no
+// reference, then the row shows no logo rather than that of a foreign club. The own club keeps its
+// association.
 export function clubForList(leagueOrganization?: string, clubNumber?: string, own?: ClubOwn): ClubOwn {
   const number = clubNumber?.trim();
   if (!number) return {};
@@ -107,7 +108,7 @@ export function subscribeClubLogos(listener: () => void) {
   };
 }
 
-// undefined: noch unbekannt, null: Verein hat kein Logo
+// undefined: not known yet, null: club has no logo
 export function getCachedClubLogo(ref: string) {
   return entries.get(ref)?.url;
 }
@@ -151,7 +152,7 @@ async function flush() {
   }
 }
 
-// Fordert das Logo an, falls es nicht frisch im Speicher liegt. Mehrere Aufrufe kurz hintereinander landen in einer Anfrage.
+// Requests the logo if it is not fresh in memory. Several calls in quick succession end up in one request.
 export function requestClubLogo(ref: string) {
   if (isFresh(entries.get(ref)) || inFlight.has(ref) || queued.has(ref)) return;
 

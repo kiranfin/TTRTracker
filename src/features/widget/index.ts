@@ -2,8 +2,8 @@ import { refreshWidgets } from './refresh';
 import { isWidgetPlaced, writeWidgetSnapshot, type WidgetSnapshotChange } from './snapshot';
 
 /**
- * Schreibt neue Werte für die Widgets und zeichnet sie neu, wenn sich etwas geändert hat und ein Widget liegt.
- * Fehler bleiben stumm: Widgets sind eine Zugabe und dürfen nie einen Ladevorgang der App stören.
+ * Writes new values for the widgets and redraws them if something changed and a widget is placed.
+ * Errors stay silent: widgets are a bonus and must never disturb a load of the app.
  */
 export async function publishWidgetData(change: WidgetSnapshotChange) {
   try {

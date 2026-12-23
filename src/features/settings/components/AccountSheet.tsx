@@ -84,7 +84,7 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
                 <Text style={[typeStyles.bodyStrong, { color: colors.ink }]}>
                   {t('settings.loggedInAs', { username: user.username })}
                 </Text>
-                {/* Freigaben laufen über den Benutzernamen, also muss man ihn weitergeben können. */}
+                {/* Grants work via the username, so it must be possible to pass it on. */}
                 <Text style={[styles.backendText, { color: colors.inkMuted }]}>
                   {t('settings.accountUsernameHint', { username: user.username })}
                 </Text>
@@ -112,7 +112,7 @@ export function AccountSheet({ settings, visible, onClose }: SheetProps) {
                     autoCapitalize="none"
                 />
 
-                {/* Nur für die Registrierung, ohne E-Mail gibt es später keinen Passwort Reset. */}
+                {/* Only for registration, without an e-mail there is no password reset later. */}
                 <TextField
                     value={email}
                     onChangeText={setEmailField}

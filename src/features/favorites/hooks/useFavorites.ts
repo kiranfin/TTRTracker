@@ -14,7 +14,7 @@ export function useFavorites() {
     setFavorites(items);
   }, []);
 
-  // Favoriten liegen nur auf dem Gerät: Ziehen liest sie neu ein, es gibt keine Anfrage.
+  // Favorites live on the device only: pulling rereads them, there is no request.
   const { refreshing, onRefresh } = usePullToRefresh(loadFavorites);
 
   useFocusEffect(

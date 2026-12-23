@@ -1,13 +1,13 @@
 import { recordDeviceRequest, recordQuota } from './debugStats';
 import { DEFAULT_PAUSE_MS, pauseDevice } from './devicePause';
 
-// Gemeinsame Warteschlange für alle Abrufe, die das Gerät selbst bei myTischtennis macht (Login Daten in
-// myttDirect und Device Relay in relay). Alle teilen sich dieselbe IP und damit dasselbe Kontingent.
-// Höchstens MAX_CONCURRENT Abrufe gleichzeitig, Starts mindestens MIN_INTERVAL_MS auseinander.
+// Shared queue for all requests the device makes to myTischtennis itself (login data in myttDirect and device
+// relay in relay). All share the same IP and thus the same quota. At most MAX_CONCURRENT requests at once,
+// starts at least MIN_INTERVAL_MS apart.
 
 const MIN_INTERVAL_MS = 400;
 const MAX_CONCURRENT = 2;
-// Bleiben so viele Anfragen im Kontingent von myTischtennis übrig, pausiert das Gerät danach.
+// If only this many requests remain in the myTischtennis quota, the device pauses afterwards.
 const QUOTA_RESERVE = 20;
 
 let active = 0;
@@ -39,7 +39,7 @@ function release() {
   waiters.shift()?.();
 }
 
-/** Führt einen Abruf bei myTischtennis innerhalb der gemeinsamen Warteschlange aus. */
+/** Runs a request to myTischtennis inside the shared queue. */
 export async function runOnDevice<T>(task: () => Promise<T>): Promise<T> {
   await acquire();
 
@@ -50,7 +50,7 @@ export async function runOnDevice<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Restkontingent aus dem ratelimit Header von myTischtennis, null ohne Header. */
+/** Remaining quota from the ratelimit header of myTischtennis, null without a header. */
 export function parseQuota(header: string | null) {
   const remaining = header?.match(/\br=(\d+)/)?.[1];
   const resetSeconds = header?.match(/\bt=(\d+)/)?.[1];
@@ -59,9 +59,9 @@ export function parseQuota(header: string | null) {
 }
 
 /**
- * Liest das Kontingent aus dem ratelimit Header einer myTischtennis Antwort. Ist fast nichts mehr übrig,
- * schont das Gerät das Kontingent bis zum Reset. Im Entwicklungsmodus steht pro Abruf eine Zeile im Log
- * (ohne Query und ohne Cookies), damit sich die Requests pro Screen zählen lassen.
+ * Reads the quota from the ratelimit header of a myTischtennis response. If almost nothing is left, the
+ * device spares the quota until the reset. In development mode there is one log line per request (without
+ * query and cookies) so requests per screen can be counted.
  */
 export function noteQuota(
     header: string | null,
@@ -78,7 +78,7 @@ export function noteQuota(
     try {
       pathname = new URL(request.url).pathname;
     } catch {
-      // Die URL bleibt dann unverändert im Log.
+      // The URL then stays unchanged in the log.
     }
 
     console.log('[myTT]', request.method, pathname, `r=${quota?.remaining ?? '?'}`);

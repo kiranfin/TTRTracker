@@ -95,6 +95,6 @@ export type RecentStats = {
   worstLoss?: number;
 };
 
-// Ergebnis eines Kennzahlen-Vergleichs: wer hat den besseren Wert (höher ist besser)
+// Result of a key figure comparison: who has the better value (higher is better)
 export type Leader = SideId | 'tie' | 'unknown';
 

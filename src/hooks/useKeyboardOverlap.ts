@@ -2,13 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, LayoutAnimation, Platform, View } from 'react-native';
 
 /**
- * Misst, wie weit die Bildschirmtastatur den Container am unteren Rand überdeckt.
+ * Measures how far the on-screen keyboard covers the container at the bottom edge.
  *
- * Das ref gehört an den Container, der bis zum unteren Bildschirmrand reicht. Der
- * zurückgegebene Wert wird als paddingBottom gesetzt. Weil der tatsächliche Abstand
- * zwischen Container-Unterkante und Tastatur gemessen wird, passt das auch dann,
- * wenn das System das Fenster schon selbst verkleinert (dann ist der Wert 0), und
- * unabhängig von Edge-to-Edge oder Tab-Leisten unter dem Container.
+ * The ref belongs on the container that reaches to the bottom edge of the screen. The returned value is set as paddingBottom. Because the actual distance between the bottom edge of the container and the keyboard is measured, it also fits when the system already shrinks the window itself (then the value is 0), and independent of edge-to-edge or tab bars below the container.
  */
 export function useKeyboardOverlap() {
   const ref = useRef<View>(null);

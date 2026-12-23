@@ -4,20 +4,18 @@ import { AppState } from 'react-native';
 
 type LivePollingOptions = {
   enabled: boolean;
-  // Fester Abstand zwischen zwei Abrufen. Mit getDelayMs nur der Rückfall.
+  // Fixed interval between two fetches. With getDelayMs only the fallback.
   intervalMs: number;
-  // Abstand bis zum nächsten Abruf, nach jedem Abruf neu gefragt (z. B. nach dem Ablauf des Backend Caches).
-  // Der Screen meldet über reschedule(), dass sich der Zeitpunkt geändert hat (z. B. nach dem ersten Abruf).
+  // Interval until the next fetch, asked again after every fetch (e.g. after the backend cache expires).
+  // The screen reports through reschedule() that the time has changed (e.g. after the first fetch).
   getDelayMs?: () => number;
 };
 
 /**
- * Ruft `poll` alle `intervalMs`, solange `enabled` gilt, der Screen im Vordergrund ist und die App aktiv ist.
- * Kommt der Screen oder die App zurück in den Vordergrund, wird sofort einmal nachgeladen, weil dazwischen
- * nichts aktualisiert wurde. Der allererste Start löst kein zusätzliches Laden aus, das macht der Screen selbst.
+ * Calls `poll` every `intervalMs` as long as `enabled` holds, the screen is in the foreground and the app is active.
+ * When the screen or app returns to the foreground, it reloads once immediately because nothing was updated in between. The very first start triggers no extra load, the screen does that itself.
  *
- * Mit `getDelayMs` läuft statt eines festen Intervalls eine Kette von Timern, deren Abstand sich jedes Mal neu
- * ergibt. `reschedule` setzt den laufenden Timer neu (mit dem aktuellen Abstand), z. B. nach einem Abruf des Screens.
+ * With `getDelayMs` a chain of timers runs instead of a fixed interval, whose interval is computed anew each time. `reschedule` resets the running timer (with the current interval), e.g. after a fetch by the screen.
  */
 export function useLivePolling(poll: () => void | Promise<unknown>, { enabled, intervalMs, getDelayMs }: LivePollingOptions) {
   const pollRef = useRef(poll);
@@ -70,7 +68,7 @@ export function useLivePolling(poll: () => void | Promise<unknown>, { enabled, i
       try {
         await pollRef.current();
       } catch {
-        // Ein Fehler beim Abruf beendet die Kette nicht.
+        // An error during a fetch does not end the chain.
       }
 
       schedule();
@@ -92,7 +90,7 @@ export function useLivePolling(poll: () => void | Promise<unknown>, { enabled, i
     hasRunBefore.current = true;
 
     if (getDelayRef.current) {
-      // Wieder im Vordergrund: sofort aktualisieren, danach läuft die Kette mit dem neuen Abstand weiter.
+      // Back in the foreground: update immediately, then the chain continues with the new interval.
       if (resumed) {
         Promise.resolve(pollRef.current()).catch(() => undefined).finally(() => schedule());
       } else {
@@ -102,7 +100,7 @@ export function useLivePolling(poll: () => void | Promise<unknown>, { enabled, i
       return clearTimer;
     }
 
-    // Wieder im Vordergrund: sofort aktualisieren, nicht erst nach einem vollen Intervall.
+    // Back in the foreground: update immediately, not only after a full interval.
     if (resumed) {
       pollRef.current();
     }

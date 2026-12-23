@@ -9,9 +9,9 @@ import { buildIconSvg } from './ui/icons';
 import { appLink, Box, Col, Frame, Txt, type WidgetClick } from './ui/parts';
 import { FONT, getSurface, type Surface } from './ui/theme';
 
-// Das Widget "Schnellzugriff" nach dem Board "Shortcuts": Kacheln mit Symbol und Name, jede öffnet einen Link der App.
-// 4x1 vier Kacheln, 2x2 ein Raster, 2x1 zwei Kacheln. Welche Ziele, wählt man in den Einstellungen des Widgets.
-// Reine Funktion der Daten (kein Hook, deshalb "use no memo").
+// The "Quick access" widget after the board "Shortcuts": tiles with icon and name, each opens a link of the app.
+// 4x1 four tiles, 2x2 a grid, 2x1 two tiles. Which targets is chosen in the settings of the widget.
+// Pure function of the data (no hook, hence "use no memo").
 
 type Props = {
   env: WidgetEnv;
@@ -36,7 +36,7 @@ const LABEL_KEYS = {
   rankings: 'widget.shortcutRankings',
 } as const;
 
-/** Der Link jeder Kachel. Ohne Spieler führt "Profil", ohne Verein "Verein" zur Suche. */
+/** The link of each tile. Without a player "Profile" leads to the search, without a club "Club" does. */
 function getTiles(env: WidgetEnv): Tile[] {
   const { t, snapshot, club } = env;
   const scheme = snapshot.scheme;
@@ -74,7 +74,7 @@ function TileView({ s, tile }: { s: Surface; tile: Tile }) {
   );
 }
 
-/** Platzhalter, damit eine unvollständige Reihe des Rasters die Kachelbreite behält. */
+/** Placeholder so an incomplete row of the grid keeps the tile width. */
 function Spacer() {
   return <Box flex={1} height="match_parent" />;
 }
@@ -84,7 +84,7 @@ export function ShortcutsWidget({ env, dark, width, height }: Props) {
   const layout = getWidgetLayout(width, height);
   const tiles = getTiles(env);
 
-  // Eine Zeile hoch: schmal zwei Kacheln (2x1), sonst alle in einer Reihe (4x1). Auch 4x2 bleibt eine Reihe.
+  // One row high: narrow two tiles (2x1), otherwise all in one row (4x1). 4x2 also stays one row.
   if (layout.rows === 1 || (layout.rows === 2 && layout.w === 'wide')) {
     const shown = layout.w === 'narrow' ? tiles.slice(0, 2) : tiles;
 
@@ -97,7 +97,7 @@ export function ShortcutsWidget({ env, dark, width, height }: Props) {
     );
   }
 
-  // Sonst ein Raster mit zwei Spalten
+  // Otherwise a grid with two columns
   const lines: Tile[][] = [];
 
   for (let index = 0; index < tiles.length; index += 2) lines.push(tiles.slice(index, index + 2));

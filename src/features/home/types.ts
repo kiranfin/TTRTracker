@@ -9,5 +9,5 @@ export type HomeClubMatch = ScheduleMatch & {
   meetingNumber?: string;
 };
 
-// Was die TTR Karte bei abgelaufener myTischtennis Anmeldung zeigt.
+// What the TTR card shows when the myTischtennis login has expired.
 export type MyttExpiredShowing = 'public' | 'lastKnown' | 'nothing';

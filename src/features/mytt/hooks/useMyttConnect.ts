@@ -28,8 +28,8 @@ export function useMyttConnect(returnTo?: string) {
   const sawLoginPage = useRef(false);
   const useWebKit = useMemo(() => Platform.OS === 'ios', []);
 
-  // Jeder Connect beginnt mit einem frischen Login, sonst würde eine abgelaufene Session aus dem
-  // WebView Cookie Speicher als Erfolg durchgehen.
+  // Every connect starts with a fresh login, otherwise an expired session from the WebView cookie store would
+  // pass as a success.
   useEffect(() => {
     let active = true;
 
@@ -58,8 +58,8 @@ export function useMyttConnect(returnTo?: string) {
     router.replace((returnTo || '/') as Parameters<typeof router.replace>[0]);
   }
 
-  // Prüft den Cookie mit einem echten Aufruf für das Ich-Profil, damit ein Cookie ohne Anmeldung nicht als
-  // Verbindung gespeichert wird. Ohne Ich-Profil gibt es nichts zum Prüfen, dann zählt der Cookie.
+  // Checks the cookie with a real call for the me-profile so a cookie without a login is not stored as a
+  // connection. Without a me-profile there is nothing to check, then the cookie counts.
   async function assertLoggedIn(cookieHeader: string) {
     const meNuid = await getMePlayerNuid();
 
@@ -74,7 +74,7 @@ export function useMyttConnect(returnTo?: string) {
         throw new Error(t('mytt.notLoggedIn'));
       }
 
-      // Andere Fehler (Netz, Störung bei myTischtennis) sagen nichts über die Anmeldung.
+      // Other errors (network, outage at myTischtennis) say nothing about the login.
     }
   }
 
@@ -92,7 +92,7 @@ export function useMyttConnect(returnTo?: string) {
 
       await assertLoggedIn(cookieHeader);
 
-      // Der Cookie bleibt auf dem Gerät. Der Server bekommt höchstens den geholten Stand, bei einer Freigabe.
+      // The cookie stays on the device. The server gets at most the fetched state, with a grant.
       await saveLocalMyttSession(cookieHeader);
       cleanupServerSession().catch(() => undefined);
 
@@ -104,7 +104,7 @@ export function useMyttConnect(returnTo?: string) {
     }
   }
 
-  // Login erkannt: Login Seite gesehen und danach auf eine Seite außerhalb der Anmelde Seiten gewechselt.
+  // Login detected: login page seen and afterwards moved to a page outside the login pages.
   function onNavigationStateChange(state: WebViewNavigation) {
     if (handled.current || state.loading) return;
 
@@ -122,7 +122,7 @@ export function useMyttConnect(returnTo?: string) {
     }
   }
 
-  // Sicherheitsnetz, falls die automatische Erkennung den Login nicht bemerkt hat.
+  // Safety net in case the automatic detection did not notice the login.
   function saveNow() {
     if (handled.current) return;
 

@@ -4,12 +4,12 @@ export type AgeClass = 'all' | 'u13' | 'u15' | 'u19' | 'o40' | 'o50' | 'o60' | '
 
 export type RankingPeriod = 'current' | 'previous';
 
-// Filter der Rangliste, wie ihn der Nutzer sieht. Die Jahrgänge werden erst beim Abruf aus der Altersklasse
-// und der Saison berechnet (toApiFilter), nur "custom" speichert sie selbst.
+// Filter of the ranking as the user sees it. The birth years are only computed at fetch time from the age
+// group and the season (toApiFilter), only "custom" stores them itself.
 export type RankingFilter = {
   country: 'DE' | 'all';
   gender: AndroGender;
-  // "all" oder das Andro Muster eines Verbands (z.B. DE.SW.R5.20).
+  // "all" or the Andro pattern of an association (e.g. DE.SW.R5.20).
   association: string;
   ageClass: AgeClass;
   birthFrom?: number;
@@ -18,14 +18,14 @@ export type RankingFilter = {
 };
 
 export type RankingAssociation = {
-  // Kürzel des Verbands in der App (z.B. TTBW), passt zu organization des Ich Vereins.
+  // Abbreviation of the association in the app (e.g. TTBW), matches organization of the me-club.
   association: string;
   name: string;
   shortName: string;
   pattern: string;
 };
 
-// Platzierungen des eigenen Spielers für die Karte in der Ligen Übersicht.
+// Placements of the own player for the card in the leagues overview.
 export type MyRanks = {
   germany: number | null;
   germanyGender: number | null;

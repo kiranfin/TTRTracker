@@ -3,9 +3,8 @@ import { getFollows, subscribeFollows } from '@/src/features/live-follow/storage
 import { refreshWidgets } from './refresh';
 import { isWidgetPlaced, writeWidgetSnapshot, type WidgetSnapshot } from './snapshot';
 
-// Das Widget "Nächstes Spiel" zeigt den Knopf "Live verfolgen" nur für Begegnungen, die nicht schon verfolgt werden,
-// und den Live Stand nur während des Verfolgens. Ändert sich die Liste (Start, Beenden, Ende), muss es neu zeichnen.
-// Gilt in der App und im Headless Task gleichermaßen, deshalb wird das im Einstieg angemeldet.
+// The "Next match" widget only shows the button "Follow live" for meetings that are not already followed, and the live score only while following. If the list changes (start, stop, end), it must redraw.
+// Applies equally in the app and in the headless task, so this is registered in the entry point.
 
 const DEBOUNCE_MS = 400;
 
@@ -16,7 +15,7 @@ async function sync() {
   try {
     const ids = (await getFollows()).map((follow) => follow.meetingId);
 
-    // Ein Stand, der nicht mehr verfolgt wird, verschwindet. Ein Endstand bleibt.
+    // A score that is no longer followed disappears. A final score stays.
     await writeWidgetSnapshot((current) => {
       const patch: Partial<WidgetSnapshot> = {};
       const match = current.nextMatch;
@@ -25,7 +24,7 @@ async function sync() {
         patch.nextMatch = { ...match, score: undefined, scoreAt: undefined };
       }
 
-      // Die Simulation verschwindet mit dem Ende des Verfolgens, ihr Endstand nach zehn Minuten.
+      // The simulation disappears when following ends, its final score after ten minutes.
       const sim = current.simMatch;
 
       if (sim) {
@@ -39,14 +38,14 @@ async function sync() {
       return Object.keys(patch).length > 0 ? patch : null;
     });
 
-    // Auch ohne geänderten Stand neu zeichnen: Der Knopf hängt an der Liste.
+    // Redraw even without a changed score: the button depends on the list.
     if (await isWidgetPlaced()) await refreshWidgets();
   } catch {
-    // Widgets sind eine Zugabe.
+    // Widgets are a bonus.
   }
 }
 
-/** Meldet das Widget bei der Liste der verfolgten Begegnungen an (einmal je JS Umgebung). */
+/** Registers the widget with the list of followed meetings (once per JS environment). */
 export function startWidgetFollowSync() {
   if (started) return;
 

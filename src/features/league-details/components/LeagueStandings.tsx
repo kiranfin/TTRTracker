@@ -1,3 +1,4 @@
+import { normalizeTeamKey } from '@/src/utils/teamKey';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { Card } from '@/src/components/Card';
@@ -15,7 +16,6 @@ import {
     getTableRowKey,
     getTableStats,
     getTeamRouteId,
-    normalizeTeamKey,
 } from '../utils';
 import { isOwnTeam } from '../ownTeam';
 

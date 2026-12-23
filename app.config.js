@@ -6,11 +6,19 @@ const BUILD_DATE = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
     .map((part) => String(part).padStart(2, "0"))
     .join("-");
 
+const VERSION = "1.1.1";
+
+/** Android refuses to install a build over one with a higher version code, so it grows with the version: 0.28.4 is 28004. */
+function androidVersionCode(version) {
+    const [major, minor, patch] = version.split(".").map(Number);
+    return major * 1_000_000 + minor * 1_000 + patch;
+}
+
 export default {
     expo: {
         name: IS_DEV ? "MyTTR Tracker Dev" : "MyTTR Tracker",
         slug: "tttracker",
-        version: "1.1.1",
+        version: VERSION,
         orientation: "portrait",
         icon: "./assets/images/icon.png",
         scheme: IS_DEV ? "tttracker-dev" : "tttracker",
@@ -25,6 +33,7 @@ export default {
         },
 
         android: {
+            versionCode: androidVersionCode(VERSION),
             adaptiveIcon: {
                 foregroundImage: "./assets/images/icon.png",
                 backgroundColor: "#082255",

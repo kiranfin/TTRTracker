@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { addFavorite, isFavorite as readIsFavorite, removeFavorite } from '@/src/storage/favorites';
 import { hapticLight } from '@/src/utils/haptics';
 
-// Alles, was die Mannschaftsseite zum Öffnen braucht (genau die Route Parameter von /team/[teamId]).
+// Everything the team page needs to open (exactly the route parameters of /team/[teamId]).
 export type TeamFavoriteInput = {
   teamId?: string;
   teamName?: string;
@@ -35,8 +35,8 @@ function buildParams(input: TeamFavoriteInput): Record<string, string> {
   };
 }
 
-// Stern einer Mannschaft. Der Zustand wird beim Anzeigen der Seite neu gelesen, damit ein Wechsel auf einer anderen
-// Seite (z. B. Favoriten) nicht veraltet.
+// Star of a team. The state is reread when the page is shown so a change on another page (e.g. favorites)
+// does not go stale.
 export function useTeamFavorite(input: TeamFavoriteInput, options?: { haptic?: boolean }) {
   const [isFavorite, setIsFavorite] = useState(false);
   const inputRef = useRef(input);
@@ -80,7 +80,7 @@ export function useTeamFavorite(input: TeamFavoriteInput, options?: { haptic?: b
       });
       setIsFavorite(true);
     } catch {
-      // Keine sichtbare Statusmeldung: Der Stern bleibt einfach im bisherigen Zustand.
+      // No visible status message: the star just stays in its previous state.
     }
   }, [isFavorite, options?.haptic]);
 

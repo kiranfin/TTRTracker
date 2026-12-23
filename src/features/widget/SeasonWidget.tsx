@@ -7,8 +7,8 @@ import { DESIGN_HEIGHT, getWidgetLayout, type WidgetLayout } from './ui/layout';
 import { BigNumber, Col, Divider, Frame, Grow, Label, Meta, Pill, ResultDots, Row, StatColumn } from './ui/parts';
 import { FONT, getSurface, type Surface } from './ui/theme';
 
-// Das Widget "Saisonbilanz" nach dem Board "Season": die Einzel der laufenden Saison aus dem TTR Verlauf, auf der
-// Akzentfläche. Reine Funktion der Daten (kein Hook, deshalb "use no memo").
+// The "Season balance" widget after the board "Season": the singles of the current season from the TTR history, on the accent surface.
+// Pure function of the data (no hook, hence "use no memo").
 
 type Props = {
   env: WidgetEnv;
@@ -19,7 +19,7 @@ type Props = {
 
 type Variant = '2x1' | '2x2' | '3x2' | '4x1' | '4x2';
 
-// Nicht gezeichnete Größen (3x1, höher als zwei Zeilen) fallen auf die nächstkleinere zurück
+// Sizes that are not drawn (3x1, taller than two rows) fall back to the next smaller one
 function pickVariant({ w, rows }: WidgetLayout): Variant {
   if (rows === 1) return w === 'narrow' ? '2x1' : '4x1';
   if (w === 'narrow') return '2x2';
@@ -27,7 +27,7 @@ function pickVariant({ w, rows }: WidgetLayout): Variant {
   return w === 'mid' ? '3x2' : '4x2';
 }
 
-// Die Serie, nur ab drei: "4 Siege in Folge"
+// The streak, only from three: "4 wins in a row"
 const MIN_STREAK = 3;
 
 function getStreakText(env: WidgetEnv, season: WidgetSeason) {
@@ -52,12 +52,12 @@ export function SeasonWidget({ env, dark, width, height }: Props) {
   const season = snapshot.season;
   const asOf = formatAsOf(env, snapshot.meAt) ?? ' ';
 
-  // Ohne den Verlauf aus myTischtennis gibt es keine Spiele der Saison
+  // Without the history from myTischtennis there are no matches of the season
   if (!season) {
     return <MeMessage s={s} layout={layout} height={height} label={t('widget.seasonBalance')} text={t('widget.seasonNeedsMytt')} hint={asOf} click={click} />;
   }
 
-  // Noch kein Einzel in dieser Saison
+  // No single in this season yet
   if (season.wins + season.losses === 0) {
     return <MeMessage s={s} layout={layout} height={height} label={t('widget.seasonBalance')} text={t('widget.noSeasonGames')} hint={asOf} click={click} />;
   }
@@ -125,7 +125,7 @@ export function SeasonWidget({ env, dark, width, height }: Props) {
     );
   }
 
-  // 4x2: die volle Form mit Quote, Änderung seit Saisonbeginn, den letzten Einzeln und der Serie
+  // 4x2: the full form with rate, change since the start of the season, the last singles and the streak
   return (
     <Frame surface={s} justify="space-between" click={click} height={height} designHeight={DESIGN_HEIGHT[2]}>
       <Row width="match_parent" gap={8}>

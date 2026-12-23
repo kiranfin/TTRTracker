@@ -11,8 +11,8 @@ const SERVER_API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 const LOCAL_API_BASE_URL = process.env.EXPO_PUBLIC_LOCAL_API_BASE_URL;
 const LOCAL_API_PORT = process.env.EXPO_PUBLIC_LOCAL_API_PORT;
 
-// Umschalten geht nur, wenn das JS von Metro kommt (Dev Build).
-// Preview und Production Builds sprechen immer mit dem Server.
+// Switching only works when the JS comes from Metro (dev build). Preview and production builds always talk to
+// the server.
 export const canSwitchApiTarget = __DEV__;
 
 let currentTarget: ApiTarget = 'server';
@@ -29,7 +29,7 @@ function getDevMachineHost() {
     return window.location.hostname || null;
   }
 
-  // z. B. "192.168.178.20:8081", also die Adresse des PCs, auf dem Metro läuft
+  // e.g. "192.168.178.20:8081", the address of the PC running Metro
   const hostUri = Constants.expoConfig?.hostUri ?? Constants.expoGoConfig?.debuggerHost;
 
   if (!hostUri) {

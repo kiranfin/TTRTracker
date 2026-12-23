@@ -1,4 +1,3 @@
-import { useTheme } from '@/src/theme/ThemeProvider';
 import type { ScheduleMatch, TableRow } from '@/src/types/tttracker';
 
 export type DetailTab = 'table' | 'matches';
@@ -37,4 +36,3 @@ export type LeagueInfo = {
 
 export type PromotionState = 'promotion' | 'promotionPlayoff' | 'relegation' | 'relegationPlayoff' | 'none';
 
-export type ThemeColors = ReturnType<typeof useTheme>['colors'];

@@ -1,9 +1,10 @@
-import { ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
 
 import { useTheme } from '../theme/ThemeProvider';
 import { radius, size, space } from '../theme/spacing';
 import { font, typeStyles } from '../theme/typography';
 import { AppIcon, type AppIconName } from './AppIcon';
+import { Spinner } from './Spinner';
 
 type ActionButtonProps = {
   icon: AppIconName;
@@ -55,7 +56,7 @@ export function ActionButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={foreground} />
+        <Spinner color={foreground} />
       ) : (
         <AppIcon name={icon} size={layout === 'inline' ? 18 : size.icon} color={foreground} />
       )}

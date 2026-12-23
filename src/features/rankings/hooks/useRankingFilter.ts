@@ -5,8 +5,8 @@ import { getRankingFilter, setRankingFilter } from '@/src/storage/rankingFilter'
 import type { RankingAssociation, RankingFilter } from '../types';
 import { DEFAULT_RANKING_FILTER } from '../utils';
 
-// Der Filter der Rangliste: zuletzt gewählter Stand aus dem Speicher, dazu die Verbände für die Auswahl
-// (aus der Ligenliste, Verbände ohne Andro Muster fehlen) und der Verband des gespeicherten Vereins.
+// The ranking filter: last chosen state from storage, plus the associations for the choice (from the league
+// list, associations without an Andro pattern are missing) and the association of the stored club.
 export function useRankingFilter() {
   const [filter, setFilterState] = useState<RankingFilter>(DEFAULT_RANKING_FILTER);
   const [ready, setReady] = useState(false);
@@ -31,7 +31,7 @@ export function useRankingFilter() {
         })
         .catch(() => undefined);
 
-    // Ohne die Liste (offline) bleibt die Auswahl leer, die Rangliste selbst geht trotzdem.
+    // Without the list (offline) the choice stays empty, the ranking itself still works.
     ttApi
         .getLeagueAssociations()
         .then((list) => {
@@ -55,7 +55,7 @@ export function useRankingFilter() {
     };
   }, []);
 
-  // persist: false für eine Ansicht, die nicht zum Standard werden soll (Rangliste zu einem fremden Profil).
+  // persist: false for a view that should not become the default (ranking for a foreign profile).
   const setFilter = useCallback((next: RankingFilter, persist = true) => {
     setFilterState(next);
     if (persist) setRankingFilter(next).catch(() => undefined);

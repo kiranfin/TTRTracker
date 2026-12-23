@@ -6,8 +6,8 @@ import { getMePlayerLookup } from '@/src/features/rankings/me';
 import type { MyRanks } from '@/src/features/rankings/types';
 import { toMyRanks } from '@/src/features/rankings/utils';
 
-// Die eigenen Plätze für die Karte "Ranglisten". Sie stecken in derselben Antwort wie der öffentliche TTR
-// (Vereinsliste), kosten also keinen eigenen Abruf bei myTischtennis. Ohne Ich Profil gibt es keine Plätze.
+// The own places for the "Rankings" card. They are in the same response as the public TTR (club list), so
+// they cost no separate fetch at myTischtennis. Without a me-profile there are no places.
 export function useMyRanks() {
   const [ranks, setRanks] = useState<MyRanks | null>(null);
   const [nuid, setNuid] = useState<string | null>(null);
@@ -29,7 +29,7 @@ export function useMyRanks() {
 
       setRanks(toMyRanks(response.data.ranks));
     } catch {
-      // Die Karte bleibt dann bei Titel und Pfeil, die Rangliste selbst ist trotzdem erreichbar.
+      // The card then stays with title and arrow, the ranking itself is still reachable.
       setRanks(null);
     }
   }, []);

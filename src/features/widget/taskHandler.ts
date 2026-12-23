@@ -11,9 +11,8 @@ import { pruneTables } from './tables';
 import { FAVORITES_WIDGET, TABLE_WIDGET } from './names';
 
 /**
- * Handler der Widgets (registerWidgetTaskHandler im Einstieg). Zeichnet aus dem gespeicherten Stand und merkt sich,
- * ob ein Widget liegt, damit der Hintergrundtask sie auch ohne Benachrichtigungen aktuell hält.
- * Der Tipp auf ein Widget öffnet die App über OPEN_APP bzw. OPEN_URI, das macht der native Teil.
+ * Handler of the widgets (registerWidgetTaskHandler in the entry point). Draws from the stored state and remembers whether a widget is placed so the background task keeps them current even without notifications.
+ * The tap on a widget opens the app via OPEN_APP or OPEN_URI, the native part does that.
  */
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
   const { widgetInfo, widgetAction, renderWidget } = props;
@@ -25,8 +24,8 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
 
       renderWidget(await renderWidgetFor(widgetInfo.widgetName, widgetInfo));
 
-      // Frisch angelegt und vielleicht noch ohne Werte (App seit dem Start nicht geöffnet): gleich nachladen.
-      // Neue Werte zeichnen die Widgets selbst neu.
+      // Freshly created and maybe still without values (app not opened since the start): reload right away.
+      // The widgets redraw themselves on new values.
       await refreshWidgetData().catch(() => undefined);
       break;
 
@@ -36,7 +35,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
       break;
 
     case 'WIDGET_DELETED':
-      // Seine Einstellungen gehen mit, und Tabellen und Werte, die kein Widget mehr zeigt, auch
+      // Its settings go with it, and so do tables and values no widget shows anymore
       await removeWidgetConfig(widgetInfo.widgetId);
       await cleanUpTables().catch(() => undefined);
       await cleanUpFavorites(widgetInfo.widgetId).catch(() => undefined);
@@ -52,7 +51,7 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
   }
 }
 
-/** Behält nur die Tabellen der Mannschaften, die ein Tabellen-Widget noch zeigt. */
+/** Keeps only the tables of the teams a table widget still shows. */
 async function cleanUpTables() {
   const widgets = await listPlacedWidgets(TABLE_WIDGET);
   const teams = await Promise.all(widgets.map((widget) => getTableConfig(widget.widgetId)));
@@ -60,9 +59,13 @@ async function cleanUpTables() {
   await pruneTables(teams.flatMap((team) => (team ? [team.teamId] : [])));
 }
 
-/** Behält nur die Werte der Spieler, die ein Favoriten Widget noch zeigt (ohne Favoriten Widget gar keine). */
+/**
+ * Keeps only the values of the players a favorites widget still shows (without a favorites widget none at
+ * all).
+ */
 async function cleanUpFavorites(deletedWidgetId: number) {
-  // Das gerade entfernte Widget zählt nicht mehr, auch wenn die Liste es noch kennt (seine Auswahl ist schon weg und läse sich als "alle")
+  // The just removed widget no longer counts, even if the list still knows it (its choice is already gone and
+  // would read as "all")
   const widgets = (await listPlacedWidgets(FAVORITES_WIDGET)).filter((widget) => widget.widgetId !== deletedWidgetId);
   const selections = await Promise.all(widgets.map((widget) => getFavoritesConfig(widget.widgetId)));
 

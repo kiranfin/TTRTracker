@@ -13,17 +13,17 @@ import { runChecks } from './runChecks';
 
 export const NOTIFICATION_TASK = 'tttracker-notification-checks';
 
-// Das System startet den Task etwa alle paar Stunden, nicht auf die Minute. Das Tageslimit der Checks fängt
-// zu häufige Läufe ab.
+// The system starts the task roughly every few hours, not to the minute. The daily limit of the checks
+// catches runs that are too frequent.
 const MINIMUM_INTERVAL_MINUTES = 4 * 60;
 
-// Muss auf Modulebene stehen, damit der Task auch dann bekannt ist, wenn das System die App nur für ihn startet.
+// Must be at module level so the task is known even when the system starts the app only for it.
 if (isNotificationsSupported) {
     TaskManager.defineTask(NOTIFICATION_TASK, async () => {
         try {
             await runChecks();
 
-            // Danach die Widgets, was die Checks schon geliefert haben, ist frisch und wird nicht noch einmal geholt.
+            // Then the widgets: what the checks already delivered is fresh and is not fetched again.
             await refreshWidgetData().catch(() => undefined);
 
             return BackgroundTask.BackgroundTaskResult.Success;
@@ -33,7 +33,7 @@ if (isNotificationsSupported) {
     });
 }
 
-/** Meldet den Task an, solange mindestens ein Schalter an ist oder ein Widget liegt, sonst ab. */
+/** Registers the task as long as at least one switch is on or a widget is placed, otherwise unregisters. */
 export async function syncBackgroundTask(settings?: NotificationSettings) {
     if (!isNotificationsSupported) return;
 
@@ -49,11 +49,11 @@ export async function syncBackgroundTask(settings?: NotificationSettings) {
             await BackgroundTask.unregisterTaskAsync(NOTIFICATION_TASK);
         }
     } catch {
-        // Ohne Hintergrundtask laufen die Checks weiterhin beim Öffnen der App.
+        // Without the background task the checks still run when the app is opened.
     }
 }
 
-/** Nur für Debug: löst den Task sofort aus (geht nur in Debug Builds). */
+/** Debug only: triggers the task immediately (only works in debug builds). */
 export function triggerBackgroundTaskForTesting() {
     return BackgroundTask.triggerTaskWorkerForTestingAsync();
 }

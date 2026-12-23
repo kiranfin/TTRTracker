@@ -31,7 +31,7 @@ export async function clearMePlayerNuid() {
 
 const ME_PLAYER_NAME_KEY = 'tttracker.mePlayerName';
 
-// Anzeigename zum gespeicherten Profil, damit Einstellungen und Start ohne Request den Namen zeigen.
+// Display name for the stored profile so settings and start show the name without a request.
 export async function getMePlayerName() {
     const stored = await AsyncStorage.getItem(ME_PLAYER_NAME_KEY);
     return stored && stored.trim() ? stored.trim() : null;
@@ -51,14 +51,14 @@ const ME_BIRTH_YEAR_KEY = 'tttracker.mePlayerBirthYear';
 
 export const BIRTH_YEAR_MIN = 1920;
 
-/** Eingabe als Jahrgang, null wenn sie keine Jahreszahl zwischen 1920 und dem aktuellen Jahr ist. */
+/** Input as birth year, null if it is not a year between 1920 and the current year. */
 export function parseBirthYear(input: string | number | null | undefined) {
     const value = Number(String(input ?? '').trim());
 
     return Number.isInteger(value) && value >= BIRTH_YEAR_MIN && value <= new Date().getFullYear() ? value : null;
 }
 
-// Jahrgang für den Änderungsfaktor im TTR Rechner (Jugend Zuschlag). Bleibt nur auf dem Gerät.
+// Birth year for the change factor in the TTR calculator (youth surcharge). Stays on the device only.
 export async function getMeBirthYear() {
     try {
         return parseBirthYear(await AsyncStorage.getItem(ME_BIRTH_YEAR_KEY));

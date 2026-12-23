@@ -10,7 +10,7 @@ export type RecentViewedItem = {
     id: string;
     title: string;
     subtitle?: string;
-    // Route-Parameter, mit denen das Profil bzw. der Verein wieder geöffnet wird
+    // Route parameters that reopen the profile or club
     params: Record<string, string>;
     viewedAt: string;
 };
@@ -29,7 +29,7 @@ function isRecentItem(value: unknown): value is RecentViewedItem {
     );
 }
 
-// Vereine werden über Verband und Vereinsnummer erkannt, die rohe id kann je nach Treffer variieren.
+// Clubs are recognized by association and club number, the raw id can vary depending on the hit.
 function recentIdentity(item: Pick<RecentViewedItem, 'type' | 'id' | 'params'>) {
     if (item.type === 'club') {
         const organization = item.params.organization?.trim();
@@ -59,7 +59,7 @@ export async function getRecentViewed(): Promise<RecentViewedItem[]> {
         const stored = await AsyncStorage.getItem(STORAGE_KEY);
         const parsed = stored ? JSON.parse(stored) : [];
 
-        // Auch bereits gespeicherte Doppelungen verschwinden hier
+        // Already stored duplicates disappear here too
         return Array.isArray(parsed) ? dedupeRecent(parsed.filter(isRecentItem)) : [];
     } catch {
         return [];
@@ -78,7 +78,7 @@ export async function addRecentViewed(item: Omit<RecentViewedItem, 'viewedAt'>) 
 
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
-        // Der Verlauf ist nur eine Komfortfunktion, Fehler dürfen das Öffnen nicht blockieren.
+        // The history is only a convenience, errors must not block opening.
     }
 }
 

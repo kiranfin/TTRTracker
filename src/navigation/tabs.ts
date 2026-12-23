@@ -1,9 +1,8 @@
 import { router, type Href } from 'expo-router';
 
 /**
- * Wechselt den Tab. Die Detailseiten liegen mit den Tabs in einem gemeinsamen Stack, deshalb wird
- * der Stack zuerst auf die Startseite zurückgesetzt und der Ziel Tab danach darauf gelegt.
- * Zurück auf einer Tab Wurzel führt so nach Home.
+ * Switches the tab. The detail pages share one stack with the tabs, so the stack is first reset to the home
+ * page and the target tab put on top. Back on a tab root thus leads to Home.
  */
 export function goToTab(href: Href, pathname: string) {
   if (pathname === href) return;

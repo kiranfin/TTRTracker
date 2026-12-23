@@ -16,7 +16,7 @@ import { loadDebugMode } from '../src/debug/debugMode';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider';
 import { AuthProvider } from '../src/auth/AuthProvider';
 import { I18nProvider } from '../src/i18n/I18nProvider';
-// Definiert den Hintergrundtask auf Modulebene, damit er auch beim Start durch das System bekannt ist.
+// Defines the background task at module level so it is also known when the system starts it.
 import '../src/features/notifications/backgroundTask';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -53,7 +53,7 @@ export default function RootLayout() {
     // If loading fails, the app keeps running with the system font.
     const ready = fontsLoaded || Boolean(fontError);
 
-    // Gespeicherten Debug Modus laden, ohne den Start zu blockieren.
+    // Load the stored debug mode without blocking the start.
     useEffect(() => {
         loadDebugMode().catch(() => undefined);
     }, []);

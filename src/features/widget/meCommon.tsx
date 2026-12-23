@@ -6,10 +6,10 @@ import { DESIGN_HEIGHT, type WidgetLayout } from './ui/layout';
 import { appLink, Frame, Label, Meta, Txt, type WidgetClick } from './ui/parts';
 import type { Surface } from './ui/theme';
 
-// Was Kombi, Saisonbilanz und TTR Ziel gemeinsam haben: alle liegen auf der Akzentfläche, zeigen Daten über den
-// Nutzer und führen mit einem Tipp zum eigenen Profil.
+// What combo, season balance and TTR goal have in common: all sit on the accent surface, show data about the
+// user and lead to the own profile with a tap.
 
-/** Tipp auf die Fläche: das eigene Profil, ohne Spieler die Suche. */
+/** Tap on the surface: the own profile, without a player the search. */
 export function getProfileClick(snapshot: WidgetSnapshot): WidgetClick {
   return snapshot.nuid ? appLink(snapshot.scheme, `player/${encodeURIComponent(snapshot.nuid)}`) : appLink(snapshot.scheme, 'search');
 }
@@ -18,7 +18,7 @@ export function getSettingsClick(snapshot: WidgetSnapshot): WidgetClick {
   return appLink(snapshot.scheme, 'settings');
 }
 
-/** Fehlt der Spieler oder der Wert, ist die Meldung für alle drei Widgets dieselbe: wie beim TTR Widget. */
+/** If the player or the value is missing, the message is the same for all three widgets: like the TTR widget. */
 export function getMeProblem(env: WidgetEnv): { text: string; hint: string } | null {
   const { snapshot, t } = env;
 
@@ -38,7 +38,7 @@ type MessageProps = {
   click: WidgetClick;
 };
 
-/** Meldung statt Werten (kein Spieler, kein Wert, kein Ziel, keine Spiele). */
+/** Message instead of values (no player, no value, no goal, no matches). */
 export function MeMessage({ s, layout, height, label, text, hint, click }: MessageProps) {
   if (layout.rows === 1) {
     return (

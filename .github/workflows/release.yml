@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+# One release at a time, so two builds never pick the same tag.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    name: Build APK and publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # The build date shown in the in-app changelog is taken from this zone.
+      TZ: Europe/Berlin
+      EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL }}
+    steps:
+      # Without them the build succeeds, but the app cannot reach its server.
+      - name: Check the secrets
+        run: |
+          for name in EXPO_PUBLIC_API_BASE_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is missing"
+              exit 1
+            fi
+          done
+
+      # The full history is needed for the tags and the release notes.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+
+      - run: npm ci
+
+      # Read from the Expo config, so the tag always matches the version inside the APK.
+      - name: Pick the tag
+        id: tag
+        run: |
+          version="$(npx expo config --json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")"
+          base="v$version"
+          tag="$base"
+          count=1
+          while git rev-parse -q --verify "refs/tags/$tag" > /dev/null; do
+            count=$((count + 1))
+            tag="$base-$count"
+          done
+          echo "Releasing $tag"
+          echo "name=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+      # Signed with the debug key of the Expo template, the same key as the installed builds.
+      - name: Build the APK
+        working-directory: android
+        run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
+        run: |
+          apk="$RUNNER_TEMP/TTTracker-$TAG.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
+
+          previous="$(git describe --tags --abbrev=0 2> /dev/null || true)"
+          git log --no-merges --format='- %s' "${previous:+$previous..}HEAD" > "$RUNNER_TEMP/notes.md"
+
+          flags=()
+          if [[ "$TAG" == v0.* ]]; then flags+=(--prerelease); fi
+
+          gh release create "$TAG" "$apk" \
+            --target "$GITHUB_SHA" \
+            --title "Release $TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            "${flags[@]}"

@@ -1,13 +1,20 @@
+import { getEventTtr } from '@/src/utils/ttrHistory';
 import { useState } from 'react';
+
 import { Text, View } from 'react-native';
+
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { useI18n } from '@/src/i18n/I18nProvider';
+
 import { useTheme } from '@/src/theme/ThemeProvider';
+
 import { font, typeStyles } from '@/src/theme/typography';
+
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { parseDateValue } from '@/src/utils/dates';
-import { getEventTtr } from '../utils';
+
 import { styles } from '../styles';
+
 
 const HEIGHT = 150;
 const TOP = 20;

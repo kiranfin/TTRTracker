@@ -57,7 +57,7 @@ export async function logoutAppUser() {
     await clearAccessToken();
 }
 
-/** Löscht das Konto auf dem Server (mit Passwort) und danach den Token auf dem Gerät. */
+/** Deletes the account on the server (with password) and then the token on the device. */
 export async function deleteAppUser(password: string) {
     await apiDelete('/api/auth/me', { authenticated: true, body: { password } });
     await clearAccessToken();

@@ -1,20 +1,26 @@
-import { getPlayerHistoryData } from '@/src/features/home/utils';
+import { getPlayerHistoryData } from '@/src/utils/ttrHistory';
 import { uploadOwnSnapshot } from '@/src/features/mytt/utils/sharing';
+
 import { publishMe, publishNeedsLogin } from '@/src/features/widget/writers';
+
 import { getNotificationState, updateNotificationState } from '@/src/storage/notifications';
+
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
 import { normalizePlayerTtrHistory } from '@/src/utils/normalizers';
+
 import { presentNow } from '../notify';
+
 import { toDayKey, type CheckContext } from './context';
 
-// Vor dieser Uhrzeit hat myTischtennis die nächtliche Neuberechnung meist noch nicht fertig.
+
+// Before this time myTischtennis has usually not finished the nightly recalculation.
 const EARLIEST_HOUR = 6;
 
 function signed(value: number) {
     return value > 0 ? `+${value}` : String(value);
 }
 
-// "TTV A II - TSV B (+3)" bzw. mit Gegnernamen, wenn der Eintrag kein Spiel nennt.
+// "TTV A II - TSV B (+3)" or with opponent names if the entry names no match.
 function describeLastEvent(event: NormalizedTtrHistoryEvent | undefined) {
     if (!event) return undefined;
 
@@ -30,8 +36,8 @@ function describeLastEvent(event: NormalizedTtrHistoryEvent | undefined) {
 }
 
 /**
- * Neue Punkte: höchstens einmal pro Tag ab 6 Uhr, ein Abruf. Der erste Lauf legt nur die Baseline an.
- * Eine abgelaufene Verbindung zu myTischtennis wird einmal gemeldet.
+ * New points: at most once per day from 6 am, one fetch. The first run only creates the baseline.
+ * An expired connection to myTischtennis is reported once.
  */
 export async function runTtrCheck(ctx: CheckContext) {
     if (!ctx.settings.ttr || !ctx.hasSession || !ctx.nuid) return;
@@ -60,8 +66,8 @@ export async function runTtrCheck(ctx: CheckContext) {
         return;
     }
 
-    // Beim letzten gespeicherten Stand oder ohne Antwort gibt es nichts zu melden. Der Tag bleibt offen, der nächste
-    // Lauf versucht es erneut.
+    // With the last stored state or without an answer there is nothing to report. The day stays open, the
+    // next run tries again.
     if (result.status !== 'ok') return;
 
     const history = normalizePlayerTtrHistory(result.response);
@@ -89,6 +95,6 @@ export async function runTtrCheck(ctx: CheckContext) {
         });
     }
 
-    // Eine bestehende Freigabe soll auch ohne App Start aktuell bleiben (ohne Einwilligung passiert nichts).
+    // An existing grant should stay current even without an app start (without consent nothing happens).
     await uploadOwnSnapshot({ nuid: ctx.nuid, history: result.response }).catch(() => undefined);
 }

@@ -54,8 +54,8 @@ async function safeDeleteFile(uri: string | null) {
             });
         }
     } catch {
-        // Absichtlich ignorieren:
-        // Wenn die alte Datei nicht gelöscht werden kann, soll die App nicht crashen.
+        // Ignored on purpose:
+        // If the old file cannot be deleted the app must not crash.
     }
 }
 
@@ -71,8 +71,8 @@ export async function getCustomBackgroundImageUri() {
             return null;
         }
 
-        // Remote-/content-/asset-URIs können wir nicht zuverlässig mit FileSystem prüfen.
-        // Wir geben sie zurück, damit die App nicht unnötig auf null fällt.
+        // Remote, content and asset URIs cannot be checked reliably with FileSystem.
+        // We return them so the app does not fall back to null unnecessarily.
         if (!isFileUri(storedUri)) {
             return storedUri;
         }
@@ -87,8 +87,8 @@ export async function getCustomBackgroundImageUri() {
             await AsyncStorage.removeItem(STORAGE_KEY);
             return null;
         } catch {
-            // Falls FileSystem auf der Plattform nicht sauber verfügbar ist:
-            // gespeicherte URI trotzdem zurückgeben, statt zu crashen.
+            // If FileSystem is not cleanly available on the platform:
+            // return the stored URI anyway instead of crashing.
             return storedUri;
         }
     } catch {
@@ -105,8 +105,8 @@ export async function saveCustomBackgroundImageUri(sourceUri: string) {
 
     const targetUri = getBackgroundFileUri();
 
-    // Fallback: Wenn App-Dateispeicher nicht verfügbar ist, speichern wir nur die URI.
-    // Das verhindert den Fehler "App-Speicher nicht verfügbar".
+    // Fallback: if app file storage is not available we only store the URI.
+    // This prevents the error "app storage not available".
     if (!targetUri) {
         await AsyncStorage.setItem(STORAGE_KEY, trimmedSourceUri);
         return trimmedSourceUri;
@@ -115,7 +115,7 @@ export async function saveCustomBackgroundImageUri(sourceUri: string) {
     try {
         await ensureBackgroundDirectory();
 
-        // Alte Datei zuerst entfernen, damit Copy auf Android/iOS nicht an vorhandener Datei scheitert.
+        // Remove the old file first so the copy on Android/iOS does not fail on an existing file.
         await safeDeleteFile(targetUri);
 
         await FileSystem.copyAsync({
@@ -127,9 +127,8 @@ export async function saveCustomBackgroundImageUri(sourceUri: string) {
 
         return targetUri;
     } catch {
-        // Wichtig:
-        // Nicht mehr crashen. Wenn das Kopieren in den App-Speicher fehlschlägt,
-        // speichern wir wenigstens die Picker-URI.
+        // Important:
+        // No more crashing. If copying into app storage fails, we at least store the picker URI.
         await AsyncStorage.setItem(STORAGE_KEY, trimmedSourceUri);
         return trimmedSourceUri;
     }

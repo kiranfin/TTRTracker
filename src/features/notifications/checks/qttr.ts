@@ -1,14 +1,24 @@
 import { ttApi } from '@/src/api/tttracker';
+
 import { parseOptionalNumber } from '@/src/features/home/utils';
+
 import { getMeClub } from '@/src/storage/meClub';
+
 import { getMePlayerName } from '@/src/storage/mePlayer';
+
 import { getNotificationState, updateNotificationState } from '@/src/storage/notifications';
+
 import { parseDateValue } from '@/src/utils/dates';
+
 import { presentNow } from '../notify';
+
 import { localeFor } from '../texts';
+
 import { toDayKey, type CheckContext } from './context';
 
-// Stichtage des Q-TTR (Tag und Monat). Der Wert wird am Folgetag eingefroren und dann bei myTischtennis sichtbar.
+
+// Cut-off dates of the Q-TTR (day and month). The value is frozen on the following day and then visible at
+// myTischtennis.
 const CUTOFFS = [
     { month: 2, day: 11 },
     { month: 5, day: 11 },
@@ -17,7 +27,7 @@ const CUTOFFS = [
 ];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// So lange nach dem Stichtag wird täglich nach dem neuen Wert gesucht.
+// For this long after the cut-off date the new value is searched daily.
 const WINDOW_DAYS = 14;
 const HISTORY_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
@@ -25,7 +35,7 @@ function startOfDay(date: Date) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-/** Letzter Stichtag bis heute (die aktive Periode) und der davor. */
+/** Last cut-off date up to today (the active period) and the one before. */
 export function getQttrPeriods(now: Date) {
     const today = startOfDay(now);
     const past: Date[] = [];
@@ -45,13 +55,13 @@ export function getQttrPeriods(now: Date) {
 
 type QttrReading = {
     value: number;
-    // Nur mit myTischtennis Verbindung sicher bekannt: gehört der Wert zur neuen Periode?
+    // Only known for sure with a myTischtennis connection: does the value belong to the new period?
     inCurrentPeriod?: boolean;
 };
 
 async function readQttr(ctx: CheckContext, periodStart: Date): Promise<QttrReading | null> {
     if (ctx.hasSession) {
-        // Der Verlauf, den der TTR Check schon geholt hat, wird wiederverwendet.
+        // The history the TTR check has already fetched is reused.
         const result = await ctx.loadHistory(HISTORY_MAX_AGE_MS);
 
         if (result.status !== 'ok') return null;
@@ -62,7 +72,7 @@ async function readQttr(ctx: CheckContext, periodStart: Date): Promise<QttrReadi
 
         const date = parseDateValue(result.response.data.qttrDate);
 
-        // Einen Tag Toleranz, falls der Wert zum Stichtag selbst datiert ist.
+        // One day of tolerance in case the value is dated on the cut-off date itself.
         return { value, inCurrentPeriod: date ? date.getTime() >= periodStart.getTime() - DAY_MS : undefined };
     }
 
@@ -93,9 +103,8 @@ async function readQttr(ctx: CheckContext, periodStart: Date): Promise<QttrReadi
 }
 
 /**
- * Neuer Q-TTR: ab dem Tag nach einem Stichtag täglich prüfen, bis der neue Wert da ist oder 14 Tage um sind.
- * Gleicher Wert wird trotzdem einmal gemeldet, wenn sein Datum zur neuen Periode passt (nur mit Verbindung
- * erkennbar, sonst nur bei Änderung).
+ * New Q-TTR: from the day after a cut-off date check daily until the new value is there or 14 days are over.
+ * The same value is still reported once if its date fits the new period (only recognizable with a connection, otherwise only on change).
  */
 export async function runQttrCheck(ctx: CheckContext) {
     if (!ctx.settings.qttr || !ctx.nuid) return;
@@ -107,7 +116,7 @@ export async function runQttrCheck(ctx: CheckContext) {
     const daysSince = Math.round((startOfDay(ctx.now).getTime() - current.getTime()) / DAY_MS);
     const hasBaseline = state.lastQttr !== undefined && state.lastQttrPeriod !== undefined;
 
-    // Diese Periode ist erledigt, oder der Stichtag selbst ist noch nicht vorbei.
+    // This period is done, or the cut-off date itself is not over yet.
     if (hasBaseline && (state.lastQttrPeriod === periodKey || daysSince < 1)) return;
 
     if (!ctx.force && state.lastQttrCheckDay === today) return;
@@ -118,7 +127,7 @@ export async function runQttrCheck(ctx: CheckContext) {
 
     const { value } = reading;
 
-    // Erster Lauf: nur die Baseline anlegen.
+    // First run: only create the baseline.
     if (!hasBaseline) {
         await updateNotificationState({ lastQttr: value, lastQttrPeriod: periodKey, lastQttrCheckDay: today });
         return;
@@ -147,7 +156,7 @@ export async function runQttrCheck(ctx: CheckContext) {
     }
 
     if (!inWindow) {
-        // Das Fenster ist zu, der Wert zählt still als neue Baseline.
+        // The window is closed, the value silently counts as the new baseline.
         await updateNotificationState({ lastQttr: value, lastQttrPeriod: periodKey, lastQttrCheckDay: today });
         return;
     }

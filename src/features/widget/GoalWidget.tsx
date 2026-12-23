@@ -8,8 +8,8 @@ import { BigNumber, Col, Frame, Grow, Label, Meta, Pill, ProgressBar, Ring, Row 
 import { getTtrGoalProgress } from '@/src/utils/ttrGoal';
 import { FONT, getSurface } from './ui/theme';
 
-// Das Widget "TTR Ziel" nach dem Board "Goal": das Ziel aus den Einstellungen, der Start ist der Wert zum Saisonbeginn.
-// Akzentfläche. Reine Funktion der Daten (kein Hook, deshalb "use no memo").
+// The "TTR goal" widget after the board "Goal": the goal from the settings, the start is the value at the beginning of the season.
+// Accent surface. Pure function of the data (no hook, hence "use no memo").
 
 type Props = {
   env: WidgetEnv;
@@ -20,7 +20,7 @@ type Props = {
 
 type Variant = '2x1' | '2x2' | '4x1' | '4x2';
 
-// Nicht gezeichnete Größen fallen auf die nächstkleinere zurück (mittel und schmal auf den Ring)
+// Sizes that are not drawn fall back to the next smaller one (medium and narrow to the ring)
 function pickVariant({ w, rows }: WidgetLayout): Variant {
   if (rows === 1) return w === 'narrow' ? '2x1' : '4x1';
 
@@ -30,7 +30,7 @@ function pickVariant({ w, rows }: WidgetLayout): Variant {
 const MONTHS_MAX = 36;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** "März" (oder "März 2028", wenn es ein anderes Jahr ist), wenn das Ziel bei der Änderung der letzten 30 Tage erreicht wird. */
+/** "March" (or "March 2028" if it is another year) if the goal is reached at the change of the last 30 days. */
 function getPaceMonth(env: WidgetEnv, remaining: number, delta30: number | undefined) {
   if (delta30 === undefined || delta30 <= 0 || remaining <= 0) return null;
 
@@ -56,7 +56,7 @@ export function GoalWidget({ env, dark, width, height }: Props) {
     return <MeMessage s={s} layout={layout} height={height} label={t('widget.ttrGoal')} text={problem.text} hint={problem.hint} click={profile} />;
   }
 
-  // Kein Ziel: der Tipp öffnet die Einstellung
+  // No goal: the tap opens the setting
   if (goal === null) {
     return <MeMessage s={s} layout={layout} height={height} label={t('widget.ttrGoal')} text={t('widget.goalNone')} hint={t('widget.goalNoneHint')} click={settings} />;
   }
@@ -64,7 +64,7 @@ export function GoalWidget({ env, dark, width, height }: Props) {
   const ttr = snapshot.ttr ?? 0;
   const start = snapshot.season?.startTtr ?? ttr;
   const { reached, remaining, fraction } = getTtrGoalProgress(ttr, start, goal);
-  // Erst beim Erreichen 100 Prozent, davor höchstens 99
+  // Only 100 percent on reaching it, before that at most 99
   const percent = reached ? 100 : Math.min(99, Math.round(fraction * 100));
   const click = reached ? settings : profile;
   const variant = pickVariant(layout);
@@ -122,7 +122,7 @@ export function GoalWidget({ env, dark, width, height }: Props) {
     );
   }
 
-  // 4x2: Ring, Werte und die Schätzung
+  // 4x2: ring, values and the estimate
   return (
     <Frame surface={s} justify="space-between" click={click} height={height} designHeight={DESIGN_HEIGHT[2]}>
       <Row width="match_parent" gap={8}>

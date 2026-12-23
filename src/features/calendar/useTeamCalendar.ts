@@ -7,7 +7,7 @@ import type { TeamScheduleMatch } from '@/src/features/team-details/types';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { ensureCalendarPermission, countSyncableMatches, hasTeamSchedule, removeTeamSchedule, syncTeamSchedule, type TeamRef } from './syncTeam';
 
-/** Der ganze Spielplan einer Mannschaft im Kalender: Zustand und die beiden Aktionen für die Spielplan Seite. */
+/** The whole schedule of a team in the calendar: state and the two actions for the schedule page. */
 export function useTeamCalendar(team: TeamRef, matches: TeamScheduleMatch[]) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -60,7 +60,7 @@ export function useTeamCalendar(team: TeamRef, matches: TeamScheduleMatch[]) {
     setBusy(true);
 
     try {
-      // Ohne Berechtigung lässt sich nichts löschen, die Zuordnung bliebe dann stehen
+      // Without permission nothing can be deleted, the mapping would then remain
       if ((await ensureCalendarPermission()) === 'denied') {
         appAlert(t('calendar.permissionTitle'), t('calendar.permissionBody'));
 

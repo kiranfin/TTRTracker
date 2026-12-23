@@ -8,7 +8,7 @@ import { hasNotificationPermission } from './permissions';
 import { getTranslator } from './texts';
 
 let running: Promise<void> | null = null;
-// Ein Lauf mit force, der kam, während schon einer lief: er holt danach einen weiteren Durchgang nach.
+// A run with force that came while one was already running: it catches up with another pass afterwards.
 let rerunForced = false;
 
 async function execute(force: boolean) {
@@ -22,20 +22,21 @@ async function execute(force: boolean) {
 
     const ctx = await createCheckContext({ settings, t, language, force });
 
-    // Der Q-TTR Check kommt nach dem TTR Check, damit er den schon geholten Verlauf wiederverwendet.
-    // Jeder Check hat sein eigenes try/catch, ein Fehler stoppt die anderen nicht.
+    // The Q-TTR check comes after the TTR check so it reuses the history already fetched.
+    // Every check has its own try/catch, an error does not stop the others.
     for (const check of [runTtrCheck, runMatchChecks, runQttrCheck]) {
         try {
             await check(ctx);
         } catch {
-            // Absichtlich leer, der nächste Lauf versucht es erneut.
+            // Empty on purpose, the next run tries again.
         }
     }
 }
 
 /**
- * Führt die Checks nacheinander aus. Aufgerufen vom Hintergrundtask und beim Öffnen der App. Läuft schon einer,
- * wird er mitbenutzt (mit `force` folgt danach noch ein Durchgang). Mit `force` gelten weder Tageslimit noch Uhrzeitfenster (Debug, Einschalten).
+ * Runs the checks one after another. Called by the background task and when the app is opened. If one is
+ * already running it is shared (with `force` another pass follows). With `force` neither the daily limit nor
+ * the time window applies (debug, switching on).
  */
 export function runChecks(options: { force?: boolean } = {}) {
     if (!isNotificationsSupported) return Promise.resolve();

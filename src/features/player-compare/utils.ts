@@ -1,14 +1,12 @@
+import { isRecord } from '@/src/utils/guards';
 import type { useI18n } from '@/src/i18n/I18nProvider';
 import { expectedResult } from '@/src/utils/ttr';
+
 import type { Leader, PlayerCompareSide, PlayerComparisonData, RecentEvent, RecentStats } from './types';
 
 export { formatOptionalNumber, formatPercent, formatSignedAverage, formatSignedNumber } from '../player-details/utils';
 
 type Translate = ReturnType<typeof useI18n>['t'];
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 export function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -125,7 +123,7 @@ export function buildRecentStats(player: PlayerCompareSide): RecentStats {
   };
 }
 
-// Siegwahrscheinlichkeit von Spieler A gegen B: 1 / (1 + 10^((b - a) / 150))
+// Win probability of player A against B: 1 / (1 + 10^((b - a) / 150))
 export function getWinChance(a?: number | null, b?: number | null) {
   if (!isFiniteNumber(a) || !isFiniteNumber(b)) return undefined;
 
@@ -134,7 +132,7 @@ export function getWinChance(a?: number | null, b?: number | null) {
   return { left, right: 1 - left };
 }
 
-// Höher ist besser. Fehlende Werte machen den Vergleich unklar.
+// Higher is better. Missing values make the comparison unclear.
 export function getLeader(left?: number | null, right?: number | null): Leader {
   if (!isFiniteNumber(left) || !isFiniteNumber(right)) return 'unknown';
   if (left > right) return 'left';

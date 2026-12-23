@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { space } from '../theme/spacing';
+import { ACTION_HIT_SLOP, space } from '../theme/spacing';
 import { useTheme } from '../theme/ThemeProvider';
 import { typeStyles } from '../theme/typography';
 
@@ -13,8 +13,6 @@ type SectionHeaderProps = {
   // label: small uppercase group label directly above a list ("Spieler", "Vereine")
   variant?: 'section' | 'label';
 };
-
-const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 8, right: 8 };
 
 /** Section title (h4) with an optional action link or meta text; `label` is the overline above a list group. */
 export function SectionHeader({ title, actionLabel, onActionPress, meta, variant = 'section' }: SectionHeaderProps) {

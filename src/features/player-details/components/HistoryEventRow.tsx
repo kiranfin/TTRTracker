@@ -1,17 +1,30 @@
+import { getEventTtr } from '@/src/utils/ttrHistory';
 import { Ionicons } from '@expo/vector-icons';
+
 import { openMatch } from '@/src/features/match-details/navigation';
+
 import { Pressable, Text, View } from 'react-native';
+
 import { DateBlock } from '@/src/components/DateBlock';
+
 import { DeltaText } from '@/src/components/Delta';
+
 import { ListRow } from '@/src/components/ListRow';
+
 import { useI18n } from '@/src/i18n/I18nProvider';
+
 import { useTheme } from '@/src/theme/ThemeProvider';
+
 import { font, typeStyles } from '@/src/theme/typography';
+
 import type { NormalizedTtrHistoryEvent } from '@/src/types/tttracker';
-import { getEventMeetingId, getEventTtr, getEventWinLoss } from '../utils';
+import { getEventMeetingId, getEventWinLoss } from '../utils';
 import { styles } from '../styles';
+
 import { HistoryMatchCard } from './HistoryMatchCard';
+
 import { devOr } from '@/src/utils/errorText';
+
 
 type HistoryEventRowProps = {
   event: NormalizedTtrHistoryEvent;

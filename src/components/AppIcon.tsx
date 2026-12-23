@@ -23,7 +23,7 @@ const CUSTOM_ICONS = {
         <Path d="M10.2 12.5h3.6" />
       </>
   ),
-  // Begegnung: Platte mit Netz und Ball
+  // Meeting: table with net and ball
   match: (color: string) => (
       <>
         <Rect x={2.5} y={10} width={19} height={3} rx={1} />
@@ -31,7 +31,7 @@ const CUSTOM_ICONS = {
         <Circle cx={7} cy={5.5} r={1.4} fill={color} stroke="none" />
       </>
   ),
-  // TTR Verlauf: Kurve, die im Ball endet
+  // TTR history: curve ending in the ball
   ttr: () => (
       <>
         <Path d="M3 20.5h18" />

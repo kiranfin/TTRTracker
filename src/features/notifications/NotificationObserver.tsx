@@ -13,7 +13,7 @@ import { syncBackgroundTask } from './backgroundTask';
 import { ensureChannels, FOLLOW_ACTION, isNotificationsSupported, type NotificationTarget } from './notify';
 import { runChecks } from './runChecks';
 
-// Wartet, bis die Tabs sichtbar sind, wenn die App erst durch den Tipp auf die Nachricht gestartet wurde.
+// Waits until the tabs are visible if the app was only started by the tap on the message.
 const OPEN_DELAY_MS = 300;
 
 function readTarget(data: Record<string, unknown> | undefined): NotificationTarget | null {
@@ -75,8 +75,9 @@ async function openTarget(target: NotificationTarget, options: { follow?: boolea
 }
 
 /**
- * Hängt die Benachrichtigungen an die laufende App: Checks beim Öffnen, Hintergrundtask anmelden und den Tipp auf
- * eine Nachricht (auch aus dem kalten Start) zur richtigen Seite führen. Gehört in die Tabs, hinter das Onboarding.
+ * Attaches the notifications to the running app: checks on opening, registering the background task and
+ * leading the tap on a message (also from a cold start) to the right page. Belongs in the tabs, behind the
+ * onboarding.
  */
 export function NotificationObserver() {
     const response = Notifications.useLastNotificationResponse();
@@ -88,15 +89,15 @@ export function NotificationObserver() {
         pathnameRef.current = pathname;
     }, [pathname]);
 
-    // Tipp auf eine Live Benachrichtigung (Now Bar): zur Spielseite dieser Begegnung. Das Ziel gibt der native Teil
-    // mit, beim kalten Start im Startintent, bei laufender App per Event.
+    // Tap on a live notification (Now Bar): to the match page of this meeting. The native part passes the
+    // target along, at a cold start in the start intent, with the app running by event.
     useEffect(() => {
         const openFollow = () => {
             const path = consumeFollowOpenPath();
 
             if (!path) return;
 
-            // Steht die Spielseite schon vorn, bleibt sie einfach stehen.
+            // If the match page is already in front, it simply stays.
             if (path.split('?')[0] === pathnameRef.current) return;
 
             router.push(path as Href);
@@ -133,7 +134,7 @@ export function NotificationObserver() {
     useEffect(() => {
         if (!response) return;
 
-        // Tipp auf die Nachricht oder auf die Aktion "Live verfolgen" der Spielerinnerung
+        // Tap on the message or on the action "Follow live" of the match reminder
         const follow = response.actionIdentifier === FOLLOW_ACTION;
 
         if (!follow && response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;

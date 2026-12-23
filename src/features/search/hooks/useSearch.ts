@@ -16,12 +16,12 @@ import { devOr } from '@/src/utils/errorText';
 export const SEARCH_DEBOUNCE_MS = 400;
 export const SEARCH_MIN_CHARACTERS = 2;
 
-// Der Suchscreen wird beim Tab Wechsel abgebaut, der letzte Text bleibt deshalb außerhalb erhalten.
+// The search screen is torn down on tab switch, so the last text is kept outside.
 let lastQuery = '';
 
 export function useSearch() {
   const { t } = useI18n();
-  // /search?q=Name (z. B. aus einem Namen ohne ID) füllt die Suche vor, sonst gilt der letzte Text.
+  // /search?q=Name (e.g. from a name without an ID) prefills the search, otherwise the last text applies.
   const { q: queryParam } = useLocalSearchParams<{ q?: string }>();
   const [query, setQuery] = useState(() => (typeof queryParam === 'string' && queryParam.trim() ? queryParam.trim() : lastQuery));
   const [filter, setFilter] = useState<SearchFilter>('all');
@@ -33,7 +33,7 @@ export function useSearch() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Jede Suche bekommt eine Nummer, damit späte Antworten alter Eingaben verworfen werden.
+  // Every search gets a number so late responses to old inputs are discarded.
   const requestCounter = useRef(0);
 
   const loadFavorites = useCallback(async () => {
@@ -52,7 +52,7 @@ export function useSearch() {
     lastQuery = query;
   }, [query]);
 
-  // Ändert sich der Parameter bei einer schon offenen Suche, löst der neue Text die Suche wie beim Tippen aus.
+  // If the parameter changes on an already open search, the new text triggers the search as if typed.
   useEffect(() => {
     const incoming = typeof queryParam === 'string' ? queryParam.trim() : '';
     if (incoming) handleQueryChange(incoming);
@@ -91,8 +91,8 @@ export function useSearch() {
             setClubs(normalizedClubs);
             setSearchedQuery(text);
 
-            // Der TTR kommt nur, wenn die Suche ihn schon mitliefert. Pro Treffer nachladen wäre ein
-            // Request je Spieler, der öffentliche Wert wird erst beim Öffnen des Profils geholt.
+            // The TTR only comes if the search already delivers it. Reloading per hit would be one request
+            // per player, the public value is only fetched when the profile is opened.
           })
           .catch((searchError) => {
             if (requestId !== requestCounter.current) return;
@@ -269,7 +269,7 @@ export function useSearch() {
   }
 
   const hasQuery = query.trim().length >= SEARCH_MIN_CHARACTERS;
-  // Ergebnisse gehören zur aktuellen Eingabe (nicht zu einer älteren)
+  // Results belong to the current input (not to an older one)
   const resultsCurrent = hasQuery && searchedQuery === query.trim() && !loading;
 
   return {
